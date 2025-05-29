@@ -6,8 +6,9 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
-  updateProfile,
-  sendPasswordResetEmail
+  updateProfile as firebaseUpdateProfile,
+  sendPasswordResetEmail,
+  updatePassword as firebaseUpdatePassword
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
@@ -20,6 +21,8 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
+  updateProfile: (profile: { displayName?: string; photoURL?: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -43,32 +46,58 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-        if (userDoc.exists()) {
-          setUser(userDoc.data() as User);
+        // Try to get user data from Firestore
+        try {
+          const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+          if (userDoc.exists()) {
+            setUser(userDoc.data() as User);
+          } else {
+            // Create user document if it doesn't exist
+            const newUser: User = {
+              id: firebaseUser.uid,
+              email: firebaseUser.email!,
+              displayName: firebaseUser.displayName || '',
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            };
+            
+            // Only add photoURL if it exists
+            if (firebaseUser.photoURL) {
+              newUser.photoURL = firebaseUser.photoURL;
+            }
+            
+            await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
+            setUser(newUser);
+          }
+        } catch (error) {
+          console.error('Error fetching user data:', error);
+          setUser(null);
         }
       } else {
         setUser(null);
       }
       setLoading(false);
     });
-
-    return () => unsubscribe();
+    return unsubscribe;
   }, []);
 
   const signUp = async (email: string, password: string, displayName: string) => {
     try {
       const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(firebaseUser, { displayName });
+      await firebaseUpdateProfile(firebaseUser, { displayName });
 
       const newUser: User = {
         id: firebaseUser.uid,
         email: firebaseUser.email!,
         displayName,
-        photoURL: firebaseUser.photoURL || undefined,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
+
+      // Only add photoURL if it exists
+      if (firebaseUser.photoURL) {
+        newUser.photoURL = firebaseUser.photoURL;
+      }
 
       await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
       setUser(newUser);
@@ -101,6 +130,53 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     await sendPasswordResetEmail(auth, email);
   };
 
+  const updatePassword = async (newPassword: string) => {
+    if (!auth.currentUser) {
+      throw new Error('No user logged in');
+    }
+    await firebaseUpdatePassword(auth.currentUser, newPassword);
+  };
+
+  const updateProfile = async (profile: { displayName?: string; photoURL?: string }) => {
+    if (!auth.currentUser) {
+      throw new Error('No user logged in');
+    }
+    await firebaseUpdateProfile(auth.currentUser, profile);
+    
+    // Update local user state
+    if (user) {
+      const updatedUser = {
+        ...user,
+        updatedAt: new Date(),
+      };
+
+      // Only update fields that are provided
+      if (profile.displayName !== undefined) {
+        updatedUser.displayName = profile.displayName;
+      }
+      if (profile.photoURL !== undefined) {
+        updatedUser.photoURL = profile.photoURL;
+      }
+
+      setUser(updatedUser);
+      
+      // Prepare data for Firestore (remove undefined values)
+      const firestoreData: any = {
+        updatedAt: updatedUser.updatedAt,
+      };
+      
+      if (profile.displayName !== undefined) {
+        firestoreData.displayName = profile.displayName;
+      }
+      if (profile.photoURL !== undefined) {
+        firestoreData.photoURL = profile.photoURL;
+      }
+      
+      // Update Firestore
+      await setDoc(doc(db, 'users', user.id), firestoreData, { merge: true });
+    }
+  };
+
   const value = {
     user,
     loading,
@@ -108,6 +184,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     signIn,
     logout,
     resetPassword,
+    updatePassword,
+    updateProfile,
   };
 
   return (

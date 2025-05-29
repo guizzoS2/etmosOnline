@@ -1,9 +1,9 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import chibamba from '../assets/chibamba.png';
 import { FeaturesAccordion } from './LandingFeatures';
 import { useAuth } from '../contexts/AuthContext';
-import { useEffect } from 'react';
+import { FiUser } from 'react-icons/fi';
 
 const featureIcons = [
   '📋', // Gestão de Campanhas
@@ -16,13 +16,6 @@ const featureIcons = [
 
 export default function Landing() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (user) {
-      navigate('/dashboard');
-    }
-  }, [user, navigate]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black text-white font-sans">
@@ -32,7 +25,10 @@ export default function Landing() {
           <div className="flex items-center gap-8">
             <div className="text-2xl font-serif font-bold text-etmos-gold tracking-wide">Etmos RPG</div>
             {user && (
-              <Link to="/dashboard" className="text-etmos-gold font-semibold hover:underline text-lg">Dashboard</Link>
+              <>
+                <span className="text-etmos-gold font-semibold text-lg border-b-2 border-etmos-gold">Home</span>
+                <Link to="/dashboard" className="text-etmos-gold font-semibold hover:underline text-lg">Dash</Link>
+              </>
             )}
           </div>
           <nav className="flex gap-4 items-center">
@@ -43,7 +39,7 @@ export default function Landing() {
               </>
             ) : (
               <Link to="/profile" className="ml-4 flex items-center justify-center w-10 h-10 rounded-full bg-etmos-gold text-etmos-dark font-bold text-xl shadow hover:bg-opacity-90 transition">
-                <span className="material-icons" style={{ fontSize: 28 }}>account_circle</span>
+                <FiUser size={28} />
               </Link>
             )}
           </nav>
@@ -54,20 +50,24 @@ export default function Landing() {
       <section className="relative flex flex-col items-center justify-center min-h-[80vh] pt-24 pb-12">
         <img src={chibamba} alt="Chibamba" className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none" />
         <div className="relative z-10 text-center max-w-2xl mx-auto">
-          <h1 className="text-5xl md:text-6xl font-extrabold font-serif text-etmos-gold drop-shadow-lg mb-4">Descubra o Etmos RPG</h1>
-          <p className="text-lg md:text-xl text-gray-200 mb-8">Organize campanhas, crie personagens místicos e jogue com seus amigos em uma plataforma moderna e mágica.</p>
-          <Link to="/register" className="inline-block px-8 py-3 rounded-full bg-etmos-gold text-etmos-dark font-bold text-lg shadow-lg hover:bg-opacity-90 transition">Comece Agora</Link>
+          <h1 className="text-5xl md:text-6xl font-extrabold font-serif text-etmos-gold drop-shadow-lg mb-4">Descubra Etmos RPG</h1>
+          <p className="text-lg md:text-xl text-gray-200 mb-8">Organize campanhas, crie personagens e jogue com seus amigos em uma plataforma mágica.</p>
+          {!user ? (
+            <Link to="/register" className="inline-block px-8 py-3 rounded-full bg-etmos-gold text-etmos-dark font-bold text-lg shadow-lg hover:bg-opacity-90 transition">Comece Agora</Link>
+          ) : (
+            <Link to="/dashboard" className="inline-block px-8 py-3 rounded-full bg-etmos-gold text-etmos-dark font-bold text-lg shadow-lg hover:bg-opacity-90 transition">Ir para Dashboard</Link>
+          )}
         </div>
       </section>
 
       {/* Features */}
       <section className="py-16 bg-etmos-dark/80">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <FeatureCard icon={featureIcons[0]} title="Gestão de Campanhas" desc="Organize campanhas épicas, convide jogadores e gerencie sessões com precisão mística" />
-          <FeatureCard icon={featureIcons[1]} title="Criação de Personagens" desc="Crie personagens detalhados com histórias ricas, poderes e habilidades místicas" />
-          <FeatureCard icon={featureIcons[2]} title="Cartas de Magia" desc="Colete e gerencie cartas mágicas com belas animações e efeitos visuais" />
-          <FeatureCard icon={featureIcons[3]} title="Sistema de Dados" desc="Sistema interativo de dados com animações místicas para todas suas necessidades" />
-          <FeatureCard icon={featureIcons[4]} title="Chat ao Vivo" desc="Comunicação em tempo real durante as sessões com interface mística" />
+          <FeatureCard icon={featureIcons[0]} title="Gestão de Campanhas" desc="Organize campanhas épicas, convide jogadores e gerencie sessões" />
+          <FeatureCard icon={featureIcons[1]} title="Criação de Personagens" desc="Crie personagens com histórias, poderes e habilidades místicas" />
+          <FeatureCard icon={featureIcons[2]} title="Cartas de Magia" desc="Gerêncie suas párticulas mágicas com animações e efeitos visuais" />
+          <FeatureCard icon={featureIcons[3]} title="Sistema de Dados" desc="Sistema interativo de dados modular" />
+          <FeatureCard icon={featureIcons[4]} title="Chat ao Vivo" desc="Comunicação em tempo real durante as sessões" />
           <FeatureCard icon={featureIcons[5]} title="Testes de Dificuldade" desc="Sistema dinâmico de testes baseado nos atributos e poderes dos personagens" />
         </div>
       </section>
@@ -77,7 +77,7 @@ export default function Landing() {
         <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center gap-12">
           <div className="flex-1">
             <h2 className="text-3xl font-serif text-etmos-gold mb-4">O que é Etmos RPG?</h2>
-            <p className="text-gray-200 mb-6">Etmos é um sistema brasileiro de RPG que une misticismo, aventura e tecnologia. Experimente uma plataforma digital feita para mestres e jogadores explorarem juntos um universo de possibilidades.</p>
+            <p className="text-gray-200 mb-6">Etmos é um sistema Nacional de RPG que une misticismo, aventura e brasilidade. Experimente uma plataforma digital feita para mestres e jogadores explorarem juntos um universo de possibilidades.</p>
           </div>
           <div className="flex-1 flex justify-center">
             <div className="rounded-2xl overflow-hidden shadow-lg border-2 border-etmos-gold w-full max-w-md">
