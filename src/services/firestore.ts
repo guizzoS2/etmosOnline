@@ -10,7 +10,8 @@ import {
   where, 
   onSnapshot,
   orderBy,
-  Timestamp 
+  Timestamp,
+  deleteField
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 
@@ -62,6 +63,31 @@ export interface Campaign {
   gmId: string;
   playerIds: string[];
   status: 'planning' | 'active' | 'completed';
+  gmCards?: any[]; // GM's cards placed on the board
+  npcIds?: string[]; // Character IDs that are NPCs in this campaign
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+// Enemy Types
+export interface Enemy {
+  id?: string;
+  campaignId: string;
+  name: string;
+  hp: { current: number; max: number };
+  stress: { current: number; max: number };
+  atributos: {
+    alma: number;
+    corpo: number;
+    mente: number;
+  };
+  desire: string;
+  weakness: string;
+  bonuses: string;
+  abilities: string;
+  cards: any[];
+  magicSpells: any[];
+  usedSpells: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -148,13 +174,22 @@ export const characterService = {
     
     const docRef = doc(db, 'characters', id);
     
-    // Remove undefined values to prevent Firestore errors
-    const cleanUpdates = Object.fromEntries(
-      Object.entries(updates).filter(([_, value]) => value !== undefined)
-    );
+    // Handle null values by using deleteField() and filter out undefined values
+    const processedUpdates: any = {};
+    
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value === null) {
+        // Use deleteField() to remove the field from the document
+        processedUpdates[key] = deleteField();
+      } else if (value !== undefined) {
+        // Keep non-undefined values
+        processedUpdates[key] = value;
+      }
+      // Ignore undefined values (don't include them in the update)
+    });
     
     await updateDoc(docRef, {
-      ...cleanUpdates,
+      ...processedUpdates,
       updatedAt: Timestamp.now(),
     });
     
@@ -235,8 +270,7 @@ export const campaignService = {
   async getByGmId(gmId: string): Promise<Campaign[]> {
     const q = query(
       collection(db, 'campaigns'), 
-      where('gmId', '==', gmId),
-      orderBy('updatedAt', 'desc')
+      where('gmId', '==', gmId)
     );
     const querySnapshot = await getDocs(q);
     
@@ -250,8 +284,7 @@ export const campaignService = {
   async getByPlayerId(playerId: string): Promise<Campaign[]> {
     const q = query(
       collection(db, 'campaigns'), 
-      where('playerIds', 'array-contains', playerId),
-      orderBy('updatedAt', 'desc')
+      where('playerIds', 'array-contains', playerId)
     );
     const querySnapshot = await getDocs(q);
     
@@ -264,36 +297,10 @@ export const campaignService = {
   // Update campaign
   async update(id: string, updates: Partial<Campaign>): Promise<void> {
     const docRef = doc(db, 'campaigns', id);
-    
-    // Remove undefined values to prevent Firestore errors
-    const cleanUpdates = Object.fromEntries(
-      Object.entries(updates).filter(([_, value]) => value !== undefined)
-    );
-    
     await updateDoc(docRef, {
-      ...cleanUpdates,
+      ...updates,
       updatedAt: Timestamp.now(),
     });
-  },
-
-  // Add player to campaign
-  async addPlayer(campaignId: string, playerId: string): Promise<void> {
-    const campaign = await this.getById(campaignId);
-    if (campaign && !campaign.playerIds.includes(playerId)) {
-      await this.update(campaignId, {
-        playerIds: [...campaign.playerIds, playerId]
-      });
-    }
-  },
-
-  // Remove player from campaign
-  async removePlayer(campaignId: string, playerId: string): Promise<void> {
-    const campaign = await this.getById(campaignId);
-    if (campaign) {
-      await this.update(campaignId, {
-        playerIds: campaign.playerIds.filter(id => id !== playerId)
-      });
-    }
   },
 
   // Delete campaign
@@ -319,47 +326,306 @@ export const campaignService = {
     // Get campaigns where user is GM
     const gmQuery = query(
       collection(db, 'campaigns'), 
-      where('gmId', '==', userId),
-      orderBy('updatedAt', 'desc')
+      where('gmId', '==', userId)
     );
     
     // Get campaigns where user is player
     const playerQuery = query(
       collection(db, 'campaigns'), 
-      where('playerIds', 'array-contains', userId),
-      orderBy('updatedAt', 'desc')
+      where('playerIds', 'array-contains', userId)
     );
 
-    // Combine both listeners
-    const unsubscribeGm = onSnapshot(gmQuery, (gmSnapshot) => {
-      const unsubscribePlayer = onSnapshot(playerQuery, (playerSnapshot) => {
-        const gmCampaigns = gmSnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        })) as Campaign[];
-        
-        const playerCampaigns = playerSnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        })) as Campaign[];
+    let gmCampaigns: Campaign[] = [];
+    let playerCampaigns: Campaign[] = [];
 
-        // Combine and deduplicate
-        const allCampaigns = [...gmCampaigns];
-        playerCampaigns.forEach(campaign => {
-          if (!allCampaigns.find(c => c.id === campaign.id)) {
-            allCampaigns.push(campaign);
-          }
-        });
+    const updateCombinedCampaigns = () => {
+      // Combine and deduplicate
+      const allCampaigns = [...gmCampaigns];
+      playerCampaigns.forEach(campaign => {
+        if (!allCampaigns.find(c => c.id === campaign.id)) {
+          allCampaigns.push(campaign);
+        }
+      });
 
-        // Sort by updatedAt
-        allCampaigns.sort((a, b) => b.updatedAt.toMillis() - a.updatedAt.toMillis());
-        
-        callback(allCampaigns);
+      // Sort by updatedAt on client side
+      allCampaigns.sort((a, b) => {
+        const aTime = a.updatedAt?.toMillis() || 0;
+        const bTime = b.updatedAt?.toMillis() || 0;
+        return bTime - aTime;
       });
       
-      return unsubscribePlayer;
+      callback(allCampaigns);
+    };
+
+    // Set up GM campaigns listener
+    const unsubscribeGm = onSnapshot(gmQuery, (gmSnapshot) => {
+      gmCampaigns = gmSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Campaign[];
+      updateCombinedCampaigns();
+    });
+    
+    // Set up player campaigns listener
+    const unsubscribePlayer = onSnapshot(playerQuery, (playerSnapshot) => {
+      playerCampaigns = playerSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Campaign[];
+      updateCombinedCampaigns();
     });
 
-    return unsubscribeGm;
+    // Return cleanup function that unsubscribes both listeners
+    return () => {
+      unsubscribeGm();
+      unsubscribePlayer();
+    };
+  }
+};
+
+// Enemy CRUD Operations
+export const enemyService = {
+  // Create a new enemy
+  async create(enemyData: Omit<Enemy, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
+    console.log('🔥 FIREBASE WRITE - Creating enemy:', {
+      name: enemyData.name,
+      campaignId: enemyData.campaignId,
+      timestamp: new Date().toISOString()
+    });
+    
+    const now = Timestamp.now();
+    const docRef = await addDoc(collection(db, 'enemies'), {
+      ...enemyData,
+      createdAt: now,
+      updatedAt: now,
+    });
+    
+    console.log('✅ FIREBASE WRITE - Enemy created with ID:', docRef.id);
+    return docRef.id;
+  },
+
+  // Get enemy by ID
+  async getById(id: string): Promise<Enemy | null> {
+    console.log('📖 FIREBASE READ - Getting enemy by ID:', id);
+    const docRef = doc(db, 'enemies', id);
+    const docSnap = await getDoc(docRef);
+    
+    if (docSnap.exists()) {
+      console.log('✅ FIREBASE READ - Enemy found:', docSnap.data().name);
+      return { id: docSnap.id, ...docSnap.data() } as Enemy;
+    }
+    console.log('❌ FIREBASE READ - Enemy not found for ID:', id);
+    return null;
+  },
+
+  // Get enemies by campaign ID
+  async getByCampaignId(campaignId: string): Promise<Enemy[]> {
+    console.log('📖 FIREBASE READ - Getting enemies for campaign:', campaignId);
+    const q = query(
+      collection(db, 'enemies'), 
+      where('campaignId', '==', campaignId),
+      orderBy('updatedAt', 'desc')
+    );
+    const querySnapshot = await getDocs(q);
+    
+    const enemies = querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    })) as Enemy[];
+    
+    console.log('✅ FIREBASE READ - Found', enemies.length, 'enemies for campaign');
+    return enemies;
+  },
+
+  // Update enemy
+  async update(id: string, updates: Partial<Enemy>): Promise<void> {
+    console.log('🔥 FIREBASE WRITE - Updating enemy:', {
+      id,
+      enemyName: updates.name || 'Unknown',
+      fieldsUpdated: Object.keys(updates),
+      timestamp: new Date().toISOString()
+    });
+    
+    const docRef = doc(db, 'enemies', id);
+    
+    // Remove undefined values to prevent Firestore errors
+    const cleanUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([_, value]) => value !== undefined)
+    );
+    
+    await updateDoc(docRef, {
+      ...cleanUpdates,
+      updatedAt: Timestamp.now(),
+    });
+    
+    console.log('✅ FIREBASE WRITE - Enemy updated successfully');
+  },
+
+  // Delete enemy
+  async delete(id: string): Promise<void> {
+    console.log('🔥 FIREBASE WRITE - Deleting enemy:', id);
+    const docRef = doc(db, 'enemies', id);
+    await deleteDoc(docRef);
+    console.log('✅ FIREBASE WRITE - Enemy deleted successfully');
+  },
+
+  // Real-time listener for campaign enemies
+  onCampaignEnemiesChange(campaignId: string, callback: (enemies: Enemy[]) => void) {
+    console.log('👂 FIREBASE LISTENER - Setting up real-time listener for campaign enemies:', campaignId);
+    const q = query(
+      collection(db, 'enemies'), 
+      where('campaignId', '==', campaignId),
+      orderBy('updatedAt', 'desc')
+    );
+    
+    return onSnapshot(q, (querySnapshot) => {
+      const enemies = querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Enemy[];
+      
+      console.log('📡 FIREBASE LISTENER - Campaign enemies data received:', enemies.length, 'enemies');
+      callback(enemies);
+    });
+  }
+};
+
+// User service for fetching user information
+export const userService = {
+  // Get user by ID
+  async getById(id: string): Promise<{id: string, displayName: string, email: string} | null> {
+    const docRef = doc(db, 'users', id);
+    const docSnap = await getDoc(docRef);
+    
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return { 
+        id: docSnap.id, 
+        displayName: data.displayName || 'Usuário',
+        email: data.email
+      };
+    }
+    return null;
+  },
+
+  // Get multiple users by IDs
+  async getByIds(ids: string[]): Promise<{[key: string]: {displayName: string, email: string}}> {
+    const users: {[key: string]: {displayName: string, email: string}} = {};
+    
+    // Fetch all users in parallel
+    const promises = ids.map(async (id) => {
+      const user = await this.getById(id);
+      if (user) {
+        users[id] = { displayName: user.displayName, email: user.email };
+      }
+    });
+    
+    await Promise.all(promises);
+    return users;
+  }
+};
+
+// Chat message interface
+export interface ChatMessage {
+  id?: string;
+  campaignId: string;
+  userId: string;
+  userName: string;
+  message: string;
+  type: 'message' | 'dice' | 'private-dice';
+  timestamp: Timestamp;
+  diceResult?: {
+    dice1: number;
+    dice2: number;
+    bonus: number;
+    total: number;
+    attribute: string;
+  };
+  isPrivate?: boolean;
+  targetUserId?: string; // For private messages to GM
+}
+
+// Chat service for temporary real-time messages
+export const chatService = {
+  // Send a message (automatically cleaned up after 24 hours)
+  async sendMessage(campaignId: string, messageData: Omit<ChatMessage, 'id' | 'campaignId' | 'timestamp'>): Promise<void> {
+    const now = Timestamp.now();
+    const chatDoc = {
+      ...messageData,
+      campaignId,
+      timestamp: now,
+      // Add TTL field - Firestore will auto-delete after 24 hours
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours from now
+    };
+    
+    await addDoc(collection(db, 'chat_messages'), chatDoc);
+  },
+
+  // Real-time listener for campaign chat messages
+  onChatMessages(campaignId: string, userId: string, isGM: boolean, callback: (messages: ChatMessage[]) => void) {
+    // Simplified query - remove both timestamp filter AND orderBy to avoid any index requirements
+    const q = query(
+      collection(db, 'chat_messages'),
+      where('campaignId', '==', campaignId)
+    );
+    
+    return onSnapshot(q, (querySnapshot) => {
+      const allMessages = querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as ChatMessage[];
+      
+      // Filter messages from last 24 hours in JavaScript
+      const yesterday = Timestamp.fromDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
+      const recentMessages = allMessages.filter(msg => 
+        msg.timestamp && msg.timestamp.toMillis() >= yesterday.toMillis()
+      );
+      
+      // Sort messages by timestamp in JavaScript
+      const sortedMessages = recentMessages.sort((a, b) => 
+        a.timestamp.toMillis() - b.timestamp.toMillis()
+      );
+      
+      // Filter messages based on user permissions
+      const visibleMessages = sortedMessages.filter(msg => {
+        // Public messages are visible to everyone
+        if (!msg.isPrivate) return true;
+        
+        // Private messages are only visible to:
+        // 1. The sender
+        // 2. The GM (if user is GM)
+        // 3. The target user (if specified)
+        if (msg.userId === userId) return true;
+        if (isGM) return true;
+        if (msg.targetUserId === userId) return true;
+        
+        return false;
+      });
+      
+      callback(visibleMessages);
+    });
+  },
+
+  // Clean up old messages (call this periodically or on app startup)
+  async cleanupOldMessages(): Promise<void> {
+    // Get all chat messages and filter in JavaScript to avoid index requirements
+    const q = query(collection(db, 'chat_messages'));
+    
+    const snapshot = await getDocs(q);
+    const yesterday = Timestamp.fromDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
+    
+    const batch: Promise<void>[] = [];
+    
+    snapshot.docs.forEach(doc => {
+      const data = doc.data();
+      if (data.timestamp && data.timestamp.toMillis() < yesterday.toMillis()) {
+        batch.push(deleteDoc(doc.ref));
+      }
+    });
+    
+    if (batch.length > 0) {
+      await Promise.all(batch);
+      console.log(`🧹 Cleaned up ${batch.length} old chat messages`);
+    }
   }
 }; 

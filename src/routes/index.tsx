@@ -9,6 +9,7 @@ import Sessions from '../pages/Sessions';
 import ForgotPassword from '../pages/ForgotPassword';
 import Landing from '../pages/Landing';
 import Campaign from '../pages/Campaign';
+import CampaignOwner from '../pages/CampaignOwner';
 import CharacterSheet from '../pages/CharacterSheet';
 import Profile from '../pages/Profile';
 
@@ -35,6 +36,7 @@ export default function AppRoutes() {
       {/* Rotas protegidas */}
       <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
       <Route path="/campaigns/:id" element={<PrivateRoute><Campaign /></PrivateRoute>} />
+      <Route path="/campaigns/:id/manage" element={<PrivateRoute><CampaignOwner /></PrivateRoute>} />
       <Route path="/characters/new" element={<PrivateRoute><CharacterSheet /></PrivateRoute>} />
       <Route path="/characters/:id" element={<PrivateRoute><CharacterSheet /></PrivateRoute>} />
       <Route path="/characters" element={<PrivateRoute><Characters /></PrivateRoute>} />

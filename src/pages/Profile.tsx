@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { 
   FiUser, 
@@ -8,11 +8,13 @@ import {
   FiCamera, 
   FiSave,
   FiEye,
-  FiEyeOff
+  FiEyeOff,
+  FiLogOut
 } from 'react-icons/fi';
 
 export default function Profile() {
-  const { user, updatePassword, updateProfile } = useAuth();
+  const { user, updatePassword, updateProfile, logout } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -109,6 +111,15 @@ export default function Profile() {
       ...prev,
       [field]: !prev[field]
     }));
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/');
+    } catch (error: any) {
+      setError('Erro ao fazer logout: ' + error.message);
+    }
   };
 
   return (
@@ -332,6 +343,17 @@ export default function Profile() {
                 <p className="text-xs text-gray-400">
                   <strong>Dica:</strong> Use uma senha forte com pelo menos 6 caracteres, incluindo letras, números e símbolos.
                 </p>
+              </div>
+
+              {/* Logout Button */}
+              <div className="mt-6 pt-6 border-t border-etmos-gold/30">
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg font-bold hover:bg-red-700 transition"
+                >
+                  <FiLogOut size={16} />
+                  Sair da Conta
+                </button>
               </div>
             </div>
           </div>

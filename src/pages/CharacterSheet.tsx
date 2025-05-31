@@ -1,22 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { characterService, type Character } from '../services/firestore';
+import { characterService, campaignService, chatService, type Character } from '../services/firestore';
 import { Timestamp } from 'firebase/firestore';
 import { 
   FiUser, 
-  FiMenu, 
-  FiX, 
   FiHeart,
   FiZap,
-  FiShield,
-  FiStar,
-  FiBook,
-  FiTarget,
   FiEye,
   FiSquare,
   FiSave,
-  FiAlertCircle
+  FiAlertCircle,
+  FiChevronDown,
+  FiChevronUp,
+  FiPlus,
+  FiMinus
 } from 'react-icons/fi';
 
 // Magic Cards Data
@@ -103,7 +101,7 @@ export default function CharacterSheet() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -111,8 +109,13 @@ export default function CharacterSheet() {
   const [lastSavedData, setLastSavedData] = useState<string>('');
   const [isUpdatingFromListener, setIsUpdatingFromListener] = useState(false);
   
-  // Character data state
-  const [characterData, setCharacterData] = useState<Character>({
+  // Collapsible sections state
+  const [conceitoCollapsed, setConceitoCollapsed] = useState(false);
+  const [habilidadesCollapsed, setHabilidadesCollapsed] = useState(false);
+  const [cartasCollapsed, setCartasCollapsed] = useState(false);
+  
+  // Character data state - Reset to clean state for new characters
+  const getInitialCharacterData = (): Character => ({
     userId: user?.id || '',
     nome: '',
     anoEscolar: 1,
@@ -149,10 +152,72 @@ export default function CharacterSheet() {
     updatedAt: Timestamp.now()
   });
 
-  const [selectedCards, setSelectedCards] = useState(new Set<string>());
-  const [activeCards, setActiveCards] = useState<any[]>([]);
-  const [draggedCard, setDraggedCard] = useState<any>(null);
+  const [characterData, setCharacterData] = useState<Character>(getInitialCharacterData());
   const [diceResults, setDiceResults] = useState<any[]>([]);
+  
+  // Private roll toggle
+  const [isPrivateRoll, setIsPrivateRoll] = useState(false);
+  
+  // Custom dice roller state
+  const [customDiceBonus, setCustomDiceBonus] = useState(0);
+  
+  // Campaign info for chat integration
+  const [campaignInfo, setCampaignInfo] = useState<{id: string, gmId: string} | null>(null);
+
+  // Calculate max values based on attributes
+  const calculateMaxFerimentos = (corpoValue: number) => {
+    return 4 + Math.floor(corpoValue / 2);
+  };
+
+  const calculateMaxEstresse = (almaValue: number) => {
+    return 4 + almaValue;
+  };
+
+  // Get stress condition based on current vs max
+  const getEstresseCondition = (current: number, max: number) => {
+    if (current <= max) return { text: 'Saudável', color: 'text-green-400' };
+    const over = current - max;
+    if (over <= 5) return { text: 'Cansado', color: 'text-yellow-400' };
+    if (over <= 8) return { text: 'Exausto', color: 'text-orange-400' };
+    return { text: 'Esgotado', color: 'text-red-400' };
+  };
+
+  // Auto-update max values when attributes change
+  useEffect(() => {
+    if (characterData.atributos) {
+      const newMaxFerimentos = calculateMaxFerimentos(characterData.atributos.corpo);
+      const newMaxEstresse = calculateMaxEstresse(characterData.atributos.alma);
+      
+      setCharacterData(prev => ({
+        ...prev,
+        ferimentos: { ...prev.ferimentos, max: newMaxFerimentos },
+        fadiga: { ...prev.fadiga, max: newMaxEstresse }
+      }));
+    }
+  }, [characterData.atributos.corpo, characterData.atributos.alma]);
+
+  // Load campaign information if character is in a campaign
+  useEffect(() => {
+    const loadCampaignInfo = async () => {
+      if (characterData.campaignId) {
+        try {
+          const campaign = await campaignService.getById(characterData.campaignId);
+          if (campaign) {
+            setCampaignInfo({
+              id: campaign.id!,
+              gmId: campaign.gmId
+            });
+          }
+        } catch (error) {
+          console.error('Error loading campaign info:', error);
+        }
+      } else {
+        setCampaignInfo(null);
+      }
+    };
+
+    loadCampaignInfo();
+  }, [characterData.campaignId]);
 
   // Helper function to create comparable data string
   const createComparableDataString = (data: Character, cards: Set<string>, active: any[]) => {
@@ -196,8 +261,6 @@ export default function CharacterSheet() {
               return;
             }
             setCharacterData(character);
-            setSelectedCards(new Set(character.selectedCards));
-            setActiveCards(character.activeCards);
             setIsNewCharacter(false);
             
             // Set initial lastSavedData
@@ -238,8 +301,6 @@ export default function CharacterSheet() {
           setIsUpdatingFromListener(true);
           
           setCharacterData(character);
-          setSelectedCards(new Set(character.selectedCards));
-          setActiveCards(character.activeCards);
           setIsNewCharacter(false);
           
           // Update lastSavedData to match the incoming data
@@ -277,7 +338,7 @@ export default function CharacterSheet() {
     }
 
     // Create comparable data string
-    const currentDataString = createComparableDataString(characterData, selectedCards, activeCards);
+    const currentDataString = createComparableDataString(characterData, new Set(characterData.selectedCards), characterData.activeCards);
 
     console.log('🔍 AUTO-SAVE EFFECT - Comparing data:', {
       currentDataLength: currentDataString.length,
@@ -303,7 +364,7 @@ export default function CharacterSheet() {
     } else {
       console.log('✅ AUTO-SAVE EFFECT - No changes detected, skipping save');
     }
-  }, [characterData, selectedCards, activeCards, isNewCharacter, saveStatus, lastSavedData, isUpdatingFromListener]);
+  }, [characterData, isNewCharacter, saveStatus, lastSavedData, isUpdatingFromListener]);
 
   // Create new character
   const createNewCharacter = async () => {
@@ -343,9 +404,37 @@ export default function CharacterSheet() {
       setIsNewCharacter(false);
       setSaveStatus('saved');
 
-      console.log('🚀 CREATE CHARACTER - Navigating to character page');
-      // Navigate to the new character's page
-      navigate(`/characters/${newId}`, { replace: true });
+      // Check for redirect parameters
+      const redirect = searchParams.get('redirect');
+      const campaignId = searchParams.get('campaignId');
+      const addAsNpc = searchParams.get('addAsNpc');
+
+      if (redirect === 'campaign-owner' && campaignId && addAsNpc === 'true') {
+        console.log('🚀 CREATE CHARACTER - Redirecting to campaign owner and adding as NPC');
+        
+        // Add character as NPC to the campaign
+        try {
+          const campaign = await campaignService.getById(campaignId);
+          if (campaign) {
+            const currentNpcIds = campaign.npcIds || [];
+            if (!currentNpcIds.includes(newId)) {
+              const updatedNpcIds = [...currentNpcIds, newId];
+              await campaignService.update(campaignId, { npcIds: updatedNpcIds });
+              console.log('✅ Character automatically added as NPC to campaign');
+            }
+          }
+        } catch (npcError) {
+          console.error('❌ Error adding character as NPC:', npcError);
+          // Continue with redirect even if NPC addition fails
+        }
+        
+        // Redirect to campaign owner page
+        navigate(`/campaigns/${campaignId}/manage`, { replace: true });
+      } else {
+        console.log('🚀 CREATE CHARACTER - Navigating to character page');
+        // Navigate to the new character's page
+        navigate(`/characters/${newId}`, { replace: true });
+      }
     } catch (err) {
       console.error('❌ CREATE CHARACTER - Error:', err);
       setSaveStatus('error');
@@ -369,8 +458,6 @@ export default function CharacterSheet() {
       
       const characterToUpdate = {
         ...characterData,
-        selectedCards: Array.from(selectedCards),
-        activeCards,
         updatedAt: Timestamp.now()
       };
 
@@ -389,43 +476,19 @@ export default function CharacterSheet() {
 
   // Helper functions
   const toggleCard = (cardId: string) => {
-    const newSelected = new Set(selectedCards);
+    const newSelected = new Set(characterData.selectedCards);
     if (newSelected.has(cardId)) {
       newSelected.delete(cardId);
     } else {
       newSelected.add(cardId);
     }
-    setSelectedCards(newSelected);
+    setCharacterData(prev => ({
+      ...prev,
+      selectedCards: Array.from(newSelected)
+    }));
   };
 
-  const getSelectedCardsList = () => {
-    const allCards = [...magicCardsData.funcoes, ...magicCardsData.objetos, ...magicCardsData.caracteristicas];
-    return allCards.filter(card => selectedCards.has(card.id));
-  };
-
-  const handleDragStart = (e: React.DragEvent, card: any) => {
-    setDraggedCard(card);
-    e.dataTransfer.effectAllowed = 'move';
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    if (draggedCard && !activeCards.find((card: any) => card.id === draggedCard.id)) {
-      setActiveCards((prev: any) => [...prev, draggedCard]);
-      setDraggedCard(null);
-    }
-  };
-
-  const removeActiveCard = (cardId: string) => {
-    setActiveCards((prev: any) => prev.filter((card: any) => card.id !== cardId));
-  };
-
-  const rollDice = (attributeName: string, attributeValue: number) => {
+  const rollDice = async (attributeName: string, attributeValue: number) => {
     const dice1 = Math.floor(Math.random() * 6) + 1;
     const dice2 = Math.floor(Math.random() * 6) + 1;
     const total = dice1 + dice2 + attributeValue;
@@ -440,7 +503,114 @@ export default function CharacterSheet() {
       timestamp: new Date().toLocaleTimeString()
     };
     
-    setDiceResults(prev => [result, ...prev.slice(0, 4)]); // Keep only last 5 results
+    // Add to local results
+    setDiceResults(prev => [result, ...prev.slice(0, 4)]);
+    
+    // Send to campaign chat if character is in a campaign
+    if (campaignInfo) {
+      try {
+        // Format message to show both character name and player name
+        const playerName = user!.displayName || 'Jogador';
+        const characterName = characterData.nome || 'Personagem';
+        const messageText = `${playerName} (${characterName}) rolou ${attributeName}`;
+        
+        console.log('🎲 Sending dice roll to chat:', {
+          messageText,
+          isPrivateRoll,
+          campaignId: campaignInfo.id
+        });
+        
+        // Build message object conditionally
+        const messageData: any = {
+          userId: user!.id,
+          userName: playerName,
+          message: messageText,
+          type: isPrivateRoll ? 'private-dice' : 'dice',
+          diceResult: {
+            dice1,
+            dice2,
+            bonus: attributeValue,
+            total,
+            attribute: attributeName
+          },
+          isPrivate: isPrivateRoll
+        };
+        
+        // Only add targetUserId for private rolls
+        if (isPrivateRoll) {
+          messageData.targetUserId = campaignInfo.gmId;
+        }
+        
+        await chatService.sendMessage(campaignInfo.id, messageData);
+        
+        console.log('✅ Dice roll sent successfully');
+      } catch (error) {
+        console.error('Error sending dice roll to campaign chat:', error);
+      }
+    }
+  };
+
+  // Custom dice roll function
+  const rollCustomDice = async () => {
+    const dice1 = Math.floor(Math.random() * 6) + 1;
+    const dice2 = Math.floor(Math.random() * 6) + 1;
+    const total = dice1 + dice2 + customDiceBonus;
+    
+    const result = {
+      id: Date.now(),
+      attribute: `2d6 + ${customDiceBonus}`,
+      dice1,
+      dice2,
+      attributeValue: customDiceBonus,
+      total,
+      timestamp: new Date().toLocaleTimeString()
+    };
+    
+    // Add to local results
+    setDiceResults(prev => [result, ...prev.slice(0, 4)]);
+    
+    // Send to campaign chat if character is in a campaign
+    if (campaignInfo) {
+      try {
+        // Format message to show both character name and player name
+        const playerName = user!.displayName || 'Jogador';
+        const characterName = characterData.nome || 'Personagem';
+        const messageText = `${playerName} (${characterName}) rolou dados customizados (2d6 + ${customDiceBonus})`;
+        
+        console.log('🎲 Sending custom dice roll to chat:', {
+          messageText,
+          isPrivateRoll,
+          campaignId: campaignInfo.id
+        });
+        
+        // Build message object conditionally
+        const messageData: any = {
+          userId: user!.id,
+          userName: playerName,
+          message: messageText,
+          type: isPrivateRoll ? 'private-dice' : 'dice',
+          diceResult: {
+            dice1,
+            dice2,
+            bonus: customDiceBonus,
+            total,
+            attribute: `2d6 + ${customDiceBonus}`
+          },
+          isPrivate: isPrivateRoll
+        };
+        
+        // Only add targetUserId for private rolls
+        if (isPrivateRoll) {
+          messageData.targetUserId = campaignInfo.gmId;
+        }
+        
+        await chatService.sendMessage(campaignInfo.id, messageData);
+        
+        console.log('✅ Custom dice roll sent successfully');
+      } catch (error) {
+        console.error('Error sending custom dice roll to campaign chat:', error);
+      }
+    }
   };
 
   const AttributeCounter = ({ value, max = 6, onChange }: { value: number; max?: number; onChange: (value: number) => void }) => (
@@ -457,23 +627,153 @@ export default function CharacterSheet() {
     </div>
   );
 
-  const CheckboxCounter = ({ values, onChange }: { values: boolean[]; onChange: (values: boolean[]) => void }) => (
+  const CheckboxCounter = ({ value, max = 5, onChange }: { value: number; max?: number; onChange: (value: number) => void }) => (
     <div className="flex gap-1">
-      {values.map((checked, i) => (
+      {[...Array(max)].map((_, i) => (
         <button
           key={i}
-          onClick={() => {
-            const newValues = [...values];
-            newValues[i] = !newValues[i];
-            onChange(newValues);
-          }}
+          onClick={() => onChange(i + 1 === value ? i : i + 1)}
           className={`w-6 h-6 border-2 border-etmos-gold rounded ${
-            checked ? 'bg-etmos-gold' : 'bg-transparent'
+            i < value ? 'bg-etmos-gold' : 'bg-transparent'
           } hover:bg-etmos-gold/50 transition`}
         />
       ))}
     </div>
   );
+
+  // Helper functions for stat bars
+  const incrementValue = (type: 'estresse' | 'ferimentos') => {
+    setCharacterData(prev => {
+      const currentField = type === 'estresse' ? 'fadiga' : 'ferimentos';
+      const current = prev[currentField].current;
+      const max = prev[currentField].max;
+      
+      // For ferimentos, don't allow going over max
+      if (type === 'ferimentos' && current >= max) {
+        return prev;
+      }
+      
+      return {
+        ...prev,
+        [currentField]: {
+          ...prev[currentField],
+          current: current + 1
+        }
+      };
+    });
+  };
+
+  const decrementValue = (type: 'estresse' | 'ferimentos') => {
+    setCharacterData(prev => {
+      const currentField = type === 'estresse' ? 'fadiga' : 'ferimentos';
+      const current = prev[currentField].current;
+      
+      return {
+        ...prev,
+        [currentField]: {
+          ...prev[currentField],
+          current: Math.max(0, current - 1)
+        }
+      };
+    });
+  };
+
+  // Stat Bar Component
+  const StatBar = ({ 
+    type, 
+    current, 
+    max, 
+    label, 
+    color,
+    condition 
+  }: { 
+    type: 'estresse' | 'ferimentos';
+    current: number;
+    max: number;
+    label: string;
+    color: string;
+    condition?: { text: string; color: string };
+  }) => {
+    // For visual display, cap at 100% for both types
+    const percentage = max > 0 ? Math.min((current / max) * 100, 100) : 0;
+    const isOverMax = current > max;
+    
+    // Check if buttons should be disabled
+    const isDecrementDisabled = current <= 0;
+    const isIncrementDisabled = type === 'ferimentos' && current >= max;
+
+    return (
+      <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-bold text-etmos-gold">{label}</h3>
+          {condition && (
+            <span className={`text-sm font-bold ${condition.color}`}>
+              {condition.text}
+            </span>
+          )}
+        </div>
+        
+        <div className="flex items-center gap-4">
+          {/* Decrement Button */}
+          <button
+            onClick={() => decrementValue(type)}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition font-bold ${
+              isDecrementDisabled 
+                ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
+                : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
+            }`}
+            disabled={isDecrementDisabled}
+          >
+            <FiMinus size={16} />
+          </button>
+
+          {/* Progress Bar */}
+          <div className="flex-1 relative">
+            <div className="w-full h-8 bg-etmos-dark rounded-lg border border-etmos-gold/40 overflow-hidden">
+              {/* Main fill */}
+              <div 
+                className={`h-full ${color} transition-all duration-300 relative`}
+                style={{ width: `${percentage}%` }}
+              />
+              {/* Current value display */}
+              <div className="absolute inset-0 flex items-center justify-center h-8">
+                <div className="flex items-center justify-center h-full">
+                  <span className={`font-bold text-sm drop-shadow-lg ${
+                    isOverMax ? 'text-red-200' : 'text-white'
+                  }`}>
+                    {current}/{max}
+                    {isOverMax && type === 'estresse' && (
+                      <span className="text-red-300 ml-1">!</span>
+                    )}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {/* Formula display */}
+            <div className="text-xs text-gray-500 mt-1 text-center">
+              {type === 'estresse' 
+                ? `Máximo = 4 + Alma (${4} + ${characterData.atributos.alma})`
+                : `Máximo = 4 + Corpo÷2 (${4} + ${Math.floor(characterData.atributos.corpo / 2)})`
+              }
+            </div>
+          </div>
+
+          {/* Increment Button */}
+          <button
+            onClick={() => incrementValue(type)}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition font-bold ${
+              isIncrementDisabled 
+                ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
+                : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
+            }`}
+            disabled={isIncrementDisabled}
+          >
+            <FiPlus size={16} />
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   if (loading) {
     return (
@@ -509,12 +809,6 @@ export default function CharacterSheet() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-8">
-              <button
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="p-2 rounded-lg text-etmos-gold hover:bg-etmos-gold/10 transition"
-              >
-                {sidebarOpen ? <FiX size={24} /> : <FiMenu size={24} />}
-              </button>
               <div className="text-2xl font-serif font-bold text-etmos-gold tracking-wide">Etmos RPG</div>
               <Link to="/dashboard" className="text-etmos-gold font-semibold hover:underline text-lg">Dashboard</Link>
               <span className="text-etmos-gold font-semibold text-lg border-b-2 border-etmos-gold">
@@ -560,14 +854,14 @@ export default function CharacterSheet() {
 
       <div className="flex pt-20">
         {/* Main Content */}
-        <div className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'mr-80' : 'mr-0'}`}>
+        <div className={`flex-1 transition-all duration-300`}>
           <div className="p-6 max-w-6xl mx-auto">
             
             {/* Informações Gerais */}
             <section className="mb-8">
               <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Informações Gerais</h2>
               <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
                   <div>
                     <label className="block text-sm font-bold text-etmos-gold mb-2">Nome</label>
                     <input
@@ -614,6 +908,37 @@ export default function CharacterSheet() {
                     />
                   </div>
                 </div>
+                
+                {/* Campaign Status and Private Roll Toggle */}
+                {campaignInfo && (
+                  <div className="border-t border-etmos-gold/20 pt-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm bg-green-600 text-white px-3 py-1 rounded-full font-bold">
+                          Em Campanha
+                        </span>
+                        <span className="text-sm text-gray-300">
+                          Dados rolados aparecerão no chat da campanha
+                        </span>
+                      </div>
+                      
+                      {/* Private Roll Toggle */}
+                      <div className="flex items-center gap-2 p-2 bg-etmos-dark/40 rounded-lg">
+                        <input
+                          type="checkbox"
+                          id="private-roll-toggle"
+                          checked={isPrivateRoll}
+                          onChange={(e) => setIsPrivateRoll(e.target.checked)}
+                          className="w-4 h-4 rounded border-2 border-etmos-gold accent-etmos-gold"
+                        />
+                        <label htmlFor="private-roll-toggle" className="text-sm text-gray-300 flex items-center gap-1 cursor-pointer">
+                          <FiEye size={14} />
+                          Rolagens privadas (só GM vê)
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
 
@@ -691,52 +1016,67 @@ export default function CharacterSheet() {
             <section className="mb-8">
               <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Estado</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Estado de Fadiga</h3>
-                  <div className="flex items-center gap-4">
-                    <input
-                      type="number"
-                      value={characterData.fadiga.current}
-                      onChange={(e) => setCharacterData(prev => ({
-                        ...prev,
-                        fadiga: { ...prev.fadiga, current: parseInt(e.target.value) }
-                      }))}
-                      className="w-16 px-2 py-1 rounded bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-center"
-                    />
-                    <span className="text-etmos-gold font-bold">/</span>
-                    <input
-                      type="number"
-                      value={characterData.fadiga.max}
-                      onChange={(e) => setCharacterData(prev => ({
-                        ...prev,
-                        fadiga: { ...prev.fadiga, max: parseInt(e.target.value) }
-                      }))}
-                      className="w-16 px-2 py-1 rounded bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-center"
-                    />
+                <StatBar
+                  type="estresse"
+                  current={characterData.fadiga.current}
+                  max={calculateMaxEstresse(characterData.atributos.alma)}
+                  label="Estresse"
+                  color="bg-yellow-500"
+                  condition={getEstresseCondition(characterData.fadiga.current, calculateMaxEstresse(characterData.atributos.alma))}
+                />
+                <StatBar
+                  type="ferimentos"
+                  current={characterData.ferimentos.current}
+                  max={calculateMaxFerimentos(characterData.atributos.corpo)}
+                  label="Ferimentos"
+                  color="bg-red-500"
+                />
+              </div>
+            </section>
+
+            {/* Custom Dice Roller */}
+            <section className="mb-8">
+              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Rolagem de Dados Customizada</h2>
+              <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                <div className="flex flex-col lg:flex-row gap-6">
+                  {/* Dice Configuration */}
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-4">Configuração</h3>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-bold text-etmos-gold mb-2">Tipo de Dado</label>
+                        <div className="w-full px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 text-center font-bold">
+                          2d6
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-etmos-gold mb-2">Modificador</label>
+                        <input
+                          type="number"
+                          value={customDiceBonus}
+                          onChange={(e) => setCustomDiceBonus(parseInt(e.target.value) || 0)}
+                          className="w-full px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:border-etmos-gold transition"
+                          placeholder="±0"
+                        />
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Ferimentos</h3>
-                  <div className="flex items-center gap-4">
-                    <input
-                      type="number"
-                      value={characterData.ferimentos.current}
-                      onChange={(e) => setCharacterData(prev => ({
-                        ...prev,
-                        ferimentos: { ...prev.ferimentos, current: parseInt(e.target.value) }
-                      }))}
-                      className="w-16 px-2 py-1 rounded bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-center"
-                    />
-                    <span className="text-etmos-gold font-bold">/</span>
-                    <input
-                      type="number"
-                      value={characterData.ferimentos.max}
-                      onChange={(e) => setCharacterData(prev => ({
-                        ...prev,
-                        ferimentos: { ...prev.ferimentos, max: parseInt(e.target.value) }
-                      }))}
-                      className="w-16 px-2 py-1 rounded bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-center"
-                    />
+                  
+                  {/* Roll Button */}
+                  <div className="flex flex-col justify-center items-center lg:min-w-[200px]">
+                    <div className="text-center mb-4">
+                      <div className="text-sm text-gray-400 mb-2">Fórmula:</div>
+                      <div className="text-lg font-bold text-etmos-gold">
+                        2d6{customDiceBonus !== 0 && (customDiceBonus > 0 ? ` +${customDiceBonus}` : ` ${customDiceBonus}`)}
+                      </div>
+                    </div>
+                    <button
+                      onClick={rollCustomDice}
+                      className="w-full px-8 py-4 bg-gradient-to-r from-etmos-gold to-yellow-500 text-etmos-dark rounded-xl font-bold text-lg hover:from-yellow-500 hover:to-etmos-gold transition-all duration-300 transform hover:scale-105 shadow-lg flex items-center justify-center gap-3"
+                    >
+                      <FiSquare size={24} />
+                      ROLAR DADOS
+                    </button>
                   </div>
                 </div>
               </div>
@@ -749,243 +1089,344 @@ export default function CharacterSheet() {
                 <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4">Físico</h3>
                   <CheckboxCounter
-                    values={characterData.marcosCrescimento.fisico}
-                    onChange={(values: boolean[]) => setCharacterData(prev => ({
+                    value={characterData.marcosCrescimento.fisico.filter(Boolean).length}
+                    max={5}
+                    onChange={(value: number) => setCharacterData(prev => ({
                       ...prev,
-                      marcosCrescimento: { ...prev.marcosCrescimento, fisico: values }
+                      marcosCrescimento: { ...prev.marcosCrescimento, fisico: Array(5).fill(false).map((_, i) => i < value) }
                     }))}
                   />
                 </div>
                 <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4">Mental</h3>
                   <CheckboxCounter
-                    values={characterData.marcosCrescimento.mental}
-                    onChange={(values: boolean[]) => setCharacterData(prev => ({
+                    value={characterData.marcosCrescimento.mental.filter(Boolean).length}
+                    max={5}
+                    onChange={(value: number) => setCharacterData(prev => ({
                       ...prev,
-                      marcosCrescimento: { ...prev.marcosCrescimento, mental: values }
+                      marcosCrescimento: { ...prev.marcosCrescimento, mental: Array(5).fill(false).map((_, i) => i < value) }
                     }))}
                   />
                 </div>
                 <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4">Emocional</h3>
                   <CheckboxCounter
-                    values={characterData.marcosCrescimento.emocional}
-                    onChange={(values: boolean[]) => setCharacterData(prev => ({
+                    value={characterData.marcosCrescimento.emocional.filter(Boolean).length}
+                    max={5}
+                    onChange={(value: number) => setCharacterData(prev => ({
                       ...prev,
-                      marcosCrescimento: { ...prev.marcosCrescimento, emocional: values }
+                      marcosCrescimento: { ...prev.marcosCrescimento, emocional: Array(5).fill(false).map((_, i) => i < value) }
                     }))}
                   />
                 </div>
-              </div>
-            </section>
-
-            {/* Espaço de Cartas Ativas */}
-            <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Espaço de Cartas Ativas</h2>
-              <div
-                className="bg-etmos-purple/40 rounded-xl p-6 border-2 border-dashed border-etmos-gold/60 min-h-[200px]"
-                onDragOver={handleDragOver}
-                onDrop={handleDrop}
-              >
-                {activeCards.length === 0 ? (
-                  <div className="text-center text-gray-400 py-8">
-                    Arraste cartas da barra lateral para ativá-las
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {activeCards.map((card: any, index: number) => (
-                      <div
-                        key={index}
-                        className="bg-etmos-dark/80 rounded-lg p-3 border border-etmos-gold/40 relative group"
-                      >
-                        <div className="text-center">
-                          <h4 className="font-bold text-etmos-gold text-sm">{card.name}</h4>
-                          <span className="text-xs text-gray-400">({card.abbr})</span>
-                        </div>
-                        <button
-                          onClick={() => removeActiveCard(card.id)}
-                          className="absolute top-1 right-1 text-red-400 opacity-0 group-hover:opacity-100 transition"
-                        >
-                          <FiX size={14} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </section>
 
             {/* Conceito */}
             <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Conceito</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Básicos</h3>
-                  <textarea
-                    value={characterData.conceito.basicos}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      conceito: { ...prev.conceito, basicos: e.target.value }
-                    }))}
-                    className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
-                  />
-                </div>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Aparência</h3>
-                  <textarea
-                    value={characterData.conceito.aparencia}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      conceito: { ...prev.conceito, aparencia: e.target.value }
-                    }))}
-                    className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
-                  />
-                </div>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Valores e Comportamento</h3>
-                  <textarea
-                    value={characterData.conceito.valores}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      conceito: { ...prev.conceito, valores: e.target.value }
-                    }))}
-                    className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
-                  />
-                </div>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Futuro</h3>
-                  <textarea
-                    value={characterData.conceito.futuro}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      conceito: { ...prev.conceito, futuro: e.target.value }
-                    }))}
-                    className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
-                  />
-                </div>
+              <div className="flex items-center gap-3 mb-6">
+                <h2 className="text-2xl font-bold text-etmos-gold font-serif">Conceito</h2>
+                <button
+                  onClick={() => setConceitoCollapsed(!conceitoCollapsed)}
+                  className="flex items-center gap-1 px-2 py-1 rounded-lg bg-etmos-purple/40 text-etmos-gold hover:bg-etmos-purple/60 transition text-sm"
+                >
+                  {conceitoCollapsed ? (
+                    <>
+                      <span>Expandir</span>
+                      <FiChevronDown size={14} />
+                    </>
+                  ) : (
+                    <>
+                      <span>Minimizar</span>
+                      <FiChevronUp size={14} />
+                    </>
+                  )}
+                </button>
               </div>
+              
+              {!conceitoCollapsed && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-4">Básicos</h3>
+                    <textarea
+                      value={characterData.conceito.basicos}
+                      onChange={(e) => setCharacterData(prev => ({
+                        ...prev,
+                        conceito: { ...prev.conceito, basicos: e.target.value }
+                      }))}
+                      className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    />
+                  </div>
+                  <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-4">Aparência</h3>
+                    <textarea
+                      value={characterData.conceito.aparencia}
+                      onChange={(e) => setCharacterData(prev => ({
+                        ...prev,
+                        conceito: { ...prev.conceito, aparencia: e.target.value }
+                      }))}
+                      className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    />
+                  </div>
+                  <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-4">Valores e Comportamento</h3>
+                    <textarea
+                      value={characterData.conceito.valores}
+                      onChange={(e) => setCharacterData(prev => ({
+                        ...prev,
+                        conceito: { ...prev.conceito, valores: e.target.value }
+                      }))}
+                      className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    />
+                  </div>
+                  <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-4">Futuro</h3>
+                    <textarea
+                      value={characterData.conceito.futuro}
+                      onChange={(e) => setCharacterData(prev => ({
+                        ...prev,
+                        conceito: { ...prev.conceito, futuro: e.target.value }
+                      }))}
+                      className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    />
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Habilidades e Inventário */}
             <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Habilidades e Inventário</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Origens</h3>
-                  <textarea
-                    value={characterData.habilidades.origens}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      habilidades: { ...prev.habilidades, origens: e.target.value }
-                    }))}
-                    className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
-                  />
-                </div>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Habilidades Práticas</h3>
-                  <textarea
-                    value={characterData.habilidades.praticas}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      habilidades: { ...prev.habilidades, praticas: e.target.value }
-                    }))}
-                    className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
-                  />
-                </div>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Habilidades Teóricas</h3>
-                  <textarea
-                    value={characterData.habilidades.teoricas}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      habilidades: { ...prev.habilidades, teoricas: e.target.value }
-                    }))}
-                    className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
-                  />
-                </div>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4">Inventário</h3>
-                  <textarea
-                    value={characterData.habilidades.inventario}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      habilidades: { ...prev.habilidades, inventario: e.target.value }
-                    }))}
-                    className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
-                  />
-                </div>
+              <div className="flex items-center gap-3 mb-6">
+                <h2 className="text-2xl font-bold text-etmos-gold font-serif">Habilidades e Inventário</h2>
+                <button
+                  onClick={() => setHabilidadesCollapsed(!habilidadesCollapsed)}
+                  className="flex items-center gap-1 px-2 py-1 rounded-lg bg-etmos-purple/40 text-etmos-gold hover:bg-etmos-purple/60 transition text-sm"
+                >
+                  {habilidadesCollapsed ? (
+                    <>
+                      <span>Expandir</span>
+                      <FiChevronDown size={14} />
+                    </>
+                  ) : (
+                    <>
+                      <span>Minimizar</span>
+                      <FiChevronUp size={14} />
+                    </>
+                  )}
+                </button>
               </div>
+              
+              {!habilidadesCollapsed && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-4">Origens</h3>
+                    <textarea
+                      value={characterData.habilidades.origens}
+                      onChange={(e) => setCharacterData(prev => ({
+                        ...prev,
+                        habilidades: { ...prev.habilidades, origens: e.target.value }
+                      }))}
+                      className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    />
+                  </div>
+                  <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-4">Habilidades Práticas</h3>
+                    <textarea
+                      value={characterData.habilidades.praticas}
+                      onChange={(e) => setCharacterData(prev => ({
+                        ...prev,
+                        habilidades: { ...prev.habilidades, praticas: e.target.value }
+                      }))}
+                      className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    />
+                  </div>
+                  <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-4">Habilidades Teóricas</h3>
+                    <textarea
+                      value={characterData.habilidades.teoricas}
+                      onChange={(e) => setCharacterData(prev => ({
+                        ...prev,
+                        habilidades: { ...prev.habilidades, teoricas: e.target.value }
+                      }))}
+                      className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    />
+                  </div>
+                  <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-4">Inventário</h3>
+                    <textarea
+                      value={characterData.habilidades.inventario}
+                      onChange={(e) => setCharacterData(prev => ({
+                        ...prev,
+                        habilidades: { ...prev.habilidades, inventario: e.target.value }
+                      }))}
+                      className="w-full h-24 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    />
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Cartas Mágicas */}
             <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Cartas Mágicas</h2>
+              <div className="flex items-center gap-3 mb-6">
+                <h2 className="text-2xl font-bold text-etmos-gold font-serif">Partículas Mágicas</h2>
+                <button
+                  onClick={() => setCartasCollapsed(!cartasCollapsed)}
+                  className="flex items-center gap-1 px-2 py-1 rounded-lg bg-etmos-purple/40 text-etmos-gold hover:bg-etmos-purple/60 transition text-sm"
+                >
+                  {cartasCollapsed ? (
+                    <>
+                      <span>Expandir</span>
+                      <FiChevronDown size={14} />
+                    </>
+                  ) : (
+                    <>
+                      <span>Minimizar</span>
+                      <FiChevronUp size={14} />
+                    </>
+                  )}
+                </button>
+              </div>
               
-              {/* Funções */}
-              <div className="mb-6">
-                <h3 className="text-xl font-bold text-etmos-gold mb-4 flex items-center gap-2">
-                  🧩 Funções
-                </h3>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {magicCardsData.funcoes.map((card) => (
-                      <label key={card.id} className="flex items-center gap-2 cursor-pointer hover:bg-etmos-dark/30 p-2 rounded">
-                        <input
-                          type="checkbox"
-                          checked={selectedCards.has(card.id)}
-                          onChange={() => toggleCard(card.id)}
-                          className="w-4 h-4 rounded border-2 border-etmos-gold bg-transparent checked:bg-etmos-gold focus:ring-etmos-gold"
-                        />
-                        <span className="text-sm text-white">{card.name} ({card.abbr})</span>
-                      </label>
-                    ))}
+              {!cartasCollapsed && (
+                <>
+                  {/* Card Selection Info */}
+                  <div className="mb-6 p-4 bg-etmos-dark/40 rounded-xl border border-etmos-gold/20">
+                    <h3 className="text-lg font-bold text-etmos-gold mb-2 flex items-center gap-2">
+                      📋 Selecionar Partículas
+                    </h3>
+                    <p className="text-sm text-gray-300">
+                      Selecione as Partículas que seu personagem domina. 
+                      <span className="text-etmos-gold font-semibold ml-1">
+                        {characterData.selectedCards.length} Partículas selecionadas
+                      </span>
+                    </p>
                   </div>
-                </div>
-              </div>
+                  
+                  {/* Funções */}
+                  <div className="mb-6">
+                    <h3 className="text-xl font-bold text-etmos-gold mb-4 flex items-center gap-2">
+                      🧩 Funções
+                    </h3>
+                    <div className="bg-gradient-to-br from-etmos-purple/60 to-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40 shadow-lg">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                        {magicCardsData.funcoes.map((card) => (
+                          <label 
+                            key={card.id} 
+                            className={`group relative overflow-hidden rounded-lg border-2 transition-all duration-200 cursor-pointer ${
+                              characterData.selectedCards.includes(card.id)
+                                ? 'border-etmos-gold bg-gradient-to-br from-etmos-gold/20 to-etmos-gold/10 shadow-md shadow-etmos-gold/20' 
+                                : 'border-etmos-gold/30 bg-gradient-to-br from-etmos-dark/60 to-etmos-dark/40 hover:border-etmos-gold/60 hover:shadow-md'
+                            }`}
+                          >
+                            <div className="p-3 flex items-center gap-3">
+                              <input
+                                type="checkbox"
+                                checked={characterData.selectedCards.includes(card.id)}
+                                onChange={() => toggleCard(card.id)}
+                                className="w-4 h-4 rounded border-2 border-etmos-gold bg-transparent checked:bg-etmos-gold focus:ring-etmos-gold"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-bold text-white group-hover:text-etmos-gold transition-colors truncate">
+                                  {card.name}
+                                </div>
+                                <div className="text-xs text-gray-400 font-mono">
+                                  ({card.abbr})
+                                </div>
+                              </div>
+                            </div>
+                            {characterData.selectedCards.includes(card.id) && (
+                              <div className="absolute top-1 right-1 w-2 h-2 bg-etmos-gold rounded-full"></div>
+                            )}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
 
-              {/* Objetos */}
-              <div className="mb-6">
-                <h3 className="text-xl font-bold text-etmos-gold mb-4 flex items-center gap-2">
-                  🧱 Objetos
-                </h3>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {magicCardsData.objetos.map((card) => (
-                      <label key={card.id} className="flex items-center gap-2 cursor-pointer hover:bg-etmos-dark/30 p-2 rounded">
-                        <input
-                          type="checkbox"
-                          checked={selectedCards.has(card.id)}
-                          onChange={() => toggleCard(card.id)}
-                          className="w-4 h-4 rounded border-2 border-etmos-gold bg-transparent checked:bg-etmos-gold focus:ring-etmos-gold"
-                        />
-                        <span className="text-sm text-white">{card.name} ({card.abbr})</span>
-                      </label>
-                    ))}
+                  {/* Objetos */}
+                  <div className="mb-6">
+                    <h3 className="text-xl font-bold text-etmos-gold mb-4 flex items-center gap-2">
+                      🧱 Objetos
+                    </h3>
+                    <div className="bg-gradient-to-br from-etmos-purple/60 to-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40 shadow-lg">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                        {magicCardsData.objetos.map((card) => (
+                          <label 
+                            key={card.id} 
+                            className={`group relative overflow-hidden rounded-lg border-2 transition-all duration-200 cursor-pointer ${
+                              characterData.selectedCards.includes(card.id)
+                                ? 'border-etmos-gold bg-gradient-to-br from-etmos-gold/20 to-etmos-gold/10 shadow-md shadow-etmos-gold/20' 
+                                : 'border-etmos-gold/30 bg-gradient-to-br from-etmos-dark/60 to-etmos-dark/40 hover:border-etmos-gold/60 hover:shadow-md'
+                            }`}
+                          >
+                            <div className="p-3 flex items-center gap-3">
+                              <input
+                                type="checkbox"
+                                checked={characterData.selectedCards.includes(card.id)}
+                                onChange={() => toggleCard(card.id)}
+                                className="w-4 h-4 rounded border-2 border-etmos-gold bg-transparent checked:bg-etmos-gold focus:ring-etmos-gold"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-bold text-white group-hover:text-etmos-gold transition-colors truncate">
+                                  {card.name}
+                                </div>
+                                <div className="text-xs text-gray-400 font-mono">
+                                  ({card.abbr})
+                                </div>
+                              </div>
+                            </div>
+                            {characterData.selectedCards.includes(card.id) && (
+                              <div className="absolute top-1 right-1 w-2 h-2 bg-etmos-gold rounded-full"></div>
+                            )}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Características */}
-              <div className="mb-6">
-                <h3 className="text-xl font-bold text-etmos-gold mb-4 flex items-center gap-2">
-                  🧠 Características
-                </h3>
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {magicCardsData.caracteristicas.map((card) => (
-                      <label key={card.id} className="flex items-center gap-2 cursor-pointer hover:bg-etmos-dark/30 p-2 rounded">
-                        <input
-                          type="checkbox"
-                          checked={selectedCards.has(card.id)}
-                          onChange={() => toggleCard(card.id)}
-                          className="w-4 h-4 rounded border-2 border-etmos-gold bg-transparent checked:bg-etmos-gold focus:ring-etmos-gold"
-                        />
-                        <span className="text-sm text-white">{card.name} ({card.abbr})</span>
-                      </label>
-                    ))}
+                  {/* Características */}
+                  <div className="mb-6">
+                    <h3 className="text-xl font-bold text-etmos-gold mb-4 flex items-center gap-2">
+                      🧠 Características
+                    </h3>
+                    <div className="bg-gradient-to-br from-etmos-purple/60 to-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40 shadow-lg">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                        {magicCardsData.caracteristicas.map((card) => (
+                          <label 
+                            key={card.id} 
+                            className={`group relative overflow-hidden rounded-lg border-2 transition-all duration-200 cursor-pointer ${
+                              characterData.selectedCards.includes(card.id)
+                                ? 'border-etmos-gold bg-gradient-to-br from-etmos-gold/20 to-etmos-gold/10 shadow-md shadow-etmos-gold/20' 
+                                : 'border-etmos-gold/30 bg-gradient-to-br from-etmos-dark/60 to-etmos-dark/40 hover:border-etmos-gold/60 hover:shadow-md'
+                            }`}
+                          >
+                            <div className="p-3 flex items-center gap-3">
+                              <input
+                                type="checkbox"
+                                checked={characterData.selectedCards.includes(card.id)}
+                                onChange={() => toggleCard(card.id)}
+                                className="w-4 h-4 rounded border-2 border-etmos-gold bg-transparent checked:bg-etmos-gold focus:ring-etmos-gold"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-bold text-white group-hover:text-etmos-gold transition-colors truncate">
+                                  {card.name}
+                                </div>
+                                <div className="text-xs text-gray-400 font-mono">
+                                  ({card.abbr})
+                                </div>
+                              </div>
+                            </div>
+                            {characterData.selectedCards.includes(card.id) && (
+                              <div className="absolute top-1 right-1 w-2 h-2 bg-etmos-gold rounded-full"></div>
+                            )}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                </>
+              )}
             </section>
           </div>
         </div>
@@ -994,7 +1435,15 @@ export default function CharacterSheet() {
         {diceResults.length > 0 && (
           <div className="fixed bottom-6 right-6 z-30 w-80">
             <div className="bg-etmos-dark/90 rounded-xl p-4 border border-etmos-gold/40 shadow-lg">
-              <h4 className="text-lg font-bold text-etmos-gold mb-3 font-serif">Resultados dos Dados</h4>
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-lg font-bold text-etmos-gold font-serif">Resultados dos Dados</h4>
+                {campaignInfo && (
+                  <span className="text-xs bg-green-600 text-white px-2 py-1 rounded-full">
+                    Em Campanha
+                  </span>
+                )}
+              </div>
+              
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {diceResults.map((result) => (
                   <div key={result.id} className="bg-etmos-purple/60 rounded-lg p-3 border border-etmos-gold/30">
@@ -1018,35 +1467,6 @@ export default function CharacterSheet() {
             </div>
           </div>
         )}
-
-        {/* Collapsible Sidebar - Selected Magic Cards */}
-        <div className={`fixed right-0 top-20 h-full w-80 bg-etmos-dark/90 border-l border-etmos-gold/30 transform transition-transform duration-300 z-10 ${
-          sidebarOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}>
-          <div className="p-6">
-            <h3 className="text-xl font-bold text-etmos-gold mb-4 font-serif">Cartas Selecionadas</h3>
-            <div className="space-y-3 max-h-[calc(100vh-200px)] overflow-y-auto">
-              {getSelectedCardsList().map((card) => (
-                <div
-                  key={card.id}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, card)}
-                  className="bg-etmos-purple/80 rounded-lg p-4 border border-etmos-gold/40 cursor-grab active:cursor-grabbing hover:border-etmos-gold transition-all hover:scale-105"
-                >
-                  <div className="text-center">
-                    <h4 className="font-bold text-etmos-gold">{card.name}</h4>
-                    <span className="text-xs text-gray-400">({card.abbr})</span>
-                  </div>
-                </div>
-              ))}
-              {getSelectedCardsList().length === 0 && (
-                <div className="text-center text-gray-400 py-8">
-                  Nenhuma carta selecionada
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
