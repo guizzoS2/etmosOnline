@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService, type Character, type Campaign } from '../services/firestore';
 import { Timestamp } from 'firebase/firestore';
-import { FiAward, FiUsers, FiExternalLink, FiChevronRight, FiPlus, FiUser, FiLink, FiLock, FiTrash2 } from 'react-icons/fi';
+import { FiAward, FiUsers, FiExternalLink, FiChevronRight, FiPlus, FiUser, FiLink, FiLock, FiTrash2, FiEdit3, FiBookOpen, FiStar } from 'react-icons/fi';
 
 // TODO: Replace with Firebase data
 // Dummy data for demonstration - COMMENTED OUT FOR FIREBASE INTEGRATION
@@ -52,7 +52,7 @@ const campaigns: any[] = [];
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const displayName = user?.displayName || 'Orador';
+  const displayName = user?.displayName || 'Orador Arcano';
   const navigate = useNavigate();
 
   // Modal state
@@ -303,7 +303,9 @@ export default function Dashboard() {
       }
 
       // Add user to campaign
-      await campaignService.addPlayer(campaignId, user.id);
+      await campaignService.update(campaignId, {
+        playerIds: [...campaign.playerIds, user.id]
+      });
       
       // Clear the input and provide success feedback
       setJoinLink('');
@@ -345,221 +347,358 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black text-white font-sans">
-      {/* Header/Navbar - Same as Landing Page */}
-      <header className="fixed w-full z-20 top-0 left-0 bg-etmos-dark/70 backdrop-blur border-b border-etmos-gold/30 shadow-sm">
-        <div className="max-w-7xl mx-auto flex justify-between items-center px-6 py-3">
+    <div className="min-h-screen grimoire-bg relative overflow-hidden" style={{fontFamily: 'Cormorant Garamond, serif'}}>
+      {/* Mystical Background Elements */}
+      <div className="fixed inset-0 pointer-events-none">
+        {/* Floating magical glyphs */}
+        <div className="absolute top-1/4 left-1/4 text-6xl animate-pulse animate-float" style={{color: '#D4AF37', opacity: 0.15}}>✦</div>
+        <div className="absolute top-1/3 right-1/4 text-4xl animate-pulse animate-float" style={{color: '#D4AF37', opacity: 0.2, animationDelay: '1s'}}>◈</div>
+        <div className="absolute bottom-1/4 left-1/3 text-5xl animate-pulse animate-float" style={{color: '#D4AF37', opacity: 0.12, animationDelay: '2s'}}>⟐</div>
+        <div className="absolute bottom-1/3 right-1/3 text-3xl animate-pulse animate-float" style={{color: '#D4AF37', opacity: 0.18, animationDelay: '3s'}}>◊</div>
+        <div className="absolute top-10 left-10 text-4xl animate-shimmer" style={{color: '#D4AF37', opacity: 0.1}}>⚸</div>
+        <div className="absolute bottom-10 right-10 text-5xl animate-shimmer" style={{color: '#D4AF37', opacity: 0.15, animationDelay: '1.5s'}}>⟡</div>
+        
+        {/* Arcane circles */}
+        <div className="absolute top-10 right-10 w-32 h-32 border-2 border-yellow-600 rounded-full opacity-10 animate-arcane-spin"></div>
+        <div className="absolute bottom-20 left-10 w-24 h-24 border border-yellow-600 rounded-full opacity-8 animate-arcane-spin" style={{animationDirection: 'reverse', animationDuration: '45s'}}></div>
+        
+        {/* Floating smoke/motes */}
+        <div className="absolute top-1/2 left-1/2 w-2 h-2 bg-yellow-600 rounded-full opacity-20 animate-smoke"></div>
+        <div className="absolute top-3/4 left-1/4 w-1 h-1 bg-yellow-600 rounded-full opacity-25 animate-smoke" style={{animationDelay: '2s'}}></div>
+        <div className="absolute top-1/4 right-1/3 w-1.5 h-1.5 bg-yellow-600 rounded-full opacity-15 animate-smoke" style={{animationDelay: '4s'}}></div>
+      </div>
+
+      {/* Header - Book Spine */}
+      <header className="relative z-20 book-spine">
+        <div className="max-w-7xl mx-auto flex justify-between items-center px-8 py-6">
+          {/* Embossed Logo */}
           <div className="flex items-center gap-8">
-            <div className="text-2xl font-serif font-bold text-etmos-gold tracking-wide">Etmos RPG</div>
-            <Link to="/" className="text-etmos-gold font-semibold hover:underline text-lg">Home</Link>
-            <span className="text-etmos-gold font-semibold text-lg border-b-2 border-etmos-gold">Dash</span>
+            <div className="mystical-glow ink-texture" 
+                 style={{
+                   fontFamily: 'Cinzel Decorative, serif', 
+                   fontSize: '2rem',
+                   fontWeight: 700,
+                   color: '#D4AF37',
+                   letterSpacing: '2px'
+                 }}>
+              ⟐ ETMOS RPG ⟐
+            </div>
+            
+            {/* Leather bookmarks navigation */}
+            <div className="flex gap-1">
+              <Link 
+                to="/" 
+                className="leather-bookmark px-4 py-3 text-yellow-200 hover:text-amber-900 font-semibold"
+              >
+                🏰 Home
+              </Link>
+              <div className="leather-bookmark active px-4 py-3 font-bold">
+                📜 Grimório
+              </div>
+            </div>
           </div>
-          <nav className="flex gap-4 items-center">
-            <Link to="/profile" className="ml-4 flex items-center justify-center w-10 h-10 rounded-full bg-etmos-gold text-etmos-dark font-bold text-xl shadow hover:bg-opacity-90 transition">
-              <FiUser size={28} />
-            </Link>
-          </nav>
+
+          {/* Wax-sealed user crest */}
+          <Link 
+            to="/profile" 
+            className="wax-seal w-14 h-14 rounded-full flex items-center justify-center hover:scale-110 transition-all duration-300"
+          >
+            <FiUser size={24} style={{color: '#3B1A4A'}} className="font-bold" />
+          </Link>
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-10 pt-24">
-        {/* Welcome */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-etmos-gold mb-2 font-serif">
-            Bem vindo, {displayName}!
-          </h1>
-          <p className="text-lg text-gray-200">Suas aventuras em Etmos o esperam</p>
-        </div>
-
-        {/* Join Campaign */}
-        <div className="mb-8">
-          <div className="bg-etmos-purple/80 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-4 shadow-lg border border-etmos-gold/40">
-            <FiLink size={24} className="text-etmos-gold" />
-            <input
-              type="text"
-              placeholder="Cole o link da campanha para entrar"
-              className="flex-1 px-4 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold"
-              value={joinLink}
-              onChange={e => setJoinLink(e.target.value)}
-            />
-            <button
-              className={`px-6 py-2 rounded-lg font-bold transition flex items-center gap-2 ${
-                isJoining 
-                  ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
-                  : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
-              }`}
-              onClick={handleJoinCampaign}
-              disabled={isJoining}
-            >
-              {isJoining ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-gray-300"></div>
-                  Entrando...
-                </>
-              ) : (
-                'Entrar'
-              )}
-            </button>
+      {/* Main Spellbook Content */}
+      <main className="relative z-10 max-w-7xl mx-auto px-8 py-8">
+        {/* Welcome Banner Scroll */}
+        <div className="text-center mb-10 relative">
+          <div className="aged-scroll inline-block px-12 py-8 relative">
+            <h1 className="mystical-glow ink-texture mb-3" 
+                style={{
+                  fontFamily: 'Cinzel Decorative, serif',
+                  fontSize: '2.5rem',
+                  fontWeight: 700,
+                  color: '#3B1A4A'
+                }}>
+              Bem-vindo, {displayName}!
+            </h1>
+            <p className="text-lg" style={{color: '#8B4513', fontWeight: 500}}>
+              Suas jornadas arcanas em Etmos aguardam nas páginas seguintes
+            </p>
           </div>
         </div>
 
-        {/* Campaigns Section */}
-        <section className="mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-etmos-gold flex items-center gap-2 font-serif">
-              <FiAward /> Minhas Campanhas
-            </h2>
-            <button
-              className="px-5 py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center gap-2"
-              onClick={() => setShowCampaignModal(true)}
-            >
-              <FiPlus /> Nova Campanha
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {loadingCampaigns ? (
-              <div className="col-span-full text-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-etmos-gold mx-auto mb-4"></div>
-                <p className="text-gray-400">Carregando campanhas...</p>
-              </div>
-            ) : campaigns.length === 0 ? (
-              <div className="col-span-full text-center py-8">
-                <p className="text-gray-400">Nenhuma campanha encontrada</p>
-                <p className="text-sm text-gray-500 mt-2">Crie uma nova campanha ou entre em uma existente</p>
-              </div>
-            ) : (
-              campaigns.map((c) => {
-                const isOwner = c.gmId === user?.id;
-                const statusDisplay = c.status === 'active' ? 'Ativa' : c.status === 'planning' ? 'Planejando' : 'Concluída';
-                const statusColor = c.status === 'active' ? 'bg-green-400' : c.status === 'planning' ? 'bg-yellow-400' : 'bg-gray-400';
-                
-                return (
-                  <div key={c.id} className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform">
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-xl font-bold text-etmos-gold font-serif">{c.name}</h3>
-                      <span title={isOwner ? 'Você é o mestre' : 'Você é jogador'} className="text-2xl">
-                        {isOwner ? <FiAward className="text-etmos-gold" /> : <FiLock className="text-gray-300" />}
-                      </span>
-                    </div>
-                    <p className="text-gray-200 mb-4">{c.description}</p>
-                    <div className="flex items-center gap-6 text-sm text-gray-300 mb-3">
-                      <span className="flex items-center gap-1"><FiUsers /> {c.playerIds.length + 1} jogadores</span>
-                      <span className="flex items-center gap-1">
-                        <span className={`w-2 h-2 rounded-full ${statusColor}`}></span>
-                        {statusDisplay}
-                      </span>
-                    </div>
-                    <Link to={`/campaigns/${c.id}`} className="absolute bottom-4 right-4 text-etmos-gold hover:text-yellow-300 transition" title="Abrir campanha">
-                      <FiExternalLink size={22} />
-                    </Link>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
-
-        {/* Characters Section */}
-        <section className="mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-etmos-gold flex items-center gap-2 font-serif">
-              <FiUser /> Meus Personagens
-            </h2>
-            <button
-              className="px-5 py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center gap-2"
-              onClick={() => setShowCharacterModal(true)}
-            >
-              <FiPlus /> Novo Personagem
-            </button>
-          </div>
-          
-          {loadingCharacters ? (
-            <div className="text-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-etmos-gold mx-auto mb-4"></div>
-              <p className="text-gray-400">Carregando personagens...</p>
+        {/* Incantation Input Scroll */}
+        <div className="mb-10 flex justify-center">
+          <div className="aged-scroll p-6 max-w-3xl w-full">
+            <div className="flex items-center gap-4">
+              <FiLink size={24} style={{color: '#8B4513'}} />
+              <input
+                type="text"
+                placeholder="Inscreva aqui o código arcano da campanha..."
+                className="arcane-input flex-1 px-4 py-3 font-medium"
+                value={joinLink}
+                onChange={e => setJoinLink(e.target.value)}
+              />
+              <button
+                className={`rune-button px-6 py-3 font-bold transition-all ${
+                  isJoining ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+                onClick={handleJoinCampaign}
+                disabled={isJoining}
+              >
+                {isJoining ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-current inline-block mr-2"></div>
+                    Conjurando...
+                  </>
+                ) : (
+                  '✨ Invocar'
+                )}
+              </button>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {characters.map((char) => (
-                <div 
-                  key={char.id} 
-                  className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform flex flex-col gap-2 group"
+          </div>
+        </div>
+
+        {/* Two-Page Spellbook Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Left Page - Campanhas */}
+          <div className="relative">
+            <div className="parchment-texture rounded-lg border-4 p-8 min-h-[700px] relative transform rotate-1 shadow-2xl" style={{borderColor: '#D4AF37'}}>
+              {/* Page binding holes */}
+              <div className="absolute left-2 top-12 w-3 h-3 bg-gray-600 rounded-full opacity-40"></div>
+              <div className="absolute left-2 top-24 w-3 h-3 bg-gray-600 rounded-full opacity-40"></div>
+              <div className="absolute left-2 top-36 w-3 h-3 bg-gray-600 rounded-full opacity-40"></div>
+              
+              {/* Page header */}
+              <div className="flex justify-between items-center mb-8">
+                <h2 className="mystical-glow ink-texture flex items-center gap-3" 
+                    style={{
+                      fontFamily: 'Cinzel Decorative, serif',
+                      fontSize: '2rem',
+                      fontWeight: 700,
+                      color: '#3B1A4A'
+                    }}>
+                  📜 Minhas Campanhas
+                </h2>
+                <button
+                  className="rune-button px-4 py-3 animate-pulse-glow hover:animate-none"
+                  onClick={() => setShowCampaignModal(true)}
                 >
-                  <div className="flex items-center gap-3 mb-2">
-                    <FiUser className="text-2xl text-etmos-gold" />
-                    <span className="text-lg font-bold text-etmos-gold font-serif">{char.nome}</span>
+                  ✨ Nova Campanha
+                </button>
+              </div>
+
+              {/* Campaign scrolls */}
+              <div className="space-y-6">
+                {loadingCampaigns ? (
+                  <div className="text-center py-12">
+                    <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 mx-auto mb-4" style={{borderColor: '#3B1A4A'}}></div>
+                    <p style={{color: '#8B4513', fontSize: '1.1rem'}}>Revelando campanhas antigas...</p>
                   </div>
-                  <div className="text-gray-200 text-sm">
-                    {char.anoEscolar}º Ano • Nível {char.nivel} • {char.idade} anos
+                ) : campaigns.length === 0 ? (
+                  <div className="text-center py-12">
+                    <div className="text-6xl mb-4" style={{color: '#D4AF37', opacity: 0.4}}>📜</div>
+                    <p style={{color: '#8B4513', fontSize: '1.2rem', fontWeight: 600}}>Nenhuma saga encontrada</p>
+                    <p style={{color: '#A0522D', fontSize: '1rem'}}>Inicie uma nova jornada épica</p>
                   </div>
-                  <div className="text-gray-400 text-xs">
-                    Criado em: {char.createdAt.toDate().toLocaleDateString('pt-BR')}
-                  </div>
-                  
-                  {/* Action buttons */}
-                  <div className="absolute top-4 right-4 flex gap-2 opacity-60 group-hover:opacity-100 transition">
-                    <Link 
-                      to={`/characters/${char.id}`}
-                      className="text-etmos-gold hover:text-yellow-300 transition"
-                      title="Editar personagem"
-                    >
-                      <FiChevronRight size={20} />
-                    </Link>
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        openDeleteModal(char);
-                      }}
-                      className="text-red-400 hover:text-red-300 transition"
-                      title="Deletar personagem"
-                    >
-                      <FiTrash2 size={18} />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ) : (
+                  campaigns.map((c) => {
+                    const isOwner = c.gmId === user?.id;
+                    const statusDisplay = c.status === 'active' ? 'Ativa' : c.status === 'planning' ? 'Planejando' : 'Concluída';
+                    const statusColor = c.status === 'active' ? '#2D5016' : c.status === 'planning' ? '#8B4513' : '#654321';
+                    
+                    return (
+                      <div key={c.id} className="aged-scroll p-6 hover:scale-[1.02] transition-transform group">
+                        <div className="flex items-start justify-between mb-4">
+                          <h3 className="mystical-glow flex items-center gap-2" 
+                              style={{
+                                fontFamily: 'Cinzel Decorative, serif',
+                                fontSize: '1.3rem',
+                                fontWeight: 600,
+                                color: '#3B1A4A'
+                              }}>
+                            {isOwner ? 
+                              <span style={{color: '#D4AF37'}} title="Mestre da Saga">🏆</span> : 
+                              <span style={{color: '#8B4513'}} title="Aventureiro">⚔️</span>
+                            }
+                            {c.name}
+                          </h3>
+                          <Link 
+                            to={`/campaigns/${c.id}`} 
+                            className="transition-all transform hover:scale-125 group-hover:animate-pulse"
+                            style={{color: '#8B4513'}}
+                            title="Abrir Grimório"
+                          >
+                            <FiExternalLink size={20} />
+                          </Link>
+                        </div>
+                        
+                        <p className="mb-4 leading-relaxed" style={{color: '#654321', fontSize: '1rem'}}>
+                          {c.description}
+                        </p>
+                        
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="flex items-center gap-1" style={{color: '#8B4513'}}>
+                            <FiUsers /> {c.playerIds.length + 1} almas
+                          </span>
+                          <span className="font-bold flex items-center gap-1" style={{color: statusColor}}>
+                            <span className="w-2 h-2 rounded-full" style={{backgroundColor: statusColor}}></span>
+                            {statusDisplay}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
-          )}
-        </section>
+          </div>
+
+          {/* Right Page - Characters */}
+          <div className="relative">
+            <div className="parchment-texture rounded-lg border-4 p-8 min-h-[700px] relative transform -rotate-1 shadow-2xl" style={{borderColor: '#D4AF37'}}>
+              {/* Page binding holes */}
+              <div className="absolute right-2 top-12 w-3 h-3 bg-gray-600 rounded-full opacity-40"></div>
+              <div className="absolute right-2 top-24 w-3 h-3 bg-gray-600 rounded-full opacity-40"></div>
+              <div className="absolute right-2 top-36 w-3 h-3 bg-gray-600 rounded-full opacity-40"></div>
+              
+              {/* Page header */}
+              <div className="flex justify-between items-center mb-8">
+                <h2 className="mystical-glow ink-texture flex items-center gap-3" 
+                    style={{
+                      fontFamily: 'Cinzel Decorative, serif',
+                      fontSize: '2rem',
+                      fontWeight: 700,
+                      color: '#3B1A4A'
+                    }}>
+                  ⭐ Meus Heróis
+                </h2>
+                <button
+                  className="rune-button px-4 py-3 animate-pulse-glow hover:animate-none"
+                  onClick={() => setShowCharacterModal(true)}
+                >
+                  ✨ Novo Herói
+                </button>
+              </div>
+
+              {/* Character cards */}
+              <div className="space-y-4">
+                {loadingCharacters ? (
+                  <div className="text-center py-12">
+                    <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 mx-auto mb-4" style={{borderColor: '#3B1A4A'}}></div>
+                    <p style={{color: '#8B4513', fontSize: '1.1rem'}}>Invocando heróis...</p>
+                  </div>
+                ) : characters.length === 0 ? (
+                  <div className="text-center py-12">
+                    <div className="text-6xl mb-4" style={{color: '#D4AF37', opacity: 0.4}}>⚔️</div>
+                    <p style={{color: '#8B4513', fontSize: '1.2rem', fontWeight: 600}}>Nenhum herói encontrado</p>
+                    <p style={{color: '#A0522D', fontSize: '1rem'}}>Crie seu primeiro aventureiro</p>
+                  </div>
+                ) : (
+                  characters.map((char) => (
+                    <div 
+                      key={char.id} 
+                      className="aged-scroll p-4 hover:scale-[1.02] transition-all group"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="wax-seal w-12 h-12 flex items-center justify-center">
+                            <FiUser size={20} style={{color: '#3B1A4A'}} />
+                          </div>
+                          <div>
+                            <h3 className="mystical-glow" 
+                                style={{
+                                  fontFamily: 'Cinzel Decorative, serif',
+                                  fontSize: '1.2rem',
+                                  fontWeight: 600,
+                                  color: '#3B1A4A'
+                                }}>
+                              {char.nome}
+                            </h3>
+                            <p style={{color: '#8B4513', fontSize: '0.9rem'}}>
+                              {char.idade} Anos • Nível {char.nivel} ✨
+                            </p>
+                          </div>
+                        </div>
+                        
+                        {/* Action buttons */}
+                        <div className="flex gap-2 opacity-60 group-hover:opacity-100 transition">
+                          <Link 
+                            to={`/characters/${char.id}`}
+                            className="transition-all transform hover:scale-125"
+                            style={{color: '#8B4513'}}
+                            title="Editar Herói"
+                          >
+                            <FiEdit3 size={18} />
+                          </Link>
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openDeleteModal(char);
+                            }}
+                            className="transition-all transform hover:scale-125"
+                            style={{color: '#8B0000'}}
+                            title="Banir das Terras"
+                          >
+                            🔥
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
 
       {/* Campaign Modal */}
       {showCampaignModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-etmos-dark rounded-xl p-8 w-full max-w-md shadow-lg border-2 border-etmos-gold">
-            <h3 className="text-xl font-bold text-etmos-gold mb-4">Nova Campanha</h3>
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 backdrop-blur-sm">
+          <div className="aged-scroll p-8 w-full max-w-md relative">
+            <h3 className="mystical-glow ink-texture text-center mb-6" 
+                style={{
+                  fontFamily: 'Cinzel Decorative, serif',
+                  fontSize: '1.8rem',
+                  fontWeight: 700,
+                  color: '#3B1A4A'
+                }}>
+              ✦ Nova Saga Épica ✦
+            </h3>
+            
             <input
               type="text"
-              placeholder="Nome da campanha"
-              className="w-full mb-3 px-4 py-2 rounded-lg bg-etmos-purple text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold"
+              placeholder="Nome da saga..."
+              className="arcane-input w-full mb-4 px-4 py-3"
               value={campaignName}
               onChange={e => setCampaignName(e.target.value)}
             />
+            
             <textarea
-              placeholder="Descrição"
-              className="w-full mb-3 px-4 py-2 rounded-lg bg-etmos-purple text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold"
+              placeholder="Crônicas e descrição da jornada..."
+              className="arcane-input w-full mb-6 px-4 py-3 h-24 resize-none"
               value={campaignDesc}
               onChange={e => setCampaignDesc(e.target.value)}
             />
-            <div className="flex justify-end gap-2">
+            
+            <div className="flex justify-end gap-3">
               <button 
-                className="px-4 py-2 rounded bg-gray-600 text-white hover:bg-gray-700 transition" 
+                className="px-6 py-2 rounded-lg transition"
+                style={{backgroundColor: '#654321', color: '#f4f1e8'}}
                 onClick={() => setShowCampaignModal(false)}
                 disabled={isCreating}
               >
                 Cancelar
               </button>
               <button 
-                className={`px-4 py-2 rounded font-bold transition ${
-                  isCreating 
-                    ? 'bg-gray-600 cursor-not-allowed' 
-                    : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
-                }`}
+                className={`rune-button px-6 py-2 ${isCreating ? 'opacity-50 cursor-not-allowed' : ''}`}
                 onClick={handleCreateCampaign}
                 disabled={isCreating || !campaignName.trim()}
               >
-                {isCreating ? 'Criando...' : 'Criar'}
+                {isCreating ? 'Conjurando...' : '✨ Criar Saga'}
               </button>
             </div>
           </div>
@@ -568,35 +707,42 @@ export default function Dashboard() {
 
       {/* Character Modal */}
       {showCharacterModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-etmos-dark rounded-xl p-8 w-full max-w-md shadow-lg border-2 border-etmos-gold">
-            <h3 className="text-xl font-bold text-etmos-gold mb-4">Novo Personagem</h3>
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 backdrop-blur-sm">
+          <div className="aged-scroll p-8 w-full max-w-md relative">
+            <h3 className="mystical-glow ink-texture text-center mb-6" 
+                style={{
+                  fontFamily: 'Cinzel Decorative, serif',
+                  fontSize: '1.8rem',
+                  fontWeight: 700,
+                  color: '#3B1A4A'
+                }}>
+              ⟐ Invocar Novo Herói ⟐
+            </h3>
+            
             <input
               type="text"
-              placeholder="Nome do personagem"
-              className="w-full mb-3 px-4 py-2 rounded-lg bg-etmos-purple text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold"
+              placeholder="Nome do herói..."
+              className="arcane-input w-full mb-6 px-4 py-3"
               value={characterName}
               onChange={e => setCharacterName(e.target.value)}
               disabled={isCreating}
             />
-            <div className="flex justify-end gap-2">
+            
+            <div className="flex justify-end gap-3">
               <button 
-                className="px-4 py-2 rounded bg-gray-600 text-white hover:bg-gray-700 transition" 
+                className="px-6 py-2 rounded-lg transition"
+                style={{backgroundColor: '#654321', color: '#f4f1e8'}}
                 onClick={() => setShowCharacterModal(false)}
                 disabled={isCreating}
               >
                 Cancelar
               </button>
               <button 
-                className={`px-4 py-2 rounded font-bold transition ${
-                  isCreating 
-                    ? 'bg-gray-600 cursor-not-allowed' 
-                    : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
-                }`}
+                className={`rune-button px-6 py-2 ${isCreating ? 'opacity-50 cursor-not-allowed' : ''}`}
                 onClick={handleCreateCharacter}
                 disabled={isCreating || !characterName.trim()}
               >
-                {isCreating ? 'Criando...' : 'Criar'}
+                {isCreating ? 'Invocando...' : '✨ Criar Herói'}
               </button>
             </div>
           </div>
@@ -605,16 +751,28 @@ export default function Dashboard() {
 
       {/* Delete Character Confirmation Modal */}
       {showDeleteModal && characterToDelete && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-etmos-dark rounded-xl p-8 w-full max-w-md shadow-lg border-2 border-red-500">
-            <h3 className="text-xl font-bold text-red-400 mb-4">Confirmar Exclusão</h3>
-            <p className="text-gray-200 mb-6">
-              Tem certeza que deseja deletar o personagem <strong className="text-etmos-gold">{characterToDelete.nome}</strong>? 
-              Esta ação não pode ser desfeita.
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 backdrop-blur-sm">
+          <div className="aged-scroll p-8 w-full max-w-md relative" style={{borderColor: '#8B0000'}}>
+            <h3 className="text-center mb-6" 
+                style={{
+                  fontFamily: 'Cinzel Decorative, serif',
+                  fontSize: '1.8rem',
+                  fontWeight: 700,
+                  color: '#8B0000',
+                  textShadow: '0 0 10px rgba(139, 0, 0, 0.6)'
+                }}>
+              ⚠ Banimento Eterno ⚠
+            </h3>
+            
+            <p className="text-center mb-6 leading-relaxed" style={{color: '#654321', fontSize: '1.1rem'}}>
+              Deseja banir <strong style={{color: '#8B0000'}}>{characterToDelete.nome}</strong> das terras de Etmos? 
+              Esta magia sombria não pode ser desfeita.
             </p>
-            <div className="flex justify-end gap-2">
+            
+            <div className="flex justify-end gap-3">
               <button 
-                className="px-4 py-2 rounded bg-gray-600 text-white hover:bg-gray-700 transition" 
+                className="px-6 py-2 rounded-lg transition"
+                style={{backgroundColor: '#654321', color: '#f4f1e8'}}
                 onClick={() => {
                   setShowDeleteModal(false);
                   setCharacterToDelete(null);
@@ -624,15 +782,18 @@ export default function Dashboard() {
                 Cancelar
               </button>
               <button 
-                className={`px-4 py-2 rounded font-bold transition ${
-                  isDeleting 
-                    ? 'bg-gray-600 cursor-not-allowed' 
-                    : 'bg-red-600 text-white hover:bg-red-700'
+                className={`px-6 py-2 rounded-lg font-bold transition-all ${
+                  isDeleting ? 'opacity-50 cursor-not-allowed' : 'hover:scale-105'
                 }`}
+                style={{
+                  backgroundColor: '#8B0000', 
+                  color: '#f4f1e8',
+                  boxShadow: isDeleting ? 'none' : '0 4px 15px rgba(139, 0, 0, 0.4)'
+                }}
                 onClick={handleDeleteCharacter}
                 disabled={isDeleting}
               >
-                {isDeleting ? 'Deletando...' : 'Deletar'}
+                {isDeleting ? 'Banindo...' : '🔥 Banir Herói'}
               </button>
             </div>
           </div>
