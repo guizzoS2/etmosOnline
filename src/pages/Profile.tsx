@@ -11,6 +11,7 @@ import {
   FiEyeOff,
   FiLogOut
 } from 'react-icons/fi';
+import Header from '../components/Header';
 
 export default function Profile() {
   const { user, updatePassword, updateProfile, logout } = useAuth();
@@ -124,25 +125,11 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black text-white font-sans">
-      {/* Header */}
-      <header className="fixed w-full z-20 top-0 left-0 bg-etmos-dark/70 backdrop-blur border-b border-etmos-gold/30 shadow-sm">
-        <div className="max-w-7xl mx-auto flex justify-between items-center px-6 py-3">
-          <div className="flex items-center gap-8">
-            <div className="text-2xl font-serif font-bold text-etmos-gold tracking-wide">Etmos RPG</div>
-            <Link to="/" className="text-etmos-gold font-semibold hover:underline text-lg">Home</Link>
-            <Link to="/dashboard" className="text-etmos-gold font-semibold hover:underline text-lg">Dash</Link>
-            <span className="text-etmos-gold font-semibold text-lg border-b-2 border-etmos-gold">Perfil</span>
-          </div>
-          <nav className="flex gap-4 items-center">
-            <Link to="/profile" className="ml-4 flex items-center justify-center w-10 h-10 rounded-full bg-etmos-gold text-etmos-dark font-bold text-xl shadow hover:bg-opacity-90 transition">
-              <FiUser size={28} />
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <div className="pt-24 pb-12">
-        <div className="max-w-4xl mx-auto px-6">
+      <Header title="Perfil" />
+      
+      {/* Main Content */}
+      <div className="pt-20">
+        <div className="max-w-3xl mx-auto px-6 py-8">
           <h1 className="text-4xl font-bold text-etmos-gold mb-8 font-serif text-center">Meu Perfil</h1>
 
           {/* Messages */}

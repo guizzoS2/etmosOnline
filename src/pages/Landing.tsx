@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import chibamba from '../assets/chibamba.png';
 import { FeaturesAccordion } from './LandingFeatures';
 import { useAuth } from '../contexts/AuthContext';
+import Header from '../components/Header';
 import { FiUser } from 'react-icons/fi';
 
 const featureIcons = [
@@ -19,35 +20,10 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black text-white font-sans">
-      {/* Header */}
-      <header className="fixed w-full z-20 top-0 left-0 bg-etmos-dark/70 backdrop-blur border-b border-etmos-gold/30 shadow-sm">
-        <div className="max-w-7xl mx-auto flex justify-between items-center px-6 py-3">
-          <div className="flex items-center gap-8">
-            <div className="text-2xl font-serif font-bold text-etmos-gold tracking-wide">Etmos RPG</div>
-            {user && (
-              <>
-                <span className="text-etmos-gold font-semibold text-lg border-b-2 border-etmos-gold">Home</span>
-                <Link to="/dashboard" className="text-etmos-gold font-semibold hover:underline text-lg">Dash</Link>
-              </>
-            )}
-          </div>
-          <nav className="flex gap-4 items-center">
-            {!user ? (
-              <>
-                <Link to="/login" className="px-4 py-2 rounded-full border border-etmos-gold text-etmos-gold hover:bg-etmos-gold hover:text-etmos-dark transition font-semibold">Login</Link>
-                <Link to="/register" className="px-4 py-2 rounded-full bg-etmos-gold text-etmos-dark font-semibold hover:bg-opacity-80 transition">Signup</Link>
-              </>
-            ) : (
-              <Link to="/profile" className="ml-4 flex items-center justify-center w-10 h-10 rounded-full bg-etmos-gold text-etmos-dark font-bold text-xl shadow hover:bg-opacity-90 transition">
-                <FiUser size={28} />
-              </Link>
-            )}
-          </nav>
-        </div>
-      </header>
-
+      <Header />
+      
       {/* Hero */}
-      <section className="relative flex flex-col items-center justify-center min-h-[80vh] pt-24 pb-12">
+      <section className="relative pt-32 pb-20 px-6">
         <img src={chibamba} alt="Chibamba" className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none" />
         <div className="relative z-10 text-center max-w-2xl mx-auto">
           <h1 className="text-5xl md:text-6xl font-extrabold font-serif text-etmos-gold drop-shadow-lg mb-4">Descubra Etmos RPG</h1>

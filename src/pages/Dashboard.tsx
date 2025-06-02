@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService, type Character, type Campaign } from '../services/firestore';
 import { Timestamp } from 'firebase/firestore';
 import { FiAward, FiUsers, FiExternalLink, FiChevronRight, FiPlus, FiUser, FiLink, FiLock, FiTrash2 } from 'react-icons/fi';
+import Header from '../components/Header';
 
 // TODO: Replace with Firebase data
 // Dummy data for demonstration - COMMENTED OUT FOR FIREBASE INTEGRATION
@@ -346,183 +347,172 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black text-white font-sans">
-      {/* Header/Navbar - Same as Landing Page */}
-      <header className="fixed w-full z-20 top-0 left-0 bg-etmos-dark/70 backdrop-blur border-b border-etmos-gold/30 shadow-sm">
-        <div className="max-w-7xl mx-auto flex justify-between items-center px-6 py-3">
-          <div className="flex items-center gap-8">
-            <div className="text-2xl font-serif font-bold text-etmos-gold tracking-wide">Etmos RPG</div>
-            <Link to="/" className="text-etmos-gold font-semibold hover:underline text-lg">Home</Link>
-            <span className="text-etmos-gold font-semibold text-lg border-b-2 border-etmos-gold">Dash</span>
+      <Header />
+      
+      {/* Main Content */}
+      <div className="pt-20">
+        <div className="max-w-7xl mx-auto px-6 py-8">
+          {/* Welcome */}
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold text-etmos-gold mb-2 font-serif">
+              Bem vindo, {displayName}!
+            </h1>
+            <p className="text-lg text-gray-200">Suas aventuras em Etmos o esperam</p>
           </div>
-          <nav className="flex gap-4 items-center">
-            <Link to="/profile" className="ml-4 flex items-center justify-center w-10 h-10 rounded-full bg-etmos-gold text-etmos-dark font-bold text-xl shadow hover:bg-opacity-90 transition">
-              <FiUser size={28} />
-            </Link>
-          </nav>
-        </div>
-      </header>
 
-      <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-10 pt-24">
-        {/* Welcome */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-etmos-gold mb-2 font-serif">
-            Bem vindo, {displayName}!
-          </h1>
-          <p className="text-lg text-gray-200">Suas aventuras em Etmos o esperam</p>
-        </div>
+          {/* Join Campaign */}
+          <div className="mb-8">
+            <div className="bg-etmos-purple/80 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-4 shadow-lg border border-etmos-gold/40">
+              <FiLink size={24} className="text-etmos-gold" />
+              <input
+                type="text"
+                placeholder="Cole o link da campanha para entrar"
+                className="flex-1 px-4 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold"
+                value={joinLink}
+                onChange={e => setJoinLink(e.target.value)}
+              />
+              <button
+                className={`px-6 py-2 rounded-lg font-bold transition flex items-center gap-2 ${
+                  isJoining 
+                    ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
+                    : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
+                }`}
+                onClick={handleJoinCampaign}
+                disabled={isJoining}
+              >
+                {isJoining ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-gray-300"></div>
+                    Entrando...
+                  </>
+                ) : (
+                  'Entrar'
+                )}
+              </button>
+            </div>
+          </div>
 
-        {/* Join Campaign */}
-        <div className="mb-8">
-          <div className="bg-etmos-purple/80 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-4 shadow-lg border border-etmos-gold/40">
-            <FiLink size={24} className="text-etmos-gold" />
-            <input
-              type="text"
-              placeholder="Cole o link da campanha para entrar"
-              className="flex-1 px-4 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold"
-              value={joinLink}
-              onChange={e => setJoinLink(e.target.value)}
-            />
-            <button
-              className={`px-6 py-2 rounded-lg font-bold transition flex items-center gap-2 ${
-                isJoining 
-                  ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
-                  : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
-              }`}
-              onClick={handleJoinCampaign}
-              disabled={isJoining}
-            >
-              {isJoining ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-gray-300"></div>
-                  Entrando...
-                </>
+          {/* Campaigns Section */}
+          <section className="mb-8">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-etmos-gold flex items-center gap-2 font-serif">
+                <FiAward /> Minhas Campanhas
+              </h2>
+              <button
+                className="px-5 py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center gap-2"
+                onClick={() => setShowCampaignModal(true)}
+              >
+                <FiPlus /> Nova Campanha
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {loadingCampaigns ? (
+                <div className="col-span-full text-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-etmos-gold mx-auto mb-4"></div>
+                  <p className="text-gray-400">Carregando campanhas...</p>
+                </div>
+              ) : campaigns.length === 0 ? (
+                <div className="col-span-full text-center py-8">
+                  <p className="text-gray-400">Nenhuma campanha encontrada</p>
+                  <p className="text-sm text-gray-500 mt-2">Crie uma nova campanha ou entre em uma existente</p>
+                </div>
               ) : (
-                'Entrar'
+                campaigns.map((c) => {
+                  const isOwner = c.gmId === user?.id;
+                  const statusDisplay = c.status === 'active' ? 'Ativa' : c.status === 'planning' ? 'Planejando' : 'Concluída';
+                  const statusColor = c.status === 'active' ? 'bg-green-400' : c.status === 'planning' ? 'bg-yellow-400' : 'bg-gray-400';
+                  
+                  return (
+                    <div key={c.id} className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-xl font-bold text-etmos-gold font-serif">{c.name}</h3>
+                        <span title={isOwner ? 'Você é o mestre' : 'Você é jogador'} className="text-2xl">
+                          {isOwner ? <FiAward className="text-etmos-gold" /> : <FiLock className="text-gray-300" />}
+                        </span>
+                      </div>
+                      <p className="text-gray-200 mb-4">{c.description}</p>
+                      <div className="flex items-center gap-6 text-sm text-gray-300 mb-3">
+                        <span className="flex items-center gap-1"><FiUsers /> {c.playerIds.length + 1} jogadores</span>
+                        <span className="flex items-center gap-1">
+                          <span className={`w-2 h-2 rounded-full ${statusColor}`}></span>
+                          {statusDisplay}
+                        </span>
+                      </div>
+                      <Link to={`/campaigns/${c.id}`} className="absolute bottom-4 right-4 text-etmos-gold hover:text-yellow-300 transition" title="Abrir campanha">
+                        <FiExternalLink size={22} />
+                      </Link>
+                    </div>
+                  );
+                })
               )}
-            </button>
-          </div>
-        </div>
+            </div>
+          </section>
 
-        {/* Campaigns Section */}
-        <section className="mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-etmos-gold flex items-center gap-2 font-serif">
-              <FiAward /> Minhas Campanhas
-            </h2>
-            <button
-              className="px-5 py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center gap-2"
-              onClick={() => setShowCampaignModal(true)}
-            >
-              <FiPlus /> Nova Campanha
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {loadingCampaigns ? (
-              <div className="col-span-full text-center py-8">
+          {/* Characters Section */}
+          <section className="mb-8">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-etmos-gold flex items-center gap-2 font-serif">
+                <FiUser /> Meus Personagens
+              </h2>
+              <button
+                className="px-5 py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center gap-2"
+                onClick={() => setShowCharacterModal(true)}
+              >
+                <FiPlus /> Novo Personagem
+              </button>
+            </div>
+            
+            {loadingCharacters ? (
+              <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-etmos-gold mx-auto mb-4"></div>
-                <p className="text-gray-400">Carregando campanhas...</p>
-              </div>
-            ) : campaigns.length === 0 ? (
-              <div className="col-span-full text-center py-8">
-                <p className="text-gray-400">Nenhuma campanha encontrada</p>
-                <p className="text-sm text-gray-500 mt-2">Crie uma nova campanha ou entre em uma existente</p>
+                <p className="text-gray-400">Carregando personagens...</p>
               </div>
             ) : (
-              campaigns.map((c) => {
-                const isOwner = c.gmId === user?.id;
-                const statusDisplay = c.status === 'active' ? 'Ativa' : c.status === 'planning' ? 'Planejando' : 'Concluída';
-                const statusColor = c.status === 'active' ? 'bg-green-400' : c.status === 'planning' ? 'bg-yellow-400' : 'bg-gray-400';
-                
-                return (
-                  <div key={c.id} className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform">
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-xl font-bold text-etmos-gold font-serif">{c.name}</h3>
-                      <span title={isOwner ? 'Você é o mestre' : 'Você é jogador'} className="text-2xl">
-                        {isOwner ? <FiAward className="text-etmos-gold" /> : <FiLock className="text-gray-300" />}
-                      </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {characters.map((char) => (
+                  <div 
+                    key={char.id} 
+                    className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform flex flex-col gap-2 group"
+                  >
+                    <div className="flex items-center gap-3 mb-2">
+                      <FiUser className="text-2xl text-etmos-gold" />
+                      <span className="text-lg font-bold text-etmos-gold font-serif">{char.nome}</span>
                     </div>
-                    <p className="text-gray-200 mb-4">{c.description}</p>
-                    <div className="flex items-center gap-6 text-sm text-gray-300 mb-3">
-                      <span className="flex items-center gap-1"><FiUsers /> {c.playerIds.length + 1} jogadores</span>
-                      <span className="flex items-center gap-1">
-                        <span className={`w-2 h-2 rounded-full ${statusColor}`}></span>
-                        {statusDisplay}
-                      </span>
+                    <div className="text-gray-200 text-sm">
+                      {char.anoEscolar}º Ano • Nível {char.nivel} • {char.idade} anos
                     </div>
-                    <Link to={`/campaigns/${c.id}`} className="absolute bottom-4 right-4 text-etmos-gold hover:text-yellow-300 transition" title="Abrir campanha">
-                      <FiExternalLink size={22} />
-                    </Link>
+                    <div className="text-gray-400 text-xs">
+                      Criado em: {char.createdAt.toDate().toLocaleDateString('pt-BR')}
+                    </div>
+                    
+                    {/* Action buttons */}
+                    <div className="absolute top-4 right-4 flex gap-2 opacity-60 group-hover:opacity-100 transition">
+                      <Link 
+                        to={`/characters/${char.id}`}
+                        className="text-etmos-gold hover:text-yellow-300 transition"
+                        title="Editar personagem"
+                      >
+                        <FiChevronRight size={20} />
+                      </Link>
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          openDeleteModal(char);
+                        }}
+                        className="text-red-400 hover:text-red-300 transition"
+                        title="Deletar personagem"
+                      >
+                        <FiTrash2 size={18} />
+                      </button>
+                    </div>
                   </div>
-                );
-              })
+                ))}
+              </div>
             )}
-          </div>
-        </section>
-
-        {/* Characters Section */}
-        <section className="mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-etmos-gold flex items-center gap-2 font-serif">
-              <FiUser /> Meus Personagens
-            </h2>
-            <button
-              className="px-5 py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center gap-2"
-              onClick={() => setShowCharacterModal(true)}
-            >
-              <FiPlus /> Novo Personagem
-            </button>
-          </div>
-          
-          {loadingCharacters ? (
-            <div className="text-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-etmos-gold mx-auto mb-4"></div>
-              <p className="text-gray-400">Carregando personagens...</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {characters.map((char) => (
-                <div 
-                  key={char.id} 
-                  className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform flex flex-col gap-2 group"
-                >
-                  <div className="flex items-center gap-3 mb-2">
-                    <FiUser className="text-2xl text-etmos-gold" />
-                    <span className="text-lg font-bold text-etmos-gold font-serif">{char.nome}</span>
-                  </div>
-                  <div className="text-gray-200 text-sm">
-                    {char.anoEscolar}º Ano • Nível {char.nivel} • {char.idade} anos
-                  </div>
-                  <div className="text-gray-400 text-xs">
-                    Criado em: {char.createdAt.toDate().toLocaleDateString('pt-BR')}
-                  </div>
-                  
-                  {/* Action buttons */}
-                  <div className="absolute top-4 right-4 flex gap-2 opacity-60 group-hover:opacity-100 transition">
-                    <Link 
-                      to={`/characters/${char.id}`}
-                      className="text-etmos-gold hover:text-yellow-300 transition"
-                      title="Editar personagem"
-                    >
-                      <FiChevronRight size={20} />
-                    </Link>
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        openDeleteModal(char);
-                      }}
-                      className="text-red-400 hover:text-red-300 transition"
-                      title="Deletar personagem"
-                    >
-                      <FiTrash2 size={18} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
+          </section>
+        </div>
+      </div>
 
       {/* Campaign Modal */}
       {showCampaignModal && (

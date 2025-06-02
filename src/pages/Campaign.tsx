@@ -17,6 +17,7 @@ import {
   FiUserMinus,
   FiRefreshCw
 } from 'react-icons/fi';
+import Header from '../components/Header';
 
 export default function Campaign() {
   const { id } = useParams();
@@ -415,42 +416,12 @@ export default function Campaign() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black text-white font-sans">
-      {/* Header */}
-      <header className="fixed w-full z-20 top-0 left-0 bg-etmos-dark/70 backdrop-blur border-b border-etmos-gold/30 shadow-sm">
-        <div className="max-w-7xl mx-auto flex justify-between items-center px-6 py-3">
-          <div className="flex items-center gap-8">
-            <div className="text-2xl font-serif font-bold text-etmos-gold tracking-wide">Etmos RPG</div>
-            <Link to="/" className="text-etmos-gold font-semibold hover:underline text-lg">Home</Link>
-            <Link to="/dashboard" className="text-etmos-gold font-semibold hover:underline text-lg">Dash</Link>
-          </div>
-          
-          {/* Session Name and Config */}
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-3">
-              <span className="text-xl font-bold text-etmos-gold">{campaign?.name}</span>
-              {isOwner && (
-                <button
-                  onClick={() => navigate(`/campaigns/${id}/manage`)}
-                  className="flex items-center justify-center w-8 h-8 rounded-full bg-etmos-gold text-etmos-dark hover:bg-opacity-90 transition"
-                  title="Gerenciar Campanha"
-                >
-                  <FiSettings size={16} />
-                </button>
-              )}
-            </div>
-            
-            <nav className="flex gap-4 items-center">
-              <Link 
-                to="/profile" 
-                className="flex items-center justify-center w-10 h-10 rounded-full bg-etmos-gold text-etmos-dark font-bold text-xl shadow hover:bg-opacity-90 transition"
-              >
-                <FiUser size={28} />
-              </Link>
-            </nav>
-          </div>
-        </div>
-      </header>
-
+      <Header 
+        title={campaign?.name}
+        showSettings={isOwner}
+        settingsLink={`/campaigns/${id}/manage`}
+      />
+      
       {/* Main Layout - Only one drawer open at a time */}
       <div className="pt-20 min-h-screen flex">
         {/* Main Content - Single drawer margin */}
