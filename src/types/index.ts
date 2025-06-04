@@ -1,3 +1,5 @@
+import { Timestamp } from 'firebase/firestore';
+
 export interface User {
   id: string;
   email: string;
@@ -8,46 +10,96 @@ export interface User {
 }
 
 export interface Character {
-  id: string;
-  name: string;
-  playerId: string;
-  class: string;
-  aspects: {
-    physical: number;
-    mental: number;
-    social: number;
-    mystical: number;
-  };
-  magicalWords: string[];
+  id?: string;
+  userId: string;
   campaignId?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  nome: string;
+  anoEscolar: number;
+  idade: number;
+  nivel: number;
+  dadosEmpenho: number;
+  atributos: {
+    alma: number;
+    corpo: number;
+    mente: number;
+  };
+  fadiga: { current: number; max: number; modifier: number };
+  ferimentos: { current: number; max: number; modifier: number };
+  marcosCrescimento: {
+    fisico: boolean[];
+    mental: boolean[];
+    emocional: boolean[];
+  };
+  conceito: {
+    basicos: string;
+    aparencia: string;
+    valores: string;
+    futuro: string;
+  };
+  habilidades: {
+    origens: string;
+    praticas: string;
+    teoricas: string;
+    inventario: string;
+  };
+  selectedCards: string[];
+  activeCards: any[];
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
 
 export interface Campaign {
-  id: string;
+  id?: string;
   name: string;
   description: string;
-  masterId: string;
-  players: string[]; // Array of player IDs
-  characters: string[]; // Array of character IDs
-  sessions: string[]; // Array of session IDs
-  status: 'active' | 'paused' | 'finished';
-  createdAt: Date;
-  updatedAt: Date;
+  gmId: string;
+  playerIds: string[];
+  status: 'planning' | 'active' | 'completed';
+  gmCards?: any[];
+  npcIds?: string[];
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
 
-export interface Session {
-  id: string;
+export interface Enemy {
+  id?: string;
   campaignId: string;
-  title: string;
-  description: string;
-  date: Date;
-  notes: string;
-  images: string[]; // Array of image URLs
-  status: 'scheduled' | 'in-progress' | 'completed';
-  createdAt: Date;
-  updatedAt: Date;
+  name: string;
+  hp: { current: number; max: number };
+  stress: { current: number; max: number };
+  atributos: {
+    alma: number;
+    corpo: number;
+    mente: number;
+  };
+  desire: string;
+  weakness: string;
+  bonuses: string;
+  abilities: string;
+  cards: any[];
+  magicSpells: any[];
+  usedSpells: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface ChatMessage {
+  id?: string;
+  campaignId: string;
+  userId: string;
+  userName: string;
+  message: string;
+  type: 'message' | 'dice' | 'private-dice';
+  timestamp: Timestamp;
+  diceResult?: {
+    dice1: number;
+    dice2: number;
+    bonus: number;
+    total: number;
+    attribute: string;
+  };
+  isPrivate?: boolean;
+  targetUserId?: string;
 }
 
 export interface WhitelistEntry {
