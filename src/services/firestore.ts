@@ -11,9 +11,13 @@ import {
   onSnapshot,
   orderBy,
   Timestamp,
-  deleteField
+  deleteField,
+  setDoc
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../config/firebase';
+import type { Character, Campaign, Enemy, ChatMessage, AdminUser } from '../types';
 
 // Character Types
 export interface Character {
@@ -30,8 +34,8 @@ export interface Character {
     corpo: number;
     mente: number;
   };
-  fadiga: { current: number; max: number };
-  ferimentos: { current: number; max: number };
+  fadiga: { current: number; max: number; modifier: number };
+  ferimentos: { current: number; max: number; modifier: number };
   marcosCrescimento: {
     fisico: boolean[];
     mental: boolean[];
@@ -239,6 +243,25 @@ export const characterService = {
       console.log('📡 FIREBASE LISTENER - User characters data received:', characters.length, 'characters');
       callback(characters);
     });
+  },
+
+  // Real-time listener for all characters in a campaign
+  onCampaignCharactersChange(campaignId: string, callback: (characters: Character[]) => void) {
+    console.log('👂 FIREBASE LISTENER - Setting up real-time listener for campaign characters:', campaignId);
+    const q = query(
+      collection(db, 'characters'), 
+      where('campaignId', '==', campaignId)
+    );
+    
+    return onSnapshot(q, (querySnapshot) => {
+      const characters = querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Character[];
+      
+      console.log('📡 FIREBASE LISTENER - Campaign characters data received:', characters.length, 'characters');
+      callback(characters);
+    });
   }
 };
 
@@ -299,8 +322,29 @@ export const campaignService = {
     const docRef = doc(db, 'campaigns', id);
     await updateDoc(docRef, {
       ...updates,
-      updatedAt: Timestamp.now(),
+      updatedAt: Timestamp.now()
     });
+  },
+
+  async addPlayer(campaignId: string, playerId: string): Promise<void> {
+    console.log('🔥 Adding player to campaign:', { campaignId, playerId });
+    
+    const campaign = await this.getById(campaignId);
+    if (!campaign) {
+      throw new Error('Campaign not found');
+    }
+    
+    // Check if player is already in the campaign
+    if (campaign.playerIds.includes(playerId)) {
+      console.log('⚠️ Player already in campaign');
+      return;
+    }
+    
+    // Add player to campaign
+    const updatedPlayerIds = [...campaign.playerIds, playerId];
+    await this.update(campaignId, { playerIds: updatedPlayerIds });
+    
+    console.log('✅ Player added to campaign successfully');
   },
 
   // Delete campaign
@@ -626,6 +670,36 @@ export const chatService = {
     if (batch.length > 0) {
       await Promise.all(batch);
       console.log(`🧹 Cleaned up ${batch.length} old chat messages`);
+    }
+  }
+};
+
+// Admin service for managing admin accounts
+export const adminService = {
+  // Initialize admin account
+  async initializeAdmin(email: string, password: string): Promise<void> {
+    try {
+      // Create auth user
+      const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
+      
+      // Create admin document
+      const adminData: AdminUser = {
+        id: firebaseUser.uid,
+        email: firebaseUser.email!,
+        role: 'admin',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      await setDoc(doc(db, 'admins', firebaseUser.uid), adminData);
+      console.log('✅ Admin account initialized successfully');
+    } catch (error: any) {
+      if (error.code === 'auth/email-already-in-use') {
+        console.log('Admin account already exists');
+      } else {
+        console.error('Error initializing admin account:', error);
+        throw error;
+      }
     }
   }
 }; 

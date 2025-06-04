@@ -12,8 +12,9 @@ module.exports = {
         'etmos-dark': '#1A1A1A',
       },
       fontFamily: {
-        'serif': ['Playfair Display', 'serif'],
-        'sans': ['Inter', 'sans-serif'],
+        'cinzel': ['Cinzel', 'serif'],
+        'inter': ['Inter', 'sans-serif'],
+        'playfair': ['Playfair Display', 'serif'],
       },
     },
   },

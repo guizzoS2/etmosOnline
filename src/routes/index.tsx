@@ -1,49 +1,137 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useAdmin } from '../contexts/AdminContext';
 import Login from '../pages/Login';
 import Register from '../pages/Register';
 import Dashboard from '../pages/Dashboard';
 import Characters from '../pages/Characters';
-import Sessions from '../pages/Sessions';
 import ForgotPassword from '../pages/ForgotPassword';
 import Landing from '../pages/Landing';
 import Campaign from '../pages/Campaign';
 import CampaignOwner from '../pages/CampaignOwner';
 import CharacterSheet from '../pages/CharacterSheet';
 import Profile from '../pages/Profile';
+import AdminLogin from '../pages/AdminLogin';
+import AdminDashboard from '../pages/AdminDashboard';
 
-function PrivateRoute({ children }: { children: React.ReactNode }) {
+function LoadingScreen() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black flex items-center justify-center">
+      <div className="text-etmos-gold text-xl">Carregando...</div>
+    </div>
+  );
+}
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  useEffect(() => {
-    console.log("PrivateRoute: user =", user, "loading =", loading, "location =", location.pathname);
-  }, [user, loading, location]);
-  if (loading) { return <div>Carregando...</div>; }
-  if (!user) { return <Navigate to="/login" state={{ from: location }} replace />; }
-  return <>{children};</>; 
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return <>{children}</>;
+}
+
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { admin, loading } = useAdmin();
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  if (!admin) {
+    return <Navigate to="/admin/login" />;
+  }
+
+  return <>{children}</>;
 }
 
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Landing page pública */}
+      {/* Public Routes */}
       <Route path="/" element={<Landing />} />
-      {/* Rotas públicas */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
-      {/* Rotas protegidas */}
-      <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-      <Route path="/campaigns/:id" element={<PrivateRoute><Campaign /></PrivateRoute>} />
-      <Route path="/campaigns/:id/manage" element={<PrivateRoute><CampaignOwner /></PrivateRoute>} />
-      <Route path="/characters/new" element={<PrivateRoute><CharacterSheet /></PrivateRoute>} />
-      <Route path="/characters/:id" element={<PrivateRoute><CharacterSheet /></PrivateRoute>} />
-      <Route path="/characters" element={<PrivateRoute><Characters /></PrivateRoute>} />
-      <Route path="/sessions" element={<PrivateRoute><Sessions /></PrivateRoute>} />
-      <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
-      {/* Rota 404 */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/admin/login" element={<AdminLogin />} />
+
+      {/* Protected Admin Routes */}
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <AdminDashboard />
+          </AdminRoute>
+        }
+      />
+
+      {/* Protected User Routes */}
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/campaigns/:id"
+        element={
+          <ProtectedRoute>
+            <Campaign />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/campaigns/:id/manage"
+        element={
+          <ProtectedRoute>
+            <CampaignOwner />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/characters/new"
+        element={
+          <ProtectedRoute>
+            <CharacterSheet />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/characters/:id"
+        element={
+          <ProtectedRoute>
+            <CharacterSheet />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/characters"
+        element={
+          <ProtectedRoute>
+            <Characters />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Catch all route - redirect to dashboard */}
+      <Route path="*" element={<Navigate to="/dashboard" />} />
     </Routes>
   );
 } 

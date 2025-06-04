@@ -3,6 +3,9 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { campaignService, characterService, chatService, type Campaign, type Character, type ChatMessage } from '../services/firestore';
 import MagicCardsDrawer from '../components/MagicCardsDrawer';
+import MagicDrawer from '../components/ui/MagicDrawer';
+import Button from '../components/ui/Button';
+import DraggableCard from '../components/ui/DraggableCard';
 import { 
   FiUser, 
   FiStar,
@@ -19,6 +22,102 @@ import {
 } from 'react-icons/fi';
 import Header from '../components/Header';
 
+// Magic Cards Data
+const magicCardsData = {
+  funcoes: [
+    { id: 'alterar', name: 'Alterar', abbr: 'Al', category: 'Função' },
+    { id: 'aprisionar', name: 'Aprisionar', abbr: 'Ar', category: 'Função' },
+    { id: 'atacar', name: 'Atacar/Ferir', abbr: 'Im', category: 'Função' },
+    { id: 'atrair', name: 'Atrair/Repelir', abbr: 'Ir', category: 'Função' },
+    { id: 'banir', name: 'Banir', abbr: 'En', category: 'Função' },
+    { id: 'controlar', name: 'Controlar', abbr: 'Et', category: 'Função' },
+    { id: 'destruir', name: 'Destruir', abbr: 'As', category: 'Função' },
+    { id: 'empoderar', name: 'Empoderar', abbr: 'Em', category: 'Função' },
+    { id: 'enfraquecer', name: 'Enfraquecer', abbr: 'In', category: 'Função' },
+    { id: 'invocar', name: 'Invocar/Criar', abbr: 'Ev', category: 'Função' },
+    { id: 'juntar', name: 'Juntar/Conectar', abbr: 'Un', category: 'Função' },
+    { id: 'marcar', name: 'Marcar', abbr: 'Es', category: 'Função' },
+    { id: 'proteger', name: 'Proteger', abbr: 'Am', category: 'Função' },
+    { id: 'restaurar', name: 'Restaurar', abbr: 'An', category: 'Função' },
+    { id: 'revelar', name: 'Revelar', abbr: 'Il', category: 'Função' },
+    { id: 'transmitir', name: 'Transmitir', abbr: 'Or', category: 'Função' },
+    { id: 'transportar', name: 'Transportar', abbr: 'It', category: 'Função' }
+  ],
+  objetos: [
+    { id: 'abstrato', name: 'Abstrato', abbr: 'Ala', category: 'Objeto' },
+    { id: 'alma', name: 'Alma', abbr: 'Ani', category: 'Objeto' },
+    { id: 'animais', name: 'Animais', abbr: 'Ali', category: 'Objeto' },
+    { id: 'aura', name: 'Aura', abbr: 'Iro', category: 'Objeto' },
+    { id: 'cadaver', name: 'Cadáver', abbr: 'Eva', category: 'Objeto' },
+    { id: 'clima', name: 'Clima', abbr: 'Ayu', category: 'Objeto' },
+    { id: 'comida', name: 'Comida', abbr: 'Ibo', category: 'Objeto' },
+    { id: 'construcao', name: 'Construção', abbr: 'Omu', category: 'Objeto' },
+    { id: 'elemento', name: 'Elemento', abbr: 'Eli', category: 'Objeto' },
+    { id: 'explosao', name: 'Explosão', abbr: 'Epi', category: 'Objeto' },
+    { id: 'inanimado', name: 'Inanimado', abbr: 'Exa', category: 'Objeto' },
+    { id: 'informacao', name: 'Informação', abbr: 'Azi', category: 'Objeto' },
+    { id: 'mente', name: 'Mente/Pensamento', abbr: 'Imu', category: 'Objeto' },
+    { id: 'pessoa', name: 'Pessoa', abbr: 'Ivi', category: 'Objeto' },
+    { id: 'sentido', name: 'Sentido', abbr: 'Una', category: 'Objeto' },
+    { id: 'tecnologia', name: 'Tecnologia', abbr: 'Ina', category: 'Objeto' },
+    { id: 'tempo', name: 'Tempo', abbr: 'Anu', category: 'Objeto' },
+    { id: 'terreno', name: 'Terreno', abbr: 'Era', category: 'Objeto' },
+    { id: 'vegetacao', name: 'Vegetação/Flora', abbr: 'Ora', category: 'Objeto' }
+  ],
+  caracteristicas: [
+    { id: 'acido', name: 'Ácido', abbr: 'Dum', category: 'Característica' },
+    { id: 'agua', name: 'Água', abbr: 'Quan', category: 'Característica' },
+    { id: 'ar', name: 'Ar', abbr: 'Aer', category: 'Característica' },
+    { id: 'armas', name: 'Armas', abbr: 'Impe', category: 'Característica' },
+    { id: 'cheiro', name: 'Cheiro', abbr: 'Kar', category: 'Característica' },
+    { id: 'corpo', name: 'Corpo', abbr: 'Phys', category: 'Característica' },
+    { id: 'dimensional', name: 'Dimensional', abbr: 'Rat', category: 'Característica' },
+    { id: 'eletrico', name: 'Elétrico', abbr: 'Triz', category: 'Característica' },
+    { id: 'emocao', name: 'Emoção', abbr: 'Bhas–', category: 'Característica' },
+    { id: 'escuridao', name: 'Escuridão', abbr: 'Ten', category: 'Característica' },
+    { id: 'fogo', name: 'Fogo', abbr: 'Ig', category: 'Característica' },
+    { id: 'forca', name: 'Força', abbr: 'Vib', category: 'Característica' },
+    { id: 'gravidade', name: 'Gravidade', abbr: 'Ym', category: 'Característica' },
+    { id: 'idioma', name: 'Idioma', abbr: 'Hin', category: 'Característica' },
+    { id: 'ilusao', name: 'Ilusão', abbr: 'Alui', category: 'Característica' },
+    { id: 'loucura', name: 'Loucura', abbr: 'Mok', category: 'Característica' },
+    { id: 'luz', name: 'Luz', abbr: 'Lum', category: 'Característica' },
+    { id: 'magia', name: 'Magia', abbr: 'Mag', category: 'Característica' },
+    { id: 'movimento', name: 'Movimento', abbr: 'Tum', category: 'Característica' },
+    { id: 'municao', name: 'Munição', abbr: 'Sag', category: 'Característica' },
+    { id: 'necrotico', name: 'Necrótico', abbr: 'Necro', category: 'Característica' },
+    { id: 'nojento', name: 'Nojento/Secreção', abbr: 'Apu', category: 'Característica' },
+    { id: 'paladar', name: 'Paladar', abbr: 'Gus', category: 'Característica' },
+    { id: 'pedra', name: 'Pedra', abbr: 'Roc', category: 'Característica' },
+    { id: 'radiacao', name: 'Radiação', abbr: 'Cand', category: 'Característica' },
+    { id: 'reflexo', name: 'Reflexo/Espelho', abbr: 'Kan', category: 'Característica' },
+    { id: 'sangue', name: 'Sangue', abbr: 'Hem', category: 'Característica' },
+    { id: 'som', name: 'Som', abbr: 'Mul', category: 'Característica' },
+    { id: 'sono', name: 'Sono', abbr: 'Cysg', category: 'Característica' },
+    { id: 'tecido', name: 'Tecido', abbr: 'Tuni', category: 'Característica' },
+    { id: 'terra', name: 'Terra', abbr: 'Mun', category: 'Característica' },
+    { id: 'velocidade', name: 'Velocidade', abbr: 'Ast', category: 'Característica' },
+    { id: 'veneno', name: 'Veneno', abbr: 'Tox', category: 'Característica' },
+    { id: 'visao', name: 'Visão', abbr: 'Ocul', category: 'Característica' }
+  ],
+  complementos: [
+    // Level 1 (everyone gets these)
+    { id: 'maior', name: 'Maior', abbr: 'Mor', category: 'Complemento', requiredLevel: 1 },
+    { id: 'menor', name: 'Menor', abbr: 'Min', category: 'Complemento', requiredLevel: 1 },
+    { id: 'circulo', name: 'Círculo/Redoma/Esfera', abbr: 'San', category: 'Complemento', requiredLevel: 1 },
+    { id: 'parede', name: 'Parede/Barreira/Muralha', abbr: 'Sar', category: 'Complemento', requiredLevel: 1 },
+    { id: 'objeto_geral', name: 'Objeto em Geral', abbr: 'Sin', category: 'Complemento', requiredLevel: 1 },
+    // Level 2
+    { id: 'adicao', name: 'Adição', abbr: 'Ag', category: 'Complemento', requiredLevel: 2 },
+    // Level 3
+    { id: 'variacao', name: 'Variação', abbr: 'Ada-', category: 'Complemento', requiredLevel: 3 },
+    { id: 'negacao', name: 'Negação', abbr: 'No-', category: 'Complemento', requiredLevel: 3 },
+    { id: 'derivacao', name: 'Derivação', abbr: 'Mut-', category: 'Complemento', requiredLevel: 3 },
+    // Level 4
+    { id: 'inerte', name: 'Inerte', abbr: 'Itam', category: 'Complemento', requiredLevel: 4 }
+  ]
+};
+
 export default function Campaign() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -28,11 +127,19 @@ export default function Campaign() {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeDrawer, setActiveDrawer] = useState<'chat' | 'cards'>('chat'); // Only one drawer active at a time
+  const [activeDrawer, setActiveDrawer] = useState<'chat' | 'cards'>('chat');
   const [cardSource, setCardSource] = useState<'character' | 'gm'>('character');
   const [showCharacterModal, setShowCharacterModal] = useState(false);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
   const [characterToRemove, setCharacterToRemove] = useState<Character | null>(null);
+  const [isMasterView, setIsMasterView] = useState(false);
+  
+  // Mobile states
+  const [isMobile, setIsMobile] = useState(false);
+  const [showChatDrawer, setShowChatDrawer] = useState(false);
+  const [showCardsDrawer, setShowCardsDrawer] = useState(false);
+  const [isChatExpanded, setIsChatExpanded] = useState(false);
+  const [isMobileMasterView, setIsMobileMasterView] = useState(false);
   
   // Characters
   const [campaignCharacters, setCampaignCharacters] = useState<Character[]>([]);
@@ -53,6 +160,16 @@ export default function Campaign() {
   // Computed values
   const isOwner = campaign?.gmId === user?.id;
   const userCampaignCharacter = campaignCharacters.find(char => char.userId === user?.id);
+
+  // Check if mobile
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Auto-scroll chat to bottom when messages change
   useEffect(() => {
@@ -155,6 +272,40 @@ export default function Campaign() {
       }
     });
 
+    // Set up real-time listener for campaign changes to sync GM cards and other players' cards
+    const unsubscribeCampaign = campaignService.onCampaignChange(id, (campaignData) => {
+      if (campaignData) {
+        console.log('🔄 Real-time campaign update:', campaignData);
+        setCampaign(campaignData);
+        
+        // Update GM cards if they changed
+        setPlayerBoards(prev => ({
+          ...prev,
+          gm: campaignData.gmCards || []
+        }));
+      }
+    });
+
+    // Set up real-time listener for all campaign characters to sync everyone's cards
+    const unsubscribeCampaignCharacters = characterService.onCampaignCharactersChange(id, (characters: Character[]) => {
+      console.log('🔄 Real-time campaign characters update:', characters);
+      setCampaignCharacters(characters);
+      
+      // Update player boards with all character cards
+      setPlayerBoards(prev => {
+        const updated = { ...prev };
+        characters.forEach((character: Character) => {
+          if (character.activeCards && character.activeCards.length > 0) {
+            updated[character.id!] = character.activeCards;
+          } else if (updated[character.id!]) {
+            // Clear cards if character has no active cards
+            updated[character.id!] = [];
+          }
+        });
+        return updated;
+      });
+    });
+
     // Set up real-time chat listener
     const unsubscribeChat = chatService.onChatMessages(id, user.id, isOwner, (messages) => {
       setChatMessages(messages);
@@ -162,9 +313,11 @@ export default function Campaign() {
 
     return () => {
       unsubscribeCharacters();
+      unsubscribeCampaign();
+      unsubscribeCampaignCharacters();
       unsubscribeChat();
     };
-  }, [id, user, isOwner]); // Added isOwner to dependencies
+  }, [id, user, isOwner]);
 
   // Separate effect for handling character selection changes
   useEffect(() => {
@@ -422,45 +575,76 @@ export default function Campaign() {
         settingsLink={`/campaigns/${id}/manage`}
       />
       
-      {/* Main Layout - Only one drawer open at a time */}
+      {/* Mobile Chat Icon */}
+      {isMobile && (
+        <Button
+          variant="icon"
+          onClick={() => setShowChatDrawer(true)}
+          className={`fixed bottom-4 left-4 bg-etmos-gold text-etmos-purple shadow-lg hover:bg-yellow-600 transition-all duration-300 ${
+            showCardsDrawer ? 'z-10 pointer-events-none opacity-50' : 'z-30'
+          }`}
+          size="lg"
+        >
+          <FiMessageCircle size={24} />
+        </Button>
+      )}
+
+      {/* Mobile Cards Icon */}
+      {isMobile && (
+        <Button
+          variant="icon"
+          onClick={() => setShowCardsDrawer(true)}
+          className={`fixed bottom-4 right-4 bg-etmos-gold text-etmos-purple shadow-lg hover:bg-yellow-600 transition-all duration-300 ${
+            showCardsDrawer ? 'z-10 pointer-events-none opacity-50' : 'z-30'
+          }`}
+          size="lg"
+        >
+          <FiStar size={24} />
+        </Button>
+      )}
+      
+      {/* Main Layout - Responsive */}
       <div className="pt-20 min-h-screen flex">
-        {/* Main Content - Single drawer margin */}
-        <div className="flex-1 mr-[400px] transition-all duration-300">
-          <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Main Content */}
+        <div className={`flex-1 ${!isMobile ? 'mr-[400px]' : ''} transition-all duration-300`}>
+          <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
             
             {/* Campaign Title and Add Character */}
-            <div className="flex justify-between items-center mb-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
               <div className="flex items-center gap-4">
-                <h1 className="text-4xl font-bold text-etmos-gold font-serif">{campaign?.name}</h1>
+                <h1 className="text-2xl md:text-4xl font-bold text-etmos-gold font-cinzel">{campaign?.name}</h1>
                 {isOwner && (
-                  <button
+                  <Button
+                    variant="secondary"
                     onClick={() => navigate(`/campaigns/${id}/manage`)}
-                    className="flex items-center gap-2 px-4 py-2 bg-etmos-purple text-white rounded-lg font-bold hover:bg-opacity-90 transition border border-etmos-gold/40"
+                    icon={<FiSettings size={16} />}
+                    className="hidden md:flex"
                   >
-                    <FiSettings size={16} />
-                    Gerenciar
-                  </button>
+                  </Button>
                 )}
               </div>
-              <button
+
+             
+              <Button
+                variant="third"
                 onClick={() => setShowCharacterModal(true)}
-                className="flex items-center gap-2 px-6 py-3 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition"
+                icon={<FiPlus size={20} />}
+                fullWidth={isMobile}
               >
-                <FiPlus size={20} />
                 Adicionar Personagem
-              </button>
+              </Button>
             </div>
 
-            {/* Characters Info - Limited for Privacy */}
+            {/* Characters Info - Mobile Responsive */}
             <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Personagens na Campanha</h2>
+              <h2 className="text-xl md:text-2xl font-bold text-etmos-gold mb-6 font-cinzel">Personagens na Campanha</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {campaignCharacters.map((character) => {
                   const isUserCharacter = character.userId === user?.id;
                   return (
                     <div
                       key={character.id}
-                        className="bg-etmos-purple/80 rounded-xl p-4 border border-etmos-gold/40 relative"
+                      className="bg-etmos-purple/80 rounded-xl p-4 border border-etmos-gold/40 relative"
                     >
                       <div className="flex items-center gap-2 mb-3">
                         <FiUser className="text-etmos-gold" size={16} />
@@ -472,21 +656,22 @@ export default function Campaign() {
                         )}
                       </div>
 
-                        {/* Remove Character Button - Only for character owner */}
-                        {isUserCharacter && (
-                          <button
-                            onClick={() => {
-                              setCharacterToRemove(character);
-                              setShowRemoveModal(true);
-                            }}
-                            className="absolute top-3 right-3 p-1 text-red-400 hover:text-red-300 transition"
-                            title="Remover personagem da campanha"
-                          >
-                            <FiUserMinus size={16} />
-                          </button>
-                        )}
+                      {/* Remove Character Button - Only for character owner */}
+                      {isUserCharacter && (
+                        <Button
+                          variant="icon"
+                          onClick={() => {
+                            setCharacterToRemove(character);
+                            setShowRemoveModal(true);
+                          }}
+                          className="absolute top-3 right-3 text-red-400 hover:text-red-300"
+                          size="sm"
+                        >
+                          <FiUserMinus size={16} />
+                        </Button>
+                      )}
                       
-                      {/* Show basic info for all characters, detailed access only for user's own character */}
+                      {/* Character Info */}
                       <div className="space-y-1 text-sm text-gray-300">
                         <div>Nível: {character.nivel}</div>
                         <div>Ano: {character.anoEscolar}º</div>
@@ -498,7 +683,6 @@ export default function Campaign() {
                           <FiZap className="text-yellow-400" size={12} />
                           Estresse: {character.fadiga.current}/{character.fadiga.max}
                         </div>
-                        {/* Full character sheet access only for user's own character */}
                         {isUserCharacter ? (
                           <Link 
                             to={`/characters/${character.id}`}
@@ -520,102 +704,110 @@ export default function Campaign() {
               </div>
             </section>
 
-            {/* Card Board Section - Moved to bottom */}
+            {/* Card Board Section - Mobile Responsive */}
             <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Mesa de Cartas</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Campaign Owner Board - Takes full width on larger screens */}
-                <div className="md:col-span-2 bg-etmos-purple/80 rounded-xl p-6 border-2 border-etmos-gold min-h-[200px]">
+              <h2 className="text-xl md:text-2xl font-bold text-etmos-gold mb-6 font-cinzel">Mesa de Cartas</h2>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Campaign Owner Board - Full width on mobile, half on desktop */}
+                <div 
+                  className="lg:col-span-2 bg-etmos-purple/80 rounded-xl p-4 md:p-6 border-2 border-etmos-gold min-h-[200px]"
+                  onDrop={(e) => handleCardDrop(e, 'gm')}
+                  onDragOver={(e) => handleDragOver(e, 'gm')}
+                >
                   <div className="flex items-center gap-3 mb-4">
                     <FiStar className="text-etmos-gold" size={20} />
-                    <h3 className="text-lg font-bold text-etmos-gold">Mestre</h3>
+                    <h3 className="text-lg font-bold text-etmos-gold font-cinzel">Mestre</h3>
                     {isOwner && (
                       <span className="text-xs bg-etmos-gold text-etmos-dark px-2 py-1 rounded-full font-bold">
                         Você
                       </span>
                     )}
                   </div>
-                  <div 
-                    className={`grid grid-cols-2 md:grid-cols-4 gap-2 min-h-[120px] rounded-lg transition-colors ${
-                      canDropOnBoard('gm') 
-                        ? 'hover:bg-etmos-gold/10 border-2 border-dashed border-transparent hover:border-etmos-gold/50' 
-                        : 'opacity-75'
-                    }`}
-                    onDragOver={(e) => handleDragOver(e, 'gm')}
-                    onDrop={(e) => handleCardDrop(e, 'gm')}
-                  >
+                  
+                  {/* GM Card Area */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 min-h-[120px]">
                     {(playerBoards['gm'] || []).map((card, index) => (
-                        <div key={index} className="bg-etmos-dark/60 rounded-lg p-3 border border-etmos-gold/40 relative group">
-                        <div className="text-sm font-bold text-etmos-gold">{card.name}</div>
-                        <div className="text-xs text-gray-300">({card.abbr})</div>
-                          {/* Remove card button - visible to GM */}
-                          {canRemoveCard('gm') && (
-                            <button
-                              onClick={(e) => {
-                                e.preventDefault();
-                                removeCardFromBoard('gm', index);
-                              }}
-                              className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition hover:bg-red-600"
-                              title="Remover carta"
-                            >
-                              <FiMinus size={12} />
-                            </button>
-                          )}
+                      <div key={index} className="magic-card relative group">
+                        <div className="magic-card-category">{card.category || 'Magia'}</div>
+                        <div className="magic-card-word font-cinzel">{card.abbr}</div>
+                        <div className="magic-card-meaning">{card.name}</div>
+                        {canRemoveCard('gm') && (
+                          <button
+                            onClick={() => removeCardFromBoard('gm', index)}
+                            className={`absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs transition-opacity ${
+                              isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                            }`}
+                          >
+                            <FiX size={12} />
+                          </button>
+                        )}
                       </div>
                     ))}
                     {(playerBoards['gm'] || []).length === 0 && (
-                      <div className="col-span-2 md:col-span-4 text-center text-gray-400 py-8 border-2 border-dashed border-etmos-gold/40 rounded-lg">
-                        Área do Mestre
+                      <div className="col-span-2 md:col-span-4">
+                        {isMobile ? (
+                          <div className="min-h-[120px] border-2 border-dashed border-etmos-gold/40 rounded-lg flex items-center justify-center text-gray-400">
+                            Arraste cartas da gaveta (⭐) aqui
+                          </div>
+                        ) : (
+                          <div className="min-h-[120px] border-2 border-dashed border-etmos-gold/40 rounded-lg flex items-center justify-center text-gray-400">
+                            Arraste cartas aqui
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
                 </div>
 
-                {/* Player Boards */}
+                {/* Player Boards - Half width on desktop, full on mobile */}
                 {campaignCharacters.map((character) => {
                   const isUserCharacter = character.userId === user?.id;
                   return (
-                    <div key={character.id} className="bg-etmos-purple/80 rounded-xl p-6 border-2 border-etmos-gold/40 min-h-[200px]">
+                    <div 
+                      key={character.id} 
+                      className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border-2 border-etmos-gold/40 min-h-[200px]"
+                      onDrop={(e) => handleCardDrop(e, character.id!)}
+                      onDragOver={(e) => handleDragOver(e, character.id!)}
+                    >
                       <div className="flex items-center gap-3 mb-4">
                         <FiUser className="text-etmos-gold" size={20} />
-                        <h3 className="text-lg font-bold text-etmos-gold">{character.nome}</h3>
+                        <h3 className="text-lg font-bold text-etmos-gold font-cinzel">{character.nome}</h3>
                         {isUserCharacter && (
                           <span className="text-xs bg-etmos-gold text-etmos-dark px-2 py-1 rounded-full font-bold">
                             Seu
                           </span>
                         )}
                       </div>
-                      <div 
-                        className={`grid grid-cols-2 gap-2 min-h-[120px] rounded-lg transition-colors ${
-                          canDropOnBoard(character.id!) 
-                            ? 'hover:bg-etmos-gold/10 border-2 border-dashed border-transparent hover:border-etmos-gold/50' 
-                            : 'opacity-75'
-                        }`}
-                        onDragOver={(e) => handleDragOver(e, character.id!)}
-                        onDrop={(e) => handleCardDrop(e, character.id!)}
-                      >
+                      
+                      <div className="grid grid-cols-2 gap-2 min-h-[120px]">
                         {(playerBoards[character.id!] || []).map((card, index) => (
-                            <div key={index} className="bg-etmos-dark/60 rounded-lg p-3 border border-etmos-gold/40 relative group">
-                            <div className="text-sm font-bold text-etmos-gold">{card.name}</div>
-                            <div className="text-xs text-gray-300">({card.abbr})</div>
-                              {/* Remove card button - visible to card owner or GM */}
-                              {canRemoveCard(character.id!) && (
-                                <button
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    removeCardFromBoard(character.id!, index);
-                                  }}
-                                  className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition hover:bg-red-600"
-                                  title="Remover carta"
-                                >
-                                  <FiMinus size={12} />
-                                </button>
-                              )}
+                          <div key={index} className="magic-card relative group">
+                            <div className="magic-card-category">{card.category || 'Magia'}</div>
+                            <div className="magic-card-word font-cinzel">{card.abbr}</div>
+                            <div className="magic-card-meaning">{card.name}</div>
+                            {canRemoveCard(character.id!) && (
+                              <button
+                                onClick={() => removeCardFromBoard(character.id!, index)}
+                                className={`absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs transition-opacity ${
+                                  isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                                }`}
+                              >
+                                <FiX size={12} />
+                              </button>
+                            )}
                           </div>
                         ))}
                         {(playerBoards[character.id!] || []).length === 0 && (
-                          <div className="col-span-2 text-center text-gray-400 py-8 border-2 border-dashed border-etmos-gold/40 rounded-lg">
-                            {isUserCharacter ? 'Arraste suas cartas aqui' : `Área de ${character.nome}`}
+                          <div className="col-span-2">
+                            {isMobile ? (
+                              <div className="min-h-[120px] border-2 border-dashed border-etmos-gold/40 rounded-lg flex items-center justify-center text-gray-400 text-center">
+                                Arraste cartas da gaveta (⭐) aqui
+                              </div>
+                            ) : (
+                              <div className="min-h-[120px] border-2 border-dashed border-etmos-gold/40 rounded-lg flex items-center justify-center text-gray-400">
+                                Arraste cartas aqui
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -628,118 +820,341 @@ export default function Campaign() {
         </div>
       </div>
 
-      {/* Chat Drawer - Show when activeDrawer is 'chat' */}
-      {/* Chat Drawer */}
-      {activeDrawer === 'chat' && (
-          <aside className="fixed top-16 right-0 h-[calc(100vh-64px)] w-[400px] bg-etmos-dark/90 backdrop-blur-md shadow-2xl border-l border-etmos-gold/30 z-20 flex flex-col">
-            {/* Chat Header */}
-            <div className="flex items-center justify-between p-4 border-b border-etmos-gold/20">
-              <div className="flex items-center gap-3">
-                <FiMessageCircle className="text-etmos-gold" size={22} />
-                <h3 className="text-lg font-bold text-etmos-gold">Chat da Sessão</h3>
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Switch to Cards Drawer */}
-                <button 
-                  onClick={() => setActiveDrawer('cards')} 
-                  className="text-etmos-gold hover:text-etmos-gold/80 p-1 rounded-full hover:bg-etmos-gold/20 transition-colors"
-                  title="Abrir Cartas de Magia"
-                >
-                  <FiStar size={22} />
-                </button>
-              </div>
+      {/* Desktop Chat Drawer */}
+      {!isMobile && activeDrawer === 'chat' && (
+        <aside className="fixed top-16 right-0 h-[calc(100vh-64px)] w-[400px] bg-etmos-dark/90 backdrop-blur-md shadow-2xl border-l border-etmos-gold/30 z-20 flex flex-col">
+          {/* Chat Header */}
+          <div className="flex items-center justify-between p-4 border-b border-etmos-gold/20">
+            <div className="flex items-center gap-3">
+              <FiMessageCircle className="text-etmos-gold" size={22} />
+              <h3 className="text-lg font-bold text-etmos-gold font-cinzel">Chat da Sessão</h3>
             </div>
-            
-            {/* Chat Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {chatMessages.length === 0 ? (
-                <div className="text-center text-gray-400 py-8">
-                  <FiMessageCircle className="mx-auto mb-4 text-4xl" />
-                  <p>Chat vazio</p>
-                  <p className="text-sm mt-2">As mensagens aparecerão aqui</p>
-                </div>
-              ) : (
-                <>
-                  {chatMessages.map((msg) => (
-                    <div key={msg.id} className="bg-etmos-purple/60 rounded-lg p-3 border border-etmos-gold/20">
-                      <div className="flex justify-between items-start mb-1">
-                        <span className="font-bold text-etmos-gold text-sm">{msg.userName}</span>
-                        <span className="text-xs text-gray-400">
-                          {msg.timestamp.toDate().toLocaleTimeString()}
-                        </span>
-                      </div>
-                      {msg.type === 'dice' || msg.type === 'private-dice' ? (
-                        <div className="text-sm">
-                          <div className="text-gray-200 mb-1">{msg.message}</div>
-                          {msg.diceResult && (
-                            <div className="bg-etmos-dark/40 rounded p-2 border border-etmos-gold/30">
-                              <div className="text-etmos-gold font-bold text-lg">
-                                🎲 {msg.diceResult.dice1} + {msg.diceResult.dice2} + {msg.diceResult.bonus} = {msg.diceResult.total}
-                              </div>
-                              <div className="text-xs text-gray-400 mt-1">{msg.diceResult.attribute}</div>
-                              {msg.isPrivate && (
-                                <div className="text-xs text-purple-400 mt-1">🔒 Rolagem privada</div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="text-sm text-gray-200">{msg.message}</div>
-                      )}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="icon"
+                onClick={() => setActiveDrawer('cards')}
+                className="text-etmos-gold hover:text-etmos-gold/80"
+              >
+                <FiStar size={22} />
+              </Button>
+            </div>
+          </div>
+          
+          {/* Chat Messages */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {chatMessages.length === 0 ? (
+              <div className="text-center text-gray-400 py-8">
+                <FiMessageCircle className="mx-auto mb-4 text-4xl" />
+                <p>Chat vazio</p>
+                <p className="text-sm mt-2">As mensagens aparecerão aqui</p>
+              </div>
+            ) : (
+              <>
+                {chatMessages.map((msg) => (
+                  <div key={msg.id} className="bg-etmos-purple/60 rounded-lg p-3 border border-etmos-gold/20">
+                    <div className="flex justify-between items-start mb-1">
+                      <span className="font-bold text-etmos-gold text-sm">{msg.userName}</span>
+                      <span className="text-xs text-gray-400">
+                        {msg.timestamp instanceof Date ? msg.timestamp.toLocaleTimeString() : msg.timestamp.toDate().toLocaleTimeString()}
+                      </span>
                     </div>
-                  ))}
-                  {/* Auto-scroll element */}
-                  <div ref={chatMessagesEndRef} />
-                </>
-              )}
+                    {msg.type === 'dice' || msg.type === 'private-dice' ? (
+                      <div className="text-sm">
+                        <div className="text-gray-200 mb-1">{msg.message}</div>
+                        {msg.diceResult && (
+                          <div className="bg-etmos-dark/40 rounded p-2 border border-etmos-gold/30">
+                            <div className="text-etmos-gold font-bold text-lg">
+                              🎲 {msg.diceResult.dice1} + {msg.diceResult.dice2} + {msg.diceResult.bonus} = {msg.diceResult.total}
+                            </div>
+                            <div className="text-xs text-gray-400 mt-1">{msg.diceResult.attribute}</div>
+                            {msg.isPrivate && (
+                              <div className="text-xs text-purple-400 mt-1">🔒 Rolagem privada</div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-sm text-gray-200">{msg.message}</div>
+                    )}
+                  </div>
+                ))}
+                <div ref={chatMessagesEndRef} />
+              </>
+            )}
+          </div>
+          
+          {/* Chat Input */}
+          <div className="p-4 border-t border-etmos-gold/30">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                placeholder="Digite sua mensagem..."
+                className="flex-1 px-3 py-2 rounded-lg bg-etmos-purple text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-sm"
+              />
+              <Button
+                variant="primary"
+                onClick={sendMessage}
+                isDisabled={!newMessage.trim()}
+                icon={<FiSend size={16} />}
+              > </Button>
             </div>
-            
-            {/* Chat Input */}
-            <div className="p-4 border-t border-etmos-gold/30">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
-                  placeholder="Digite sua mensagem..."
-                  className="flex-1 px-3 py-2 rounded-lg bg-etmos-purple text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-sm"
-                />
-                <button
-                  onClick={sendMessage}
-                  disabled={!newMessage.trim()}
-                  className="px-3 py-2 bg-etmos-gold text-etmos-dark rounded-lg hover:bg-opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <FiSend size={16} />
-                </button>
-              </div>
-            </div>
-          </aside>
-        )}
+          </div>
+        </aside>
+      )}
 
-      {/* Magic Cards Drawer - Show when activeDrawer is 'cards' */}
-      {activeDrawer === 'cards' && (
+      {/* Desktop Magic Cards Drawer */}
+      {!isMobile && activeDrawer === 'cards' && (
         <div className="fixed top-16 right-0 h-[calc(100vh-64px)] w-[400px] z-20">
           <MagicCardsDrawer
             selectedCards={cardSource === 'character' && selectedCharacterData ? new Set(selectedCharacterData.selectedCards) : new Set()}
             mode={cardSource === 'gm' && isOwner ? "master" : "campaign"}
-            characters={userCharacters.filter(char => char.campaignId === id)} // Only characters in this campaign
+            characters={userCharacters.filter(char => char.campaignId === id)}
             selectedCharacter={selectedCharacter || undefined}
             onCharacterSelect={handleCharacterSelect}
             isGM={isOwner}
             cardSource={cardSource}
             onCardSourceChange={setCardSource}
-            onChatToggle={() => setActiveDrawer('chat')} // Switch to chat
-            campaignId={id} // Pass campaign ID to avoid window.location usage
+            onChatToggle={() => setActiveDrawer('chat')}
+            campaignId={id}
+            isMasterView={isMasterView}
+            onMasterViewToggle={setIsMasterView}
           />
         </div>
       )}
 
+      {/* Mobile Chat Drawer */}
+      <MagicDrawer
+        variant="chat"
+        position="bottom"
+        isOpen={showChatDrawer}
+        onClose={() => setShowChatDrawer(false)}
+        onToggleExpand={() => setIsChatExpanded(!isChatExpanded)}
+        isExpanded={isChatExpanded}
+        title="Chat da Sessão"
+        icon={<FiMessageCircle />}
+      >
+        <div className="space-y-3">
+          {chatMessages.length === 0 ? (
+            <div className="text-center text-gray-400 py-8">
+              <FiMessageCircle className="mx-auto mb-4 text-4xl" />
+              <p>Chat vazio</p>
+            </div>
+          ) : (
+            <>
+              {chatMessages.map((msg) => (
+                <div key={msg.id} className="bg-etmos-purple/60 rounded-lg p-3 border border-etmos-gold/20">
+                  <div className="flex justify-between items-start mb-1">
+                    <span className="font-bold text-etmos-gold text-sm">{msg.userName}</span>
+                    <span className="text-xs text-gray-400">
+                      {msg.timestamp instanceof Date ? msg.timestamp.toLocaleTimeString() : msg.timestamp.toDate().toLocaleTimeString()}
+                    </span>
+                  </div>
+                  <div className="text-sm text-gray-200">{msg.message}</div>
+                </div>
+              ))}
+              <div ref={chatMessagesEndRef} />
+            </>
+          )}
+        </div>
+        
+        {/* Mobile Chat Input */}
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-etmos-dark border-t border-etmos-gold/30">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+              placeholder="Digite sua mensagem..."
+              className="flex-1 px-3 py-2 rounded-lg bg-etmos-purple text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-sm"
+            />
+            <Button
+              variant="primary"
+              onClick={sendMessage}
+              isDisabled={!newMessage.trim()}
+              icon={<FiSend size={16} />}
+            > </Button>
+          </div>
+        </div>
+      </MagicDrawer>
+
+      {/* Mobile Cards Drawer */}
+      <MagicDrawer
+        variant="cards"
+        position="bottom"
+        isOpen={showCardsDrawer}
+        onClose={() => setShowCardsDrawer(false)}
+        title="Cartas de Magia"
+        icon={<FiStar />}
+        showBackdrop={false}
+      >
+        <div className="space-y-4 pb-20">
+          {/* Character Selection Dropdown */}
+          {userCharacters.filter(char => char.campaignId === id).length > 0 && (
+            <div className="mb-4">
+              <label className="block text-sm font-bold text-etmos-gold mb-2">Personagem</label>
+              <select
+                value={selectedCharacter || ''}
+                onChange={(e) => handleCharacterSelect(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-etmos-purple text-white border border-etmos-gold/40 focus:border-etmos-gold transition"
+              >
+                <option value="">Selecione um personagem</option>
+                {userCharacters.filter(char => char.campaignId === id).map((character) => (
+                  <option key={character.id} value={character.id}>
+                    {character.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Ver como mestre Toggle - Only for campaign owners */}
+          {isOwner && (
+            <div className="mb-4">
+              <button
+                onClick={() => setIsMobileMasterView(!isMobileMasterView)}
+                className={`w-full px-3 py-2 rounded-lg text-sm font-semibold transition ${
+                  isMobileMasterView
+                    ? 'bg-etmos-purple text-etmos-gold border border-etmos-gold'
+                    : 'bg-etmos-dark text-gray-300 border border-gray-600 hover:border-gray-400'
+                }`}
+              >
+                {isMobileMasterView ? 'Ver como Mestre' : 'Ver como mestre'}
+              </button>
+            </div>
+          )}
+
+          {/* Cards organized by category in specified order */}
+          {(() => {
+            // If master view is enabled for owner, show all cards by category
+            if (isOwner && isMobileMasterView) {
+              const categories = [
+                { key: 'Função', data: magicCardsData.funcoes, label: '🧩 Funções', emoji: '🧩' },
+                { key: 'Objeto', data: magicCardsData.objetos, label: '🧱 Objetos', emoji: '🧱' },
+                { key: 'Característica', data: magicCardsData.caracteristicas, label: '🧠 Características', emoji: '🧠' },
+                { key: 'Complemento', data: magicCardsData.complementos, label: '⭐ Complementos', emoji: '⭐' }
+              ];
+
+              return (
+                <div className="space-y-6">
+                  {categories.map(({ key, data, label, emoji }) => (
+                    <div key={key}>
+                      <h4 className="text-base font-bold text-etmos-gold mb-3 flex items-center gap-2 font-cinzel">
+                        <span>{label}</span>
+                        <span className="text-xs text-gray-400 font-normal">({data.length})</span>
+                      </h4>
+                      <div className="grid grid-cols-2 gap-3">
+                        {data.map((card) => (
+                          <div
+                            key={card.id}
+                            draggable
+                            onDragStart={(e) => {
+                              e.dataTransfer.setData('text/plain', JSON.stringify(card));
+                            }}
+                            className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform relative"
+                            style={{ zIndex: 50 }}
+                          >
+                            <div className="magic-card-category">{card.category}</div>
+                            <div className="magic-card-word font-cinzel">{card.abbr}</div>
+                            <div className="magic-card-meaning">{card.name}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            }
+
+            // Regular character view - organize selected cards by category
+            if (selectedCharacterData?.selectedCards && selectedCharacterData.selectedCards.length > 0) {
+              // Get all cards and filter by selected
+              const allCards = [
+                ...magicCardsData.funcoes,
+                ...magicCardsData.objetos, 
+                ...magicCardsData.caracteristicas,
+                ...magicCardsData.complementos
+              ];
+              
+              const selectedCardObjects = selectedCharacterData.selectedCards
+                .map(cardId => allCards.find(card => card.id === cardId))
+                .filter(card => card !== undefined);
+
+              // Organize by category in specified order
+              const cardsByCategory = {
+                'Função': selectedCardObjects.filter(card => card.category === 'Função'),
+                'Objeto': selectedCardObjects.filter(card => card.category === 'Objeto'),
+                'Característica': selectedCardObjects.filter(card => card.category === 'Característica'),
+                'Complemento': selectedCardObjects.filter(card => card.category === 'Complemento')
+              };
+
+              const categories = [
+                { key: 'Função', label: '🧩 Funções' },
+                { key: 'Objeto', label: '🧱 Objetos' },
+                { key: 'Característica', label: '🧠 Características' },
+                { key: 'Complemento', label: '⭐ Complementos' }
+              ];
+
+              return (
+                <div className="space-y-6">
+                  {categories.map(({ key, label }) => {
+                    const cards = cardsByCategory[key as keyof typeof cardsByCategory];
+                    if (cards.length === 0) return null;
+                    
+                    return (
+                      <div key={key}>
+                        <h4 className="text-base font-bold text-etmos-gold mb-3 flex items-center gap-2 font-cinzel">
+                          <span>{label}</span>
+                          <span className="text-xs text-gray-400 font-normal">({cards.length})</span>
+                        </h4>
+                        <div className="grid grid-cols-2 gap-3">
+                          {cards.map((card, index) => (
+                            <div
+                              key={`${card.id}-${index}`}
+                              draggable
+                              onDragStart={(e) => {
+                                e.dataTransfer.setData('text/plain', JSON.stringify(card));
+                              }}
+                              className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform relative"
+                              style={{ zIndex: 50 }}
+                            >
+                              <div className="magic-card-category">{card.category}</div>
+                              <div className="magic-card-word font-cinzel">{card.abbr}</div>
+                              <div className="magic-card-meaning">{card.name}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            // No cards available message
+            return (
+              <div className="text-center py-8 text-gray-400">
+                <FiStar className="mx-auto mb-4 text-4xl" />
+                <p>Nenhuma carta disponível</p>
+                {selectedCharacter ? (
+                  <p className="text-sm mt-2">Este personagem não possui cartas selecionadas</p>
+                ) : (
+                  <p className="text-sm mt-2">Selecione um personagem primeiro</p>
+                )}
+              </div>
+            );
+          })()}
+        </div>
+      </MagicDrawer>
+
       {/* Character Selection Modal */}
       {showCharacterModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-etmos-dark rounded-xl p-8 w-full max-w-md shadow-lg border-2 border-etmos-gold">
-            <h3 className="text-xl font-bold text-etmos-gold mb-4">Adicionar Personagem</h3>
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-etmos-dark rounded-xl p-4 md:p-8 w-full max-w-md shadow-lg border-2 border-etmos-gold max-h-[90vh] overflow-y-auto">
+            <h3 className="text-lg md:text-xl font-bold text-etmos-gold mb-4">Adicionar Personagem</h3>
             
             {getUnassignedCharacters().length > 0 ? (
               <div className="space-y-3 mb-6">
@@ -747,52 +1162,53 @@ export default function Campaign() {
                   Escolha um personagem para adicionar a esta campanha:
                 </p>
                 {getUnassignedCharacters().map((character) => (
-                  <button
+                  <Button
                     key={character.id}
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      assignCharacter(character.id!);
-                    }}
-                    className="w-full bg-etmos-purple/60 rounded-lg p-4 border border-etmos-gold/40 hover:border-etmos-gold transition text-left group"
+                    variant="secondary"
+                    onClick={() => assignCharacter(character.id!)}
+                    className="w-full text-left justify-start p-4 h-auto"
+                    fullWidth
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 w-full">
                       <FiUser className="text-etmos-gold" size={16} />
-                      <div>
+                      <div className="flex-1">
                         <div className="text-etmos-gold font-bold">{character.nome}</div>
                         <div className="text-sm text-gray-300">Nível {character.nivel} • {character.anoEscolar}º Ano</div>
                       </div>
-                      <FiPlus className="text-green-400 group-hover:text-green-300 ml-auto" size={16} />
+                      <FiPlus className="text-green-400" size={16} />
                     </div>
-                  </button>
+                  </Button>
                 ))}
               </div>
             ) : (
               <div className="mb-6 text-center">
-                <div className="bg-etmos-purple/60 rounded-lg p-6 border border-etmos-gold/40 mb-4">
+                <div className="bg-etmos-purple/60 rounded-lg p-4 md:p-6 border border-etmos-gold/40 mb-4">
                   <FiUser className="text-gray-400 mx-auto mb-3" size={32} />
                   <p className="text-gray-200 mb-4">Você não tem personagens disponíveis</p>
                   <p className="text-sm text-gray-400">Crie um novo personagem para participar da campanha</p>
                 </div>
                 <Link 
                   to="/characters/new"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition"
                   onClick={() => setShowCharacterModal(false)}
                 >
-                  <FiPlus size={16} />
-                  Criar Novo Personagem
+                  <Button
+                    variant="primary"
+                    icon={<FiPlus size={16} />}
+                    fullWidth={isMobile}
+                  >
+                    Criar Novo Personagem
+                  </Button>
                 </Link>
               </div>
             )}
             
             <div className="flex justify-end">
-              <button 
-                type="button"
-                className="px-4 py-2 rounded bg-gray-600 text-white hover:bg-gray-700 transition" 
+              <Button
+                variant="ghost"
                 onClick={() => setShowCharacterModal(false)}
               >
                 Cancelar
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -800,40 +1216,37 @@ export default function Campaign() {
 
       {/* Remove Character Confirmation Modal */}
       {showRemoveModal && characterToRemove && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-etmos-dark rounded-xl p-8 w-full max-w-md shadow-lg border-2 border-red-500">
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-etmos-dark rounded-xl p-4 md:p-8 w-full max-w-md shadow-lg border-2 border-red-500">
             <div className="text-center mb-6">
               <FiUserMinus className="text-red-400 mx-auto mb-4" size={48} />
-              <h3 className="text-xl font-bold text-red-400 mb-2">Remover Personagem</h3>
-              <p className="text-gray-200">
+              <h3 className="text-lg md:text-xl font-bold text-red-400 mb-2">Remover Personagem</h3>
+              <p className="text-gray-200 text-sm md:text-base">
                 Tem certeza que deseja remover <span className="text-etmos-gold font-bold">{characterToRemove.nome}</span> desta campanha?
               </p>
-              <p className="text-sm text-gray-400 mt-2">
+              <p className="text-xs md:text-sm text-gray-400 mt-2">
                 O personagem será desvinculado da campanha, mas não será deletado.
               </p>
             </div>
             
-            <div className="flex justify-end gap-3">
-              <button 
-                type="button"
-                className="px-4 py-2 rounded bg-gray-600 text-white hover:bg-gray-700 transition" 
+            <div className="flex flex-col md:flex-row justify-end gap-3">
+              <Button
+                variant="ghost"
                 onClick={() => {
                   setShowRemoveModal(false);
                   setCharacterToRemove(null);
                 }}
+                fullWidth={isMobile}
               >
                 Cancelar
-              </button>
-              <button 
-                type="button"
-                className="px-4 py-2 rounded bg-red-600 text-white hover:bg-red-700 transition font-bold"
-                onClick={(e) => {
-                  e.preventDefault();
-                  removeCharacterFromCampaign(characterToRemove.id!);
-                }}
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => removeCharacterFromCampaign(characterToRemove.id!)}
+                fullWidth={isMobile}
               >
                 Remover
-              </button>
+              </Button>
             </div>
           </div>
         </div>

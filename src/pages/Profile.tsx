@@ -12,6 +12,7 @@ import {
   FiLogOut
 } from 'react-icons/fi';
 import Header from '../components/Header';
+import { AvatarSelectionModal } from '../components/AvatarSelectionModal';
 
 export default function Profile() {
   const { user, updatePassword, updateProfile, logout } = useAuth();
@@ -19,6 +20,7 @@ export default function Profile() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   
   // Form states
   const [nickname, setNickname] = useState(user?.displayName || '');
@@ -36,16 +38,19 @@ export default function Profile() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setPreviewUrl(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
+  const handleAvatarSelect = async (avatar: string) => {
+    try {
+      await updateProfile({ photoURL: avatar });
+      setProfilePicture(avatar);
+      setMessage('Avatar atualizado com sucesso!');
+    } catch (error: any) {
+      setError('Erro ao atualizar avatar: ' + error.message);
     }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    setIsAvatarModalOpen(true);
   };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -130,7 +135,7 @@ export default function Profile() {
       {/* Main Content */}
       <div className="pt-20">
         <div className="max-w-3xl mx-auto px-6 py-8">
-          <h1 className="text-4xl font-bold text-etmos-gold mb-8 font-serif text-center">Meu Perfil</h1>
+          <h1 className="text-4xl font-bold text-etmos-gold mb-8 font-cinzel text-center">Meu Perfil</h1>
 
           {/* Messages */}
           {message && (
@@ -155,9 +160,9 @@ export default function Profile() {
                 <div className="flex items-center gap-4">
                   <div className="relative">
                     <div className="w-20 h-20 rounded-full bg-etmos-dark border-2 border-etmos-gold overflow-hidden">
-                      {(previewUrl || profilePicture) ? (
+                      {profilePicture ? (
                         <img 
-                          src={previewUrl || profilePicture} 
+                          src={profilePicture} 
                           alt="Profile" 
                           className="w-full h-full object-cover"
                         />
@@ -169,25 +174,13 @@ export default function Profile() {
                     </div>
                   </div>
                   <div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileSelect}
-                      className="hidden"
-                      id="profile-picture"
-                    />
-                    <label
-                      htmlFor="profile-picture"
+                    <button
+                      onClick={() => setIsAvatarModalOpen(true)}
                       className="inline-flex items-center gap-2 px-4 py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold cursor-pointer hover:bg-opacity-90 transition"
                     >
                       <FiCamera size={16} />
                       Alterar Foto
-                    </label>
-                    {selectedFile && (
-                      <p className="text-xs text-gray-400 mt-1">
-                        Arquivo selecionado: {selectedFile.name}
-                      </p>
-                    )}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -346,6 +339,13 @@ export default function Profile() {
           </div>
         </div>
       </div>
+
+      <AvatarSelectionModal
+        isOpen={isAvatarModalOpen}
+        onClose={() => setIsAvatarModalOpen(false)}
+        onSelect={handleAvatarSelect}
+        currentAvatar={profilePicture}
+      />
     </div>
   );
 } 

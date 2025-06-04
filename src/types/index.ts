@@ -48,4 +48,20 @@ export interface Session {
   status: 'scheduled' | 'in-progress' | 'completed';
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface WhitelistEntry {
+  id: string;
+  email: string;
+  addedBy: string;
+  addedAt: Date;
+  isActive: boolean;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  role: 'admin';
+  createdAt: Date;
+  updatedAt: Date;
 } 

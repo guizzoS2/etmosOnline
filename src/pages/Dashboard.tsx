@@ -211,8 +211,8 @@ export default function Dashboard() {
           corpo: 2,
           mente: 4
         },
-        fadiga: { current: 0, max: 5 },
-        ferimentos: { current: 0, max: 3 },
+        fadiga: { current: 0, max: 5, modifier: 0 },
+        ferimentos: { current: 0, max: 3, modifier: 0 },
         marcosCrescimento: {
           fisico: [false, false, false, false, false],
           mental: [false, false, false, false, false],
@@ -351,28 +351,28 @@ export default function Dashboard() {
       
       {/* Main Content */}
       <div className="pt-20">
-        <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
           {/* Welcome */}
-          <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-etmos-gold mb-2 font-serif">
+          <div className="text-center mb-6 md:mb-8">
+            <h1 className="text-2xl md:text-4xl font-bold text-etmos-gold mb-2 font-cinzel">
               Bem vindo, {displayName}!
             </h1>
-            <p className="text-lg text-gray-200">Suas aventuras em Etmos o esperam</p>
+            <p className="text-base md:text-lg text-gray-200">Suas aventuras em Etmos o esperam</p>
           </div>
 
           {/* Join Campaign */}
-          <div className="mb-8">
-            <div className="bg-etmos-purple/80 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-4 shadow-lg border border-etmos-gold/40">
-              <FiLink size={24} className="text-etmos-gold" />
+          <div className="mb-6 md:mb-8">
+            <div className="bg-etmos-purple/80 rounded-2xl p-4 md:p-6 flex flex-col md:flex-row items-center gap-4 shadow-lg border border-etmos-gold/40">
+              <FiLink size={24} className="text-etmos-gold flex-shrink-0" />
               <input
                 type="text"
                 placeholder="Cole o link da campanha para entrar"
-                className="flex-1 px-4 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold"
+                className="flex-1 px-4 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-base md:text-sm"
                 value={joinLink}
                 onChange={e => setJoinLink(e.target.value)}
               />
               <button
-                className={`px-6 py-2 rounded-lg font-bold transition flex items-center gap-2 ${
+                className={`px-6 py-3 md:py-2 rounded-lg font-bold transition flex items-center justify-center gap-2 w-full md:w-auto min-h-[2.5rem] ${
                   isJoining 
                     ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
                     : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
@@ -393,13 +393,13 @@ export default function Dashboard() {
           </div>
 
           {/* Campaigns Section */}
-          <section className="mb-8">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-etmos-gold flex items-center gap-2 font-serif">
+          <section className="mb-6 md:mb-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 md:mb-6 gap-4">
+              <h2 className="text-xl md:text-2xl font-bold text-etmos-gold flex items-center gap-2 font-cinzel">
                 <FiAward /> Minhas Campanhas
               </h2>
               <button
-                className="px-5 py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center gap-2"
+                className="w-full md:w-auto px-5 py-3 md:py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center justify-center gap-2 min-h-[2.5rem]"
                 onClick={() => setShowCampaignModal(true)}
               >
                 <FiPlus /> Nova Campanha
@@ -432,7 +432,7 @@ export default function Dashboard() {
                       </div>
                       <p className="text-gray-200 mb-4">{c.description}</p>
                       <div className="flex items-center gap-6 text-sm text-gray-300 mb-3">
-                        <span className="flex items-center gap-1"><FiUsers /> {c.playerIds.length + 1} jogadores</span>
+                        <span className="flex items-center gap-1"><FiUsers /> {c.playerIds.length} jogadores</span>
                         <span className="flex items-center gap-1">
                           <span className={`w-2 h-2 rounded-full ${statusColor}`}></span>
                           {statusDisplay}
@@ -450,12 +450,12 @@ export default function Dashboard() {
 
           {/* Characters Section */}
           <section className="mb-8">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-etmos-gold flex items-center gap-2 font-serif">
+            <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-6 gap-4">
+              <h2 className="text-2xl font-bold text-etmos-gold flex items-center gap-2 font-cinzel">
                 <FiUser /> Meus Personagens
               </h2>
               <button
-                className="px-5 py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center gap-2"
+                className="w-full md:w-auto px-5 py-3 md:py-2 rounded-lg border-2 border-etmos-gold text-etmos-gold font-bold bg-etmos-dark hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center justify-center gap-2 min-h-[2.5rem]"
                 onClick={() => setShowCharacterModal(true)}
               >
                 <FiPlus /> Novo Personagem

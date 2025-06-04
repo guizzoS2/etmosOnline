@@ -1,118 +1,118 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useAdmin } from '../contexts/AdminContext';
 
 export default function Register() {
+  const navigate = useNavigate();
+  const { signUp } = useAuth();
+  const { isEmailWhitelisted } = useAdmin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
-  const { signUp } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
 
     if (password !== confirmPassword) {
-      return setError('As senhas não coincidem');
+      setError('As senhas não coincidem');
+      return;
     }
 
     try {
-      setError('');
       setLoading(true);
-      await signUp(email, password, displayName);
+
+      // Check if email is whitelisted
+      const isWhitelisted = await isEmailWhitelisted(email);
+      if (!isWhitelisted) {
+        setError('Este email não está autorizado para criar uma conta. Entre em contato com o administrador.');
+        return;
+      }
+
+      await signUp(email, password, email.split('@')[0]);
       navigate('/dashboard');
-    } catch (err) {
-      setError('Falha ao criar conta. Tente novamente.');
-      console.error(err);
+    } catch (err: any) {
+      console.error('Registration error:', err);
+      if (err.code === 'auth/email-already-in-use') {
+        setError('Este email já está em uso');
+      } else if (err.code === 'auth/weak-password') {
+        setError('A senha deve ter pelo menos 6 caracteres');
+      } else if (err.code === 'auth/invalid-email') {
+        setError('Email inválido');
+      } else {
+        setError('Erro ao criar conta. Tente novamente.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-etmos-dark py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-serif font-extrabold text-etmos-gold">
+    <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <div className="bg-etmos-purple/80 rounded-xl p-8 border border-etmos-gold/40 shadow-lg">
+          <h1 className="text-3xl font-cinzel font-bold text-etmos-gold text-center mb-8">
             Criar Conta
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-400">
-            Registre-se para começar sua jornada
-          </p>
-        </div>
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="bg-red-500 text-white p-3 rounded-md text-sm">
-              {error}
-            </div>
-          )}
-          <div className="rounded-md shadow-sm space-y-4">
+          </h1>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label htmlFor="displayName" className="sr-only">
-                Nome
-              </label>
-              <input
-                id="displayName"
-                name="displayName"
-                type="text"
-                required
-                className="input-primary rounded-md w-full"
-                placeholder="Nome"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-              />
-            </div>
-            <div>
-              <label htmlFor="email" className="sr-only">
+              <label htmlFor="email" className="block text-sm font-medium text-etmos-gold mb-2">
                 Email
               </label>
               <input
                 id="email"
-                name="email"
                 type="email"
-                required
-                className="input-primary rounded-md w-full"
-                placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                required
+                className="input-primary w-full"
+                placeholder="seu@email.com"
+                disabled={loading}
               />
             </div>
+
             <div>
-              <label htmlFor="password" className="sr-only">
+              <label htmlFor="password" className="block text-sm font-medium text-etmos-gold mb-2">
                 Senha
               </label>
               <input
                 id="password"
-                name="password"
                 type="password"
-                required
-                className="input-primary rounded-md w-full"
-                placeholder="Senha"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                required
+                className="input-primary w-full"
+                placeholder="••••••"
+                disabled={loading}
               />
             </div>
+
             <div>
-              <label htmlFor="confirmPassword" className="sr-only">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-etmos-gold mb-2">
                 Confirmar Senha
               </label>
               <input
                 id="confirmPassword"
-                name="confirmPassword"
                 type="password"
-                required
-                className="input-primary rounded-md w-full"
-                placeholder="Confirmar Senha"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                className="input-primary w-full"
+                placeholder="••••••"
+                disabled={loading}
               />
             </div>
-          </div>
 
-          <div>
+            {error && (
+              <div className="bg-red-500/90 text-white p-3 rounded-md text-sm">
+                {error}
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={loading}
@@ -120,17 +120,15 @@ export default function Register() {
             >
               {loading ? 'Criando conta...' : 'Criar Conta'}
             </button>
-          </div>
+          </form>
 
-          <div className="text-sm text-center">
-            <Link
-              to="/login"
-              className="font-medium text-etmos-gold hover:text-opacity-80"
-            >
-              Já tem uma conta? Entre aqui
+          <div className="mt-6 text-center text-sm text-gray-300">
+            Já tem uma conta?{' '}
+            <Link to="/login" className="text-etmos-gold hover:text-etmos-gold/80 transition">
+              Fazer login
             </Link>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );

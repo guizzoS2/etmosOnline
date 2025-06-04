@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,21 +6,48 @@
 
 @layer base {
   body {
-    @apply bg-etmos-dark text-white min-h-screen m-0;
-}
+    @apply bg-etmos-dark text-white min-h-screen m-0 font-sans;
+  }
+
+  /* Magical font for titles */
+  h1, h2, h3, h4, h5, h6, .font-magical {
+    @apply font-cinzel;
+  }
+
+  /* Clean font for body text */
+  p, span, div, input, textarea, button, .font-clean {
+    @apply font-inter;
+  }
 }
 
 @layer components {
   .btn-primary {
     @apply bg-etmos-gold text-etmos-dark font-semibold px-4 py-2 rounded-md hover:bg-opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed;
-}
+  }
 
   .btn-secondary {
     @apply border border-etmos-gold text-etmos-gold font-semibold px-4 py-2 rounded-md hover:bg-etmos-gold hover:bg-opacity-10 transition-all;
-}
+  }
 
   .input-primary {
     @apply bg-etmos-dark border border-etmos-purple text-white rounded-md px-4 py-2 focus:outline-none focus:border-etmos-gold placeholder-gray-400;
+  }
+
+  /* Card styles */
+  .magic-card {
+    @apply bg-gradient-to-br from-etmos-purple/60 to-etmos-purple/80 rounded-xl p-3 border border-etmos-gold/40 shadow-lg min-h-[100px] flex flex-col justify-between;
+  }
+
+  .magic-card-category {
+    @apply text-[10px] font-bold text-etmos-gold/80 uppercase tracking-wider mb-1;
+  }
+
+  .magic-card-word {
+    @apply text-base font-bold text-white text-center my-1 font-cinzel;
+  }
+
+  .magic-card-meaning {
+    @apply text-[11px] text-gray-300 text-center leading-tight line-clamp-2;
   }
 }
 

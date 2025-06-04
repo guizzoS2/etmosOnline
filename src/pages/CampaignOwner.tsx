@@ -3,6 +3,8 @@ import { Link, useParams, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { campaignService, characterService, userService, chatService, type Campaign, type Character, type ChatMessage } from '../services/firestore';
 import MagicCardsDrawer from '../components/MagicCardsDrawer';
+import MagicDrawer from '../components/ui/MagicDrawer';
+import Button from '../components/ui/Button';
 import { 
   FiUser, 
   FiHeart,
@@ -40,6 +42,12 @@ export default function CampaignOwner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeDrawer, setActiveDrawer] = useState<'chat' | 'cards' | null>('chat');
+  
+  // Mobile states
+  const [isMobile, setIsMobile] = useState(false);
+  const [showChatDrawer, setShowChatDrawer] = useState(false);
+  const [showCardsDrawer, setShowCardsDrawer] = useState(false);
+  const [isChatExpanded, setIsChatExpanded] = useState(false);
   
   // Campaign management
   const [editingCampaignStatus, setEditingCampaignStatus] = useState(false);
@@ -79,6 +87,16 @@ export default function CampaignOwner() {
   // Computed values
   const isOwner = campaign?.gmId === user?.id;
   const inviteLink = `${window.location.origin}/campaigns/${id}`;
+
+  // Check if mobile
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Auto-scroll chat to bottom when messages change
   useEffect(() => {
@@ -467,18 +485,31 @@ export default function CampaignOwner() {
         backButtonLink={`/campaigns/${id}`}
       />
       
-      {/* Main Layout - Only one drawer open at a time */}
+      {/* Mobile Chat Icon */}
+      {isMobile && (
+        <Button
+          variant="icon"
+          onClick={() => setShowChatDrawer(true)}
+          className="fixed bottom-4 left-4 bg-etmos-gold text-etmos-purple shadow-lg z-30 hover:bg-yellow-600"
+          size="lg"
+        >
+          <FiMessageCircle size={24} />
+        </Button>
+      )}
+      
+      {/* Main Layout - Responsive */}
       <div className="pt-20 min-h-screen flex">
-        {/* Main Content - Single drawer margin */}
-        <div className={`flex-1 ${activeDrawer ? 'mr-[400px]' : ''} transition-all duration-300`}>
-          <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Main Content */}
+        <div className={`flex-1 ${!isMobile && activeDrawer === 'chat' ? 'mr-[400px]' : ''} transition-all duration-300`}>
+          <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
             
             {/* Campaign Title and Navigation */}
-            <div className="flex justify-between items-center mb-8">
-              <h1 className="text-4xl font-bold text-etmos-gold font-serif">{campaign?.name}</h1>
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 md:mb-8 gap-4">
+              <h1 className="text-2xl md:text-4xl font-bold text-etmos-gold font-cinzel">{campaign?.name}</h1>
+              {/* Hidden on mobile */}
               <button
                 onClick={() => navigate(`/campaigns/${id}`)}
-                className="flex items-center gap-2 px-4 py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition"
+                className="hidden md:flex items-center justify-center gap-2 px-4 py-2 bg-black text-etmos-gold border-2 border-etmos-gold rounded-lg font-bold hover:bg-etmos-gold hover:text-etmos-dark  transition min-h-[2.5rem]"
               >
                 <FiArrowLeft size={16} />
                 Voltar para Sessão
@@ -486,11 +517,11 @@ export default function CampaignOwner() {
             </div>
 
             {/* Detailed Player Info */}
-            <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Informações Detalhadas dos Jogadores</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <section className="mb-6 md:mb-8">
+              <h2 className="text-xl md:text-2xl font-bold text-etmos-gold mb-4 md:mb-6 font-cinzel">Informações Detalhadas dos Jogadores</h2>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {campaignCharacters.map((character) => (
-                  <div key={character.id} className="bg-etmos-purple/80 rounded-xl p-4 border border-etmos-gold/40 relative">
+                  <div key={character.id} className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40 relative">
                     {/* Remove Character Button - Owner only */}
                     <button
                       onClick={() => {
@@ -498,20 +529,20 @@ export default function CampaignOwner() {
                           removeCharacterFromCampaign(character.id!);
                         }
                       }}
-                      className="absolute top-3 right-3 p-1 text-red-400 hover:text-red-300 transition"
+                      className="absolute top-3 right-3 p-2 text-red-400 hover:text-red-300 transition rounded-lg hover:bg-red-400/10"
                       title="Remover personagem da campanha"
                     >
                       <FiUserMinus size={16} />
                     </button>
                     
-                    <div className="flex justify-between items-start mb-3">
+                    <div className="flex justify-between items-start mb-3 pr-12">
                       <h3 className="font-bold text-etmos-gold text-lg">{character.nome}</h3>
-                      <div className="flex gap-2 mr-8">
+                      <div className="flex gap-2">
                         <Link 
                           to={`/characters/${character.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-etmos-gold hover:text-white transition"
+                          className="p-2 text-etmos-gold hover:text-white transition rounded-lg hover:bg-etmos-gold/10"
                           title="Abrir ficha do jogador"
                         >
                           <FiExternalLink size={16} />
@@ -536,7 +567,7 @@ export default function CampaignOwner() {
                     </div>
 
                     {/* Health and Stress */}
-                    <div className="grid grid-cols-2 gap-4 mb-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                       <div className="flex items-center gap-2">
                         <FiHeart className="text-red-400" size={16} />
                         <span className="text-sm">
@@ -552,7 +583,7 @@ export default function CampaignOwner() {
                     </div>
 
                     {/* Attributes */}
-                    <div className="grid grid-cols-3 gap-2 mb-3 p-2 bg-etmos-dark/40 rounded-lg">
+                    <div className="grid grid-cols-3 gap-2 mb-3 p-3 bg-etmos-dark/40 rounded-lg">
                       <div className="text-center">
                         <div className="text-xs text-red-400 font-bold">Alma</div>
                         <div className="text-lg font-bold text-white">{character.atributos.alma}</div>
@@ -591,10 +622,10 @@ export default function CampaignOwner() {
             </section>
 
             {/* User Management */}
-            <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Gerenciar Usuários</h2>
-              <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <section className="mb-6 md:mb-8">
+              <h2 className="text-xl md:text-2xl font-bold text-etmos-gold mb-4 md:mb-6 font-cinzel">Gerenciar Usuários</h2>
+              <div className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {campaignUsers.map((user) => (
                     <div key={user.userId} className="bg-etmos-dark/40 rounded-lg p-4 border border-etmos-gold/40 relative">
                       {/* Remove User Button - Owner only (cannot remove self) */}
@@ -605,16 +636,16 @@ export default function CampaignOwner() {
                               removeUserFromCampaign(user.userId);
                             }
                           }}
-                          className="absolute top-2 right-2 p-1 text-red-400 hover:text-red-300 transition"
+                          className="absolute top-2 right-2 p-2 text-red-400 hover:text-red-300 transition rounded-lg hover:bg-red-400/10"
                           title="Remover usuário da campanha"
                         >
                           <FiUserMinus size={14} />
                         </button>
                       )}
                       
-                      <div className="flex items-center gap-2 mb-2">
+                      <div className="flex items-center gap-2 mb-2 pr-8">
                         <FiUser className="text-etmos-gold" size={16} />
-                        <span className="font-bold text-etmos-gold">{user.userName}</span>
+                        <span className="font-bold text-etmos-gold text-sm md:text-base">{user.userName}</span>
                         {user.userId === campaign?.gmId && (
                           <span className="text-xs bg-etmos-gold text-etmos-dark px-2 py-1 rounded-full font-bold">
                             GM
@@ -629,7 +660,7 @@ export default function CampaignOwner() {
                   ))}
                   
                   {campaignUsers.length === 0 && (
-                    <div className="col-span-3 text-center text-gray-400 py-4">
+                    <div className="col-span-full text-center text-gray-400 py-4">
                       Nenhum usuário na campanha
                     </div>
                   )}
@@ -638,28 +669,28 @@ export default function CampaignOwner() {
             </section>
 
             {/* Campaign Management */}
-            <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Gerenciar Campanha</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <section className="mb-6 md:mb-8">
+              <h2 className="text-xl md:text-2xl font-bold text-etmos-gold mb-4 md:mb-6 font-cinzel">Gerenciar Campanha</h2>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
                 {/* Campaign Status */}
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                <div className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4">Status da Campanha</h3>
                   {editingCampaignStatus ? (
                     <div className="space-y-3">
                       <select
                         value={newStatus}
                         onChange={(e) => setNewStatus(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40"
+                        className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 text-base md:text-sm"
                       >
                         <option value="">Selecione um status</option>
                         <option value="planning">Planejamento</option>
                         <option value="active">Ativa</option>
                         <option value="completed">Concluída</option>
                       </select>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col md:flex-row gap-2">
                         <button
                           onClick={updateCampaignStatus}
-                          className="px-3 py-1 bg-etmos-gold text-etmos-dark rounded font-bold text-sm hover:bg-opacity-90 transition"
+                          className="w-full md:w-auto px-4 py-3 md:py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition"
                         >
                           Salvar
                         </button>
@@ -668,7 +699,7 @@ export default function CampaignOwner() {
                             setEditingCampaignStatus(false);
                             setNewStatus('');
                           }}
-                          className="px-3 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-700 transition"
+                          className="w-full md:w-auto px-4 py-3 md:py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition"
                         >
                           Cancelar
                         </button>
@@ -676,7 +707,7 @@ export default function CampaignOwner() {
                     </div>
                   ) : (
                     <div className="flex items-center justify-between">
-                      <span className="text-lg">
+                      <span className="text-base md:text-lg">
                         {campaign?.status === 'planning' && '📋 Planejamento'}
                         {campaign?.status === 'active' && '🎮 Ativa'}
                         {campaign?.status === 'completed' && '✅ Concluída'}
@@ -686,39 +717,39 @@ export default function CampaignOwner() {
                           setEditingCampaignStatus(true);
                           setNewStatus(campaign?.status || '');
                         }}
-                        className="px-3 py-1 bg-etmos-gold text-etmos-dark rounded font-bold text-sm hover:bg-opacity-90 transition"
+                        className="p-2 md:p-1 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition"
                       >
-                        <FiEdit3 size={14} />
+                        <FiEdit3 size={16} />
                       </button>
                     </div>
                   )}
                 </div>
 
                 {/* Next Session Scheduling */}
-                <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
+                <div className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4">Próxima Sessão</h3>
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-sm font-bold text-etmos-gold mb-1">Data</label>
+                      <label className="block text-sm font-bold text-etmos-gold mb-2">Data</label>
                       <input
                         type="date"
                         value={nextSessionDate}
                         onChange={(e) => setNextSessionDate(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40"
+                        className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 text-base md:text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-bold text-etmos-gold mb-1">Horário</label>
+                      <label className="block text-sm font-bold text-etmos-gold mb-2">Horário</label>
                       <input
                         type="time"
                         value={nextSessionTime}
                         onChange={(e) => setNextSessionTime(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40"
+                        className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 text-base md:text-sm"
                       />
                     </div>
                     <button
                       onClick={updateNextSession}
-                      className="w-full px-3 py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition"
+                      className="w-full px-4 py-3 md:py-2 bg-black text-etmos-gold border-2 border-etmos-gold rounded-lg font-bold hover:bg-etmos-gold hover:text-etmos-dark transition"
                     >
                       Agendar Sessão
                     </button>
@@ -735,20 +766,20 @@ export default function CampaignOwner() {
             </section>
 
             {/* Dice Roller */}
-            <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Rolagem de Dados</h2>
-              <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                <div className="flex flex-col lg:flex-row gap-6">
+            <section className="mb-6 md:mb-8">
+              <h2 className="text-xl md:text-2xl font-bold text-etmos-gold mb-4 md:mb-6 font-cinzel">Rolagem de Dados</h2>
+              <div className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40">
+                <div className="flex flex-col gap-6">
                   {/* Dice Configuration */}
                   <div className="flex-1">
                     <h3 className="text-lg font-bold text-etmos-gold mb-4">Configuração</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div>
                         <label className="block text-sm font-bold text-etmos-gold mb-2">Tipo de Dado</label>
                         <select
                           value={diceType}
                           onChange={(e) => setDiceType(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:border-etmos-gold transition"
+                          className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:border-etmos-gold transition text-base md:text-sm"
                         >
                           <option value="2d6">2d6</option>
                           <option value="1d6">1d6</option>
@@ -763,7 +794,7 @@ export default function CampaignOwner() {
                           max="10"
                           value={diceAmount}
                           onChange={(e) => setDiceAmount(parseInt(e.target.value) || 1)}
-                          className="w-full px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:border-etmos-gold transition"
+                          className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:border-etmos-gold transition text-base md:text-sm"
                         />
                       </div>
                       <div>
@@ -772,7 +803,7 @@ export default function CampaignOwner() {
                           type="number"
                           value={diceBonus}
                           onChange={(e) => setDiceBonus(parseInt(e.target.value) || 0)}
-                          className="w-full px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:border-etmos-gold transition"
+                          className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:border-etmos-gold transition text-base md:text-sm"
                           placeholder="±0"
                         />
                       </div>
@@ -785,7 +816,7 @@ export default function CampaignOwner() {
                         id="private-roll"
                         checked={isPrivateRoll}
                         onChange={(e) => setIsPrivateRoll(e.target.checked)}
-                        className="w-4 h-4 rounded border-2 border-etmos-gold accent-etmos-gold"
+                        className="w-5 h-5 rounded border-2 border-etmos-gold accent-etmos-gold"
                       />
                       <label htmlFor="private-roll" className="text-sm text-gray-300 flex items-center gap-2">
                         <FiEye size={16} />
@@ -795,7 +826,7 @@ export default function CampaignOwner() {
                   </div>
                   
                   {/* Roll Button */}
-                  <div className="flex flex-col justify-center items-center lg:min-w-[200px]">
+                  <div className="flex flex-col justify-center items-center">
                     <div className="text-center mb-4">
                       <div className="text-sm text-gray-400 mb-2">Fórmula:</div>
                       <div className="text-lg font-bold text-etmos-gold">
@@ -804,7 +835,7 @@ export default function CampaignOwner() {
                     </div>
                     <button
                       onClick={rollDice}
-                      className="w-full px-8 py-4 bg-gradient-to-r from-etmos-gold to-yellow-500 text-etmos-dark rounded-xl font-bold text-lg hover:from-yellow-500 hover:to-etmos-gold transition-all duration-300 transform hover:scale-105 shadow-lg flex items-center justify-center gap-3"
+                      className="w-full px-6 py-4 bg-black from-etmos-gold to-yellow-500 text-etmos-gold border-2 border-etmos-gold rounded-lg font-bold text-lg hover:from-yellow-500 hover:bg-etmos-gold hover:text-etmos-dark transition-all duration-300 transform hover:scale-[1.02] shadow-lg flex items-center justify-center gap-3 min-h-[3rem]"
                     >
                       <FiTarget size={24} />
                       ROLAR DADOS
@@ -815,20 +846,20 @@ export default function CampaignOwner() {
             </section>
 
             {/* Character Manager */}
-            <section className="mb-8">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-etmos-gold font-serif">Gerenciar NPCs</h2>
-                <div className="flex gap-3">
+            <section className="mb-6 md:mb-8">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 md:mb-6 gap-4">
+                <h2 className="text-xl md:text-2xl font-bold text-etmos-gold font-cinzel">Gerenciar NPCs</h2>
+                <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
                   <button
                     onClick={() => setShowAddNpcModal(true)}
-                    className="px-4 py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition flex items-center gap-2"
+                    className="w-full md:w-auto px-4 py-3 md:py-2 bg-black text-etmos-gold border-2 border-etmos-gold border-2 border-etmos-gold rounded-lg font-bold hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center justify-center gap-2 min-h-[2.5rem]"
                   >
                     <FiPlus size={16} />
                     Adicionar NPC
                   </button>
                   <Link
                     to={`/characters/new?redirect=campaign-owner&campaignId=${id}&addAsNpc=true`}
-                    className="px-4 py-2 bg-etmos-purple text-white rounded-lg font-bold hover:bg-opacity-90 transition flex items-center gap-2 border border-etmos-gold/40"
+                    className="w-full md:w-auto px-4 py-3 md:py-2 bg-black text-etmos-gold border-2 border-etmos-gold rounded-lg font-bold hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center justify-center gap-2 min-h-[2.5rem] shadow-lg"
                   >
                     <FiPlus size={16} />
                     Criar Personagem
@@ -837,17 +868,17 @@ export default function CampaignOwner() {
               </div>
               
               {/* NPCs in this campaign */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {campaignNpcs.map((npc) => (
-                  <div key={npc.id} className="bg-etmos-purple/80 rounded-xl p-4 border border-etmos-gold/40">
+                  <div key={npc.id} className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40">
                     <div className="flex justify-between items-start mb-3">
-                      <h3 className="font-bold text-etmos-gold text-lg">{npc.nome}</h3>
+                      <h3 className="font-bold text-etmos-gold text-lg pr-4">{npc.nome}</h3>
                       <div className="flex gap-2">
                         <Link
                           to={`/characters/${npc.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-etmos-gold hover:text-white transition"
+                          className="p-2 text-etmos-gold hover:text-white transition rounded-lg hover:bg-etmos-gold/10"
                           title="Abrir ficha do NPC"
                         >
                           <FiExternalLink size={16} />
@@ -858,7 +889,7 @@ export default function CampaignOwner() {
                               removeCharacterAsNpc(npc.id!);
                             }
                           }}
-                          className="text-red-400 hover:text-red-300 transition"
+                          className="p-2 text-red-400 hover:text-red-300 transition rounded-lg hover:bg-red-400/10"
                           title="Remover NPC"
                         >
                           <FiTrash2 size={16} />
@@ -877,7 +908,7 @@ export default function CampaignOwner() {
                     </div>
 
                     {/* Health and Stress */}
-                    <div className="grid grid-cols-2 gap-4 mb-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                       <div className="flex items-center gap-2">
                         <FiHeart className="text-red-400" size={16} />
                         <span className="text-sm">
@@ -893,7 +924,7 @@ export default function CampaignOwner() {
                     </div>
 
                     {/* Attributes */}
-                    <div className="grid grid-cols-3 gap-2 mb-3 p-2 bg-etmos-dark/40 rounded-lg">
+                    <div className="grid grid-cols-3 gap-2 mb-3 p-3 bg-etmos-dark/40 rounded-lg">
                       <div className="text-center">
                         <div className="text-xs text-red-400 font-bold">Alma</div>
                         <div className="text-lg font-bold text-white">{npc.atributos.alma}</div>
@@ -930,7 +961,7 @@ export default function CampaignOwner() {
                 ))}
                 
                 {campaignNpcs.length === 0 && (
-                  <div className="col-span-2 text-center text-gray-400 py-8">
+                  <div className="col-span-full text-center text-gray-400 py-8">
                     <p className="mb-4">Nenhum NPC adicionado ainda</p>
                     <button
                       onClick={() => setShowAddNpcModal(true)}
@@ -951,19 +982,19 @@ export default function CampaignOwner() {
             </section>
 
             {/* Invite Link */}
-            <section className="mb-8">
-              <h2 className="text-2xl font-bold text-etmos-gold mb-6 font-serif">Link de Convite</h2>
-              <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
-                <div className="flex gap-4">
+            <section className="mb-6 md:mb-8">
+              <h2 className="text-xl md:text-2xl font-bold text-etmos-gold mb-4 md:mb-6 font-cinzel">Link de Convite</h2>
+              <div className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40">
+                <div className="flex flex-col md:flex-row gap-4">
                   <input
                     type="text"
                     value={inviteLink}
                     readOnly
-                    className="flex-1 px-3 py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40"
+                    className="flex-1 px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 text-base md:text-sm"
                   />
                   <button
                     onClick={copyInviteLink}
-                    className="px-4 py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition flex items-center gap-2"
+                    className="w-full md:w-auto px-4 py-3 md:py-2 bg-black text-etmos-gold border-2 border-etmos-gold rounded-lg font-bold hover:bg-etmos-gold hover:text-etmos-dark transition flex items-center justify-center gap-2 min-h-[2.5rem]"
                   >
                     <FiCopy size={16} />
                     Copiar
@@ -974,24 +1005,14 @@ export default function CampaignOwner() {
           </div>
         </div>
 
-        {/* Chat Drawer */}
-        {activeDrawer === 'chat' && (
+        {/* Desktop Chat Drawer - No Magic Card Button */}
+        {!isMobile && activeDrawer === 'chat' && (
           <aside className="fixed top-16 right-0 h-[calc(100vh-64px)] w-[400px] bg-etmos-dark/90 backdrop-blur-md shadow-2xl border-l border-etmos-gold/30 z-20 flex flex-col">
             {/* Chat Header */}
             <div className="flex items-center justify-between p-4 border-b border-etmos-gold/20">
               <div className="flex items-center gap-3">
                 <FiMessageCircle className="text-etmos-gold" size={22} />
                 <h3 className="text-lg font-bold text-etmos-gold">Chat da Sessão</h3>
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Switch to Cards Drawer */}
-                <button 
-                  onClick={() => setActiveDrawer('cards')} 
-                  className="text-etmos-gold hover:text-etmos-gold/80 p-1 rounded-full hover:bg-etmos-gold/20 transition-colors"
-                  title="Abrir Cartas de Magia"
-                >
-                  <FiStar size={22} />
-                </button>
               </div>
             </div>
             
@@ -1050,48 +1071,86 @@ export default function CampaignOwner() {
                   placeholder="Digite sua mensagem..."
                   className="flex-1 px-3 py-2 rounded-lg bg-etmos-purple text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-sm"
                 />
-                <button
+                <Button
+                  variant="primary"
                   onClick={sendMessage}
-                  disabled={!newMessage.trim()}
-                  className="px-3 py-2 bg-etmos-gold text-etmos-dark rounded-lg hover:bg-opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <FiSend size={16} />
-                </button>
+                  isDisabled={!newMessage.trim()}
+                  icon={<FiSend size={16} />}
+                > </Button>
               </div>
             </div>
           </aside>
         )}
 
-        {/* Magic Cards Drawer */}
-        {activeDrawer === 'cards' && (
-          <aside className="fixed top-16 right-0 h-[calc(100vh-64px)] w-[400px] z-20">
-            <MagicCardsDrawer
-              selectedCards={selectedCards}
-              onToggleCard={toggleCard}
-              mode="master"
-              characters={campaignCharacters}
-              isGM={true}
-              cardSource={cardSource}
-              onCardSourceChange={setCardSource}
-              onChatToggle={() => setActiveDrawer('chat')}
-              campaignId={id}
-            />
-          </aside>
-        )}
+        {/* Mobile Chat Drawer */}
+        <MagicDrawer
+          variant="chat"
+          position="bottom"
+          isOpen={showChatDrawer}
+          onClose={() => setShowChatDrawer(false)}
+          onToggleExpand={() => setIsChatExpanded(!isChatExpanded)}
+          isExpanded={isChatExpanded}
+          title="Chat da Sessão"
+          icon={<FiMessageCircle />}
+        >
+          <div className="space-y-3">
+            {chatMessages.length === 0 ? (
+              <div className="text-center text-gray-400 py-8">
+                <FiMessageCircle className="mx-auto mb-4 text-4xl" />
+                <p>Chat vazio</p>
+              </div>
+            ) : (
+              <>
+                {chatMessages.map((msg) => (
+                  <div key={msg.id} className="bg-etmos-purple/60 rounded-lg p-3 border border-etmos-gold/20">
+                    <div className="flex justify-between items-start mb-1">
+                      <span className="font-bold text-etmos-gold text-sm">{msg.userName}</span>
+                      <span className="text-xs text-gray-400">
+                        {msg.timestamp.toDate().toLocaleTimeString()}
+                      </span>
+                    </div>
+                    <div className="text-sm text-gray-200">{msg.message}</div>
+                  </div>
+                ))}
+                <div ref={chatMessagesEndRef} />
+              </>
+            )}
+          </div>
+          
+          {/* Mobile Chat Input */}
+          <div className="fixed bottom-0 left-0 right-0 p-4 bg-etmos-dark border-t border-etmos-gold/30">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                placeholder="Digite sua mensagem..."
+                className="flex-1 px-3 py-2 rounded-lg bg-etmos-purple text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold text-sm"
+              />
+              <Button
+                variant="primary"
+                onClick={sendMessage}
+                isDisabled={!newMessage.trim()}
+                icon={<FiSend size={16} />}
+              > </Button>
+            </div>
+          </div>
+        </MagicDrawer>
 
         {/* Private Roll Result Modal */}
         {privateRollResult && (
-          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-etmos-dark rounded-xl p-8 w-full max-w-md shadow-lg border-2 border-etmos-gold">
+          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+            <div className="bg-etmos-dark rounded-xl p-6 md:p-8 w-full max-w-md shadow-lg border-2 border-etmos-gold">
               <div className="text-center">
                 <FiEye className="text-etmos-gold text-4xl mx-auto mb-4" />
                 <h3 className="text-xl font-bold text-etmos-gold mb-4">Rolagem Privada</h3>
                 
-                <div className="bg-etmos-purple/60 rounded-lg p-6 border border-etmos-gold/40 mb-6">
-                  <div className="text-3xl font-bold text-etmos-gold mb-2">
+                <div className="bg-etmos-purple/60 rounded-lg p-4 md:p-6 border border-etmos-gold/40 mb-6">
+                  <div className="text-2xl md:text-3xl font-bold text-etmos-gold mb-2">
                     🎲 {privateRollResult.dice1} + {privateRollResult.dice2} + {privateRollResult.bonus}
                   </div>
-                  <div className="text-4xl font-bold text-white mb-2">
+                  <div className="text-3xl md:text-4xl font-bold text-white mb-2">
                     = {privateRollResult.total}
                   </div>
                   <div className="text-sm text-gray-400">
@@ -1105,7 +1164,7 @@ export default function CampaignOwner() {
                 
                 <button
                   onClick={() => setPrivateRollResult(null)}
-                  className="px-6 py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition"
+                  className="w-full md:w-auto px-6 py-3 md:py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition min-h-[2.5rem]"
                 >
                   Fechar
                 </button>
@@ -1116,13 +1175,13 @@ export default function CampaignOwner() {
 
         {/* Add NPC Modal */}
         {showAddNpcModal && (
-          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-etmos-dark rounded-xl p-8 w-full max-w-lg shadow-lg border-2 border-etmos-gold">
+          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+            <div className="bg-etmos-dark rounded-xl p-6 md:p-8 w-full max-w-lg shadow-lg border-2 border-etmos-gold max-h-[90vh] overflow-y-auto">
               <h3 className="text-xl font-bold text-etmos-gold mb-4">
                 Adicionar Personagem como NPC
               </h3>
               
-              <p className="text-gray-300 mb-4">
+              <p className="text-gray-300 mb-4 text-sm md:text-base">
                 Selecione um dos seus personagens para adicionar como NPC nesta campanha:
               </p>
               
@@ -1133,7 +1192,7 @@ export default function CampaignOwner() {
                   </p>
                   <Link
                     to={`/characters/new?redirect=campaign-owner&campaignId=${id}&addAsNpc=true`}
-                    className="px-4 py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition"
+                    className="inline-block w-full md:w-auto px-4 py-3 md:py-2 bg-etmos-gold text-etmos-dark rounded-lg font-bold hover:bg-opacity-90 transition text-center min-h-[2.5rem]"
                   >
                     Criar Novo Personagem
                   </Link>
@@ -1144,7 +1203,7 @@ export default function CampaignOwner() {
                     <button
                       key={character.id}
                       onClick={() => addCharacterAsNpc(character.id!)}
-                      className="w-full p-3 bg-etmos-purple/60 rounded-lg border border-etmos-gold/40 hover:border-etmos-gold hover:bg-etmos-purple/80 transition text-left"
+                      className="w-full p-4 bg-etmos-purple/60 rounded-lg border border-etmos-gold/40 hover:border-etmos-gold hover:bg-etmos-purple/80 transition text-left"
                     >
                       <div className="font-bold text-etmos-gold">{character.nome}</div>
                       <div className="text-sm text-gray-300">
@@ -1155,9 +1214,9 @@ export default function CampaignOwner() {
                 </div>
               )}
               
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end">
                 <button 
-                  className="px-4 py-2 rounded bg-gray-600 text-white hover:bg-gray-700 transition" 
+                  className="w-full md:w-auto px-4 py-3 md:py-2 rounded-lg bg-gray-600 text-white hover:bg-gray-700 transition min-h-[2.5rem]" 
                   onClick={() => setShowAddNpcModal(false)}
                 >
                   Cancelar
