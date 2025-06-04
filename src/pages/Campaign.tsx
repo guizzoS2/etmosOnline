@@ -620,6 +620,7 @@ export default function Campaign() {
                     icon={<FiSettings size={16} />}
                     className="hidden md:flex"
                   >
+                    Gerenciar
                   </Button>
                 )}
               </div>
