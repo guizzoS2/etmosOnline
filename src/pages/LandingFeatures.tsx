@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import DiceRollerChat from './DiceRollerChat';
 
 function timeAgo(minutesAgo: number) {
@@ -63,7 +63,6 @@ export function FeaturesAccordion() {
 function ChatDemo() {
   // Simulando o usuário logado
   const currentUser = 'Você';
-  const now = Date.now();
   const messages = [
     { user: 'Mestre', text: 'Bem-vindos à sessão de Etmos!', minutesAgo: 120 },
     { user: 'Jogador1', text: 'Estou pronto para a aventura!', minutesAgo: 10 },

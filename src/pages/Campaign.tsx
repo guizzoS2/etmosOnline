@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { campaignService, characterService, chatService, type Campaign, type Character, type ChatMessage } from '../services/firestore';
+import { campaignService, characterService, chatService } from '../services/firestore';
+import type { Campaign, Character, ChatMessage } from '../types';
 import MagicCardsDrawer from '../components/MagicCardsDrawer';
 import MagicDrawer from '../components/ui/MagicDrawer';
 import Button from '../components/ui/Button';
-import DraggableCard from '../components/ui/DraggableCard';
+
 import { 
   FiUser, 
   FiStar,
@@ -16,9 +17,7 @@ import {
   FiMessageCircle,
   FiPlus,
   FiX,
-  FiMinus,
-  FiUserMinus,
-  FiRefreshCw
+  FiUserMinus
 } from 'react-icons/fi';
 import Header from '../components/Header';
 
@@ -159,7 +158,7 @@ export default function Campaign() {
   
   // Computed values
   const isOwner = campaign?.gmId === user?.id;
-  const userCampaignCharacter = campaignCharacters.find(char => char.userId === user?.id);
+
 
   // Check if mobile
   useEffect(() => {
@@ -1041,7 +1040,7 @@ export default function Campaign() {
 
               return (
                 <div className="space-y-6">
-                  {categories.map(({ key, data, label, emoji }) => (
+                  {categories.map(({ key, data, label }) => (
                     <div key={key}>
                       <h4 className="text-base font-bold text-etmos-gold mb-3 flex items-center gap-2 font-cinzel">
                         <span>{label}</span>
@@ -1081,8 +1080,8 @@ export default function Campaign() {
               ];
               
               const selectedCardObjects = selectedCharacterData.selectedCards
-                .map(cardId => allCards.find(card => card.id === cardId))
-                .filter(card => card !== undefined);
+                .map((cardId: string) => allCards.find(card => card.id === cardId))
+                .filter((card: any) => card !== undefined) as any[];
 
               // Organize by category in specified order
               const cardsByCategory = {

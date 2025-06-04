@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { 
   FiUser, 
@@ -48,10 +48,7 @@ export default function Profile() {
     }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    setIsAvatarModalOpen(true);
-  };
+
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();

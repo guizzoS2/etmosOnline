@@ -29,7 +29,6 @@ export default function DraggableCard({
   className = '',
   isDraggable = true,
   data = {},
-  onAddCard,
   onRemoveCard,
   isDropZone = false,
   availableCards = [],

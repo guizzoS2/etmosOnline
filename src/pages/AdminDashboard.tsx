@@ -4,7 +4,7 @@ import { useAdmin } from '../contexts/AdminContext';
 import { FiPlus, FiTrash2, FiToggleLeft, FiToggleRight, FiLogOut } from 'react-icons/fi';
 
 export default function AdminDashboard() {
-  const { admin, whitelist, logout, addToWhitelist, removeFromWhitelist, toggleWhitelistEntry } = useAdmin();
+  const { whitelist, logout, addToWhitelist, removeFromWhitelist, toggleWhitelistEntry } = useAdmin();
   const navigate = useNavigate();
   const [newEmail, setNewEmail] = useState('');
   const [error, setError] = useState('');

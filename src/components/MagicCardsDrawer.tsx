@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiStar, FiMessageCircle, FiSettings } from 'react-icons/fi';
+import { FiStar, FiMessageCircle } from 'react-icons/fi';
 
 // Magic Cards Data
 const magicCardsData = {
@@ -115,7 +115,6 @@ interface MagicCardsDrawerProps {
 
 export default function MagicCardsDrawer({ 
   selectedCards, 
-  onToggleCard,
   mode = 'character',
   characters = [],
   selectedCharacter,
@@ -124,12 +123,10 @@ export default function MagicCardsDrawer({
   cardSource,
   onCardSourceChange,
   onChatToggle,
-  campaignId,
   isMasterView = false,
   onMasterViewToggle
 }: MagicCardsDrawerProps) {
   const [activeTab, setActiveTab] = useState<'funcoes' | 'objetos' | 'caracteristicas' | 'complementos'>('funcoes');
-  const [draggedCard, setDraggedCard] = useState<any>(null);
 
   // Get all cards combined
   const getAllCards = () => {
@@ -164,7 +161,7 @@ export default function MagicCardsDrawer({
     
     // For character mode, also include unlocked Complemento cards even if not explicitly selected
     if (mode === 'character') {
-      const characterLevel = getCharacterLevel();
+
       const unlockedComplementos = getAvailableComplementoCards();
       
       // Add unlocked Complemento cards that aren't already in the list
@@ -186,10 +183,9 @@ export default function MagicCardsDrawer({
           key={card.id}
           draggable
           onDragStart={(e) => {
-            setDraggedCard(card);
             e.dataTransfer.setData('text/plain', JSON.stringify(card));
           }}
-          onDragEnd={() => setDraggedCard(null)}
+          onDragEnd={() => {}}
           className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform"
         >
           <div className="magic-card-category">{card.category || 'Magia'}</div>
@@ -229,7 +225,7 @@ export default function MagicCardsDrawer({
 
     return (
       <div className="space-y-6">
-        {categoryData.map(({ key, label, shortLabel }) => {
+        {categoryData.map(({ key, label }) => {
           const cards = cardsByCategory[key as keyof typeof cardsByCategory];
           if (cards.length === 0) return null;
           
@@ -245,10 +241,9 @@ export default function MagicCardsDrawer({
                     key={card.id}
                     draggable
                     onDragStart={(e) => {
-                      setDraggedCard(card);
                       e.dataTransfer.setData('text/plain', JSON.stringify(card));
                     }}
-                    onDragEnd={() => setDraggedCard(null)}
+                    onDragEnd={() => {}}
                     className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform"
                   >
                     <div className="magic-card-category">{card.category}</div>

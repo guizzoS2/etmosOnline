@@ -100,8 +100,6 @@ export default function TouchDragDrop({
     if (!isDragging || !elementRef.current) return;
 
     const touch = e.touches[0];
-    const deltaX = touch.clientX - touchStartPos.x;
-    const deltaY = touch.clientY - touchStartPos.y;
 
     // Create drag over event
     const dragOverEvent = new DragEvent('dragover', {

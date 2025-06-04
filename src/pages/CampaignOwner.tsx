@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useParams, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { campaignService, characterService, userService, chatService, type Campaign, type Character, type ChatMessage } from '../services/firestore';
-import MagicCardsDrawer from '../components/MagicCardsDrawer';
+import { campaignService, characterService, userService, chatService } from '../services/firestore';
+import type { Campaign, Character, ChatMessage } from '../types';
+
 import MagicDrawer from '../components/ui/MagicDrawer';
 import Button from '../components/ui/Button';
 import { 
@@ -15,7 +16,7 @@ import {
   FiEdit3,
   FiArrowLeft,
   FiMessageCircle,
-  FiStar,
+
   FiSend,
   FiEye,
   FiExternalLink,
@@ -41,12 +42,12 @@ export default function CampaignOwner() {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeDrawer, setActiveDrawer] = useState<'chat' | 'cards' | null>('chat');
+  const [activeDrawer] = useState<'chat' | 'cards' | null>('chat');
   
   // Mobile states
   const [isMobile, setIsMobile] = useState(false);
   const [showChatDrawer, setShowChatDrawer] = useState(false);
-  const [showCardsDrawer, setShowCardsDrawer] = useState(false);
+
   const [isChatExpanded, setIsChatExpanded] = useState(false);
   
   // Campaign management
@@ -80,9 +81,8 @@ export default function CampaignOwner() {
   const [isPrivateRoll, setIsPrivateRoll] = useState(false);
   const [privateRollResult, setPrivateRollResult] = useState<PrivateRollResult | null>(null);
   
-  // Magic Cards
-  const [selectedCards, setSelectedCards] = useState(new Set<string>());
-  const [cardSource, setCardSource] = useState<'character' | 'gm'>('gm');
+
+
   
   // Computed values
   const isOwner = campaign?.gmId === user?.id;
@@ -333,32 +333,7 @@ export default function CampaignOwner() {
     );
   };
 
-  // Magic cards functions
-  const toggleCard = (cardId: string) => {
-    const newSelected = new Set(selectedCards);
-    if (newSelected.has(cardId)) {
-      newSelected.delete(cardId);
-    } else {
-      newSelected.add(cardId);
-    }
-    setSelectedCards(newSelected);
-  };
 
-  // Cast spell function
-  const castSpell = async (spell: any) => {
-    if (!id) return;
-    
-    try {
-      await chatService.sendMessage(id, {
-        userId: user!.id,
-        userName: 'Sistema',
-        message: `⚡ Magia conjurada: ${spell.name}`,
-        type: 'message'
-      });
-    } catch (error) {
-      console.error('Error sending spell cast message:', error);
-    }
-  };
 
   // Remove character from campaign (owner only)
   const removeCharacterFromCampaign = async (characterId: string) => {
@@ -481,7 +456,6 @@ export default function CampaignOwner() {
     <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black text-white font-sans">
       <Header 
         title={campaign?.name}
-        showBackButton
         backButtonLink={`/campaigns/${id}`}
       />
       

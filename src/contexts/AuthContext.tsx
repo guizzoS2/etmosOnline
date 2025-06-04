@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { User as FirebaseUser } from 'firebase/auth';
+
 import { 
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,

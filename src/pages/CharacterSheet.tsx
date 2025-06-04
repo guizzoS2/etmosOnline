@@ -1,22 +1,19 @@
 import { useState, useEffect } from 'react';
-import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { characterService, campaignService, chatService, type Character } from '../services/firestore';
+import { characterService, campaignService, chatService } from '../services/firestore';
+import type { Character } from '../types';
 import { Timestamp } from 'firebase/firestore';
 import { 
-  FiUser, 
   FiHeart,
   FiZap,
   FiEye,
   FiSquare,
-  FiSave,
   FiAlertCircle,
   FiChevronDown,
   FiChevronUp,
   FiPlus,
   FiMinus,
-  FiArrowLeft,
-  FiTrash2,
   FiSettings
 } from 'react-icons/fi';
 import Header from '../components/Header';
@@ -121,7 +118,7 @@ export default function CharacterSheet() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -491,83 +488,7 @@ export default function CharacterSheet() {
     }
   }, [characterData, isNewCharacter, saveStatus, lastSavedData, isUpdatingFromListener]);
 
-  // Create new character
-  const createNewCharacter = async () => {
-    console.log('🆕 CREATE CHARACTER - Starting creation process');
-    
-    if (!user || !characterData.nome.trim()) {
-      console.log('❌ CREATE CHARACTER - Missing user or name');
-      setError('Por favor, insira um nome para o personagem');
-      return;
-    }
 
-    try {
-      setSaveStatus('saving');
-      setLoading(true);
-      
-      const newCharacter = {
-        ...characterData,
-        selectedCards: [],
-        activeCards: [],
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now()
-      };
-
-      console.log('🔥 CREATE CHARACTER - About to call characterService.create');
-      // Create the character and wait for the ID
-      const newId = await characterService.create(newCharacter);
-      
-      console.log('✅ CREATE CHARACTER - Character created, verifying...');
-      // Verify the character was created
-      const createdCharacter = await characterService.getById(newId);
-      if (!createdCharacter) {
-        throw new Error('Failed to verify character creation');
-      }
-
-      // Update local state
-      setCharacterData(createdCharacter);
-      setIsNewCharacter(false);
-      setSaveStatus('saved');
-
-      // Check for redirect parameters
-      const redirect = searchParams.get('redirect');
-      const campaignId = searchParams.get('campaignId');
-      const addAsNpc = searchParams.get('addAsNpc');
-
-      if (redirect === 'campaign-owner' && campaignId && addAsNpc === 'true') {
-        console.log('🚀 CREATE CHARACTER - Redirecting to campaign owner and adding as NPC');
-        
-        // Add character as NPC to the campaign
-        try {
-          const campaign = await campaignService.getById(campaignId);
-          if (campaign) {
-            const currentNpcIds = campaign.npcIds || [];
-            if (!currentNpcIds.includes(newId)) {
-              const updatedNpcIds = [...currentNpcIds, newId];
-              await campaignService.update(campaignId, { npcIds: updatedNpcIds });
-              console.log('✅ Character automatically added as NPC to campaign');
-            }
-          }
-        } catch (npcError) {
-          console.error('❌ Error adding character as NPC:', npcError);
-          // Continue with redirect even if NPC addition fails
-        }
-        
-        // Redirect to campaign owner page
-        navigate(`/campaigns/${campaignId}/manage`, { replace: true });
-      } else {
-        console.log('🚀 CREATE CHARACTER - Navigating to character page');
-        // Navigate to the new character's page
-        navigate(`/characters/${newId}`, { replace: true });
-      }
-    } catch (err) {
-      console.error('❌ CREATE CHARACTER - Error:', err);
-      setSaveStatus('error');
-      setError('Erro ao criar personagem');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Update existing character
   const updateCharacter = async () => {
@@ -1001,7 +922,6 @@ export default function CharacterSheet() {
     <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black text-white font-sans">
       <Header 
         title={isNewCharacter ? 'Novo Personagem' : characterData.nome}
-        showBackButton
         backButtonLink="/dashboard"
       />
       

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 const ATTRIBUTES = [
   { name: 'Alma', value: 2, color: 'from-purple-400 to-purple-700', icon: '🜁' },

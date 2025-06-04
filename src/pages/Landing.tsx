@@ -1,10 +1,10 @@
-import React from 'react';
+
 import { Link } from 'react-router-dom';
 import chibamba from '../assets/chibamba.png';
 import { FeaturesAccordion } from './LandingFeatures';
 import { useAuth } from '../contexts/AuthContext';
 import Header from '../components/Header';
-import { FiUser } from 'react-icons/fi';
+
 
 const featureIcons = [
   '📋', // Gestão de Campanhas

@@ -5,7 +5,6 @@ import { useAuth } from '../contexts/AuthContext';
 
 interface HeaderProps {
   title?: string;
-  showBackButton?: boolean;
   backButtonLink?: string;
   showSettings?: boolean;
   settingsLink?: string;
@@ -14,7 +13,6 @@ interface HeaderProps {
 
 export default function Header({
   title,
-  showBackButton = false,
   backButtonLink,
   showSettings = false,
   settingsLink,
@@ -206,7 +204,7 @@ export default function Header({
               <div className="flex flex-col p-6 space-y-4 border-t-2 border-etmos-gold/30">
                 {/* Navigation Links */}
                 <div className="space-y-3">
-                  {navigation.map((item, index) => {
+                  {navigation.map((item) => {
                     const isActive = location.pathname === item.href;
                     return (
                       <Link

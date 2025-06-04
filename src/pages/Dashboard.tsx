@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { characterService, campaignService, type Character, type Campaign } from '../services/firestore';
-import { Timestamp } from 'firebase/firestore';
+import { characterService, campaignService } from '../services/firestore';
+import type { Character, Campaign } from '../types';
+
 import { FiAward, FiUsers, FiExternalLink, FiChevronRight, FiPlus, FiUser, FiLink, FiLock, FiTrash2 } from 'react-icons/fi';
 import Header from '../components/Header';
 
@@ -48,8 +49,7 @@ const characters = [
 ];
 */
 
-// Temporary empty arrays until Firebase integration
-const campaigns: any[] = [];
+
 
 export default function Dashboard() {
   const { user } = useAuth();

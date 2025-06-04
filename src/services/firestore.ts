@@ -19,83 +19,6 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import type { Character, Campaign, Enemy, ChatMessage, AdminUser } from '../types';
 
-// Character Types
-export interface Character {
-  id?: string;
-  userId: string;
-  campaignId?: string;
-  nome: string;
-  anoEscolar: number;
-  idade: number;
-  nivel: number;
-  dadosEmpenho: number;
-  atributos: {
-    alma: number;
-    corpo: number;
-    mente: number;
-  };
-  fadiga: { current: number; max: number; modifier: number };
-  ferimentos: { current: number; max: number; modifier: number };
-  marcosCrescimento: {
-    fisico: boolean[];
-    mental: boolean[];
-    emocional: boolean[];
-  };
-  conceito: {
-    basicos: string;
-    aparencia: string;
-    valores: string;
-    futuro: string;
-  };
-  habilidades: {
-    origens: string;
-    praticas: string;
-    teoricas: string;
-    inventario: string;
-  };
-  selectedCards: string[];
-  activeCards: any[];
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-// Campaign Types
-export interface Campaign {
-  id?: string;
-  name: string;
-  description: string;
-  gmId: string;
-  playerIds: string[];
-  status: 'planning' | 'active' | 'completed';
-  gmCards?: any[]; // GM's cards placed on the board
-  npcIds?: string[]; // Character IDs that are NPCs in this campaign
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-// Enemy Types
-export interface Enemy {
-  id?: string;
-  campaignId: string;
-  name: string;
-  hp: { current: number; max: number };
-  stress: { current: number; max: number };
-  atributos: {
-    alma: number;
-    corpo: number;
-    mente: number;
-  };
-  desire: string;
-  weakness: string;
-  bonuses: string;
-  abilities: string;
-  cards: any[];
-  magicSpells: any[];
-  usedSpells: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
 // Character CRUD Operations
 export const characterService = {
   // Create a new character
@@ -569,25 +492,7 @@ export const userService = {
   }
 };
 
-// Chat message interface
-export interface ChatMessage {
-  id?: string;
-  campaignId: string;
-  userId: string;
-  userName: string;
-  message: string;
-  type: 'message' | 'dice' | 'private-dice';
-  timestamp: Timestamp;
-  diceResult?: {
-    dice1: number;
-    dice2: number;
-    bonus: number;
-    total: number;
-    attribute: string;
-  };
-  isPrivate?: boolean;
-  targetUserId?: string; // For private messages to GM
-}
+
 
 // Chat service for temporary real-time messages
 export const chatService = {
