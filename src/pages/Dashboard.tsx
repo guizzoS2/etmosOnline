@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService } from '../services/firestore';
 import type { Character, Campaign } from '../types';
 
-import { FiAward, FiUsers, FiExternalLink, FiChevronRight, FiPlus, FiUser, FiLink, FiLock, FiTrash2 } from 'react-icons/fi';
+import { FiAward, FiPlus, FiUser, FiLink } from 'react-icons/fi';
 import Header from '../components/Header';
+import CampaignCard from '../components/Dashboard/CampaignCard';
+import CharacterCard from '../components/Dashboard/CharacterCard';
 
 // TODO: Replace with Firebase data
 // Dummy data for demonstration - COMMENTED OUT FOR FIREBASE INTEGRATION
@@ -419,29 +421,12 @@ export default function Dashboard() {
               ) : (
                 campaigns.map((c) => {
                   const isOwner = c.gmId === user?.id;
-                  const statusDisplay = c.status === 'active' ? 'Ativa' : c.status === 'planning' ? 'Planejando' : 'Concluída';
-                  const statusColor = c.status === 'active' ? 'bg-green-400' : c.status === 'planning' ? 'bg-yellow-400' : 'bg-gray-400';
-                  
                   return (
-                    <div key={c.id} className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-xl font-bold text-etmos-gold font-serif">{c.name}</h3>
-                        <span title={isOwner ? 'Você é o mestre' : 'Você é jogador'} className="text-2xl">
-                          {isOwner ? <FiAward className="text-etmos-gold" /> : <FiLock className="text-gray-300" />}
-                        </span>
-                      </div>
-                      <p className="text-gray-200 mb-4">{c.description}</p>
-                      <div className="flex items-center gap-6 text-sm text-gray-300 mb-3">
-                        <span className="flex items-center gap-1"><FiUsers /> {c.playerIds.length} jogadores</span>
-                        <span className="flex items-center gap-1">
-                          <span className={`w-2 h-2 rounded-full ${statusColor}`}></span>
-                          {statusDisplay}
-                        </span>
-                      </div>
-                      <Link to={`/campaigns/${c.id}`} className="absolute bottom-4 right-4 text-etmos-gold hover:text-yellow-300 transition" title="Abrir campanha">
-                        <FiExternalLink size={22} />
-                      </Link>
-                    </div>
+                    <CampaignCard
+                      key={c.id}
+                      campaign={c}
+                      isOwner={isOwner}
+                    />
                   );
                 })
               )}
@@ -470,43 +455,11 @@ export default function Dashboard() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {characters.map((char) => (
-                  <div 
-                    key={char.id} 
-                    className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform flex flex-col gap-2 group"
-                  >
-                    <div className="flex items-center gap-3 mb-2">
-                      <FiUser className="text-2xl text-etmos-gold" />
-                      <span className="text-lg font-bold text-etmos-gold font-serif">{char.nome}</span>
-                    </div>
-                    <div className="text-gray-200 text-sm">
-                      {char.anoEscolar}º Ano • Nível {char.nivel} • {char.idade} anos
-                    </div>
-                    <div className="text-gray-400 text-xs">
-                      Criado em: {char.createdAt.toDate().toLocaleDateString('pt-BR')}
-                    </div>
-                    
-                    {/* Action buttons */}
-                    <div className="absolute top-4 right-4 flex gap-2 opacity-60 group-hover:opacity-100 transition">
-                      <Link 
-                        to={`/characters/${char.id}`}
-                        className="text-etmos-gold hover:text-yellow-300 transition"
-                        title="Editar personagem"
-                      >
-                        <FiChevronRight size={20} />
-                      </Link>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          openDeleteModal(char);
-                        }}
-                        className="text-red-400 hover:text-red-300 transition"
-                        title="Deletar personagem"
-                      >
-                        <FiTrash2 size={18} />
-                      </button>
-                    </div>
-                  </div>
+                  <CharacterCard
+                    key={char.id}
+                    character={char}
+                    onDelete={openDeleteModal}
+                  />
                 ))}
               </div>
             )}

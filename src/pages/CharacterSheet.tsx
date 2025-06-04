@@ -5,18 +5,17 @@ import { characterService, campaignService, chatService } from '../services/fire
 import type { Character } from '../types';
 import { Timestamp } from 'firebase/firestore';
 import { 
-  FiHeart,
-  FiZap,
   FiEye,
   FiSquare,
   FiAlertCircle,
   FiChevronDown,
-  FiChevronUp,
-  FiPlus,
-  FiMinus,
-  FiSettings
+  FiChevronUp
 } from 'react-icons/fi';
 import Header from '../components/Header';
+import AttributeCounter from '../components/CharacterSheet/AttributeCounter';
+import CheckboxCounter from '../components/CharacterSheet/CheckboxCounter';
+import StatBar from '../components/CharacterSheet/StatBar';
+import ThresholdModal from '../components/CharacterSheet/ThresholdModal';
 
 // Magic Cards Data
 const magicCardsData = {
@@ -683,33 +682,7 @@ export default function CharacterSheet() {
     }
   };
 
-  const AttributeCounter = ({ value, max = 6, onChange }: { value: number; max?: number; onChange: (value: number) => void }) => (
-    <div className="flex gap-2 md:gap-1 justify-center">
-      {[...Array(max)].map((_, i) => (
-        <button
-          key={i}
-          onClick={() => onChange(i + 1 === value ? i : i + 1)}
-          className={`w-8 h-8 md:w-6 md:h-6 border-2 border-etmos-gold rounded ${
-            i < value ? 'bg-etmos-gold' : 'bg-transparent'
-          } hover:bg-etmos-gold/50 transition touch-manipulation`}
-        />
-      ))}
-    </div>
-  );
 
-  const CheckboxCounter = ({ value, max = 5, onChange }: { value: number; max?: number; onChange: (value: number) => void }) => (
-    <div className="flex gap-1">
-      {[...Array(max)].map((_, i) => (
-        <button
-          key={i}
-          onClick={() => onChange(i + 1 === value ? i : i + 1)}
-          className={`w-6 h-6 border-2 border-etmos-gold rounded ${
-            i < value ? 'bg-etmos-gold' : 'bg-transparent'
-          } hover:bg-etmos-gold/50 transition`}
-        />
-      ))}
-    </div>
-  );
 
   // Helper functions for stat bars
   const incrementValue = (type: 'estresse' | 'ferimentos') => {
@@ -748,112 +721,7 @@ export default function CharacterSheet() {
     });
   };
 
-  // Stat Bar Component
-  const StatBar = ({ 
-    type, 
-    current, 
-    max, 
-    label, 
-    color,
-    condition 
-  }: { 
-    type: 'estresse' | 'ferimentos';
-    current: number;
-    max: number;
-    label: string;
-    color: string;
-    condition?: { text: string; color: string };
-  }) => {
-    // For visual display, cap at 100% for both types
-    const percentage = max > 0 ? Math.min((current / max) * 100, 100) : 0;
-    const isOverMax = current > max;
-    
-    // Check if buttons should be disabled
-    const isDecrementDisabled = current <= 0;
-    const isIncrementDisabled = type === 'ferimentos' && current >= max;
 
-    return (
-      <div className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-2">
-          <h3 className="text-lg font-bold text-etmos-gold flex items-center gap-2 font-cinzel">
-            {type === 'ferimentos' ? <FiHeart className="text-red-400" /> : <FiZap className="text-yellow-400" />}
-            {label}
-            <button
-              onClick={() => openThresholdModal(type)}
-              className="ml-2 p-2 md:p-1 text-etmos-gold hover:text-etmos-gold/80 rounded-full hover:bg-etmos-gold/20 transition-colors min-w-[2rem] min-h-[2rem] md:min-w-[1.5rem] md:min-h-[1.5rem]"
-              title={`Modificar ${type === 'ferimentos' ? 'Ferimentos' : 'Estresse'}`}
-            >
-              <FiSettings size={16} />
-            </button>
-          </h3>
-          {condition && (
-            <span className={`text-sm font-semibold ${condition.color} text-center`}>
-              {condition.text}
-            </span>
-          )}
-        </div>
-        
-        <div className="flex items-center gap-3 md:gap-4">
-          {/* Decrement Button */}
-          <button
-            onClick={() => decrementValue(type)}
-            className={`w-10 h-10 md:w-8 md:h-8 rounded-full flex items-center justify-center transition font-bold touch-manipulation ${
-              isDecrementDisabled 
-                ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
-                : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
-            }`}
-            disabled={isDecrementDisabled}
-          >
-            <FiMinus size={18} />
-          </button>
-
-          {/* Progress Bar */}
-          <div className="flex-1 relative">
-            <div className="w-full h-10 md:h-8 bg-etmos-dark rounded-lg border border-etmos-gold/40 overflow-hidden">
-              {/* Main fill */}
-              <div 
-                className={`h-full ${color} transition-all duration-300 relative`}
-                style={{ width: `${percentage}%` }}
-              />
-              {/* Current value display */}
-              <div className="absolute inset-0 flex items-center justify-center h-full">
-                <div className="flex items-center justify-center h-full">
-                  <span className={`font-bold text-base md:text-sm drop-shadow-lg ${
-                    isOverMax ? 'text-red-200' : 'text-white'
-                  }`}>
-                    {current}/{max}
-                    {isOverMax && type === 'estresse' && (
-                      <span className="text-red-300 ml-1">!</span>
-                    )}
-                  </span>
-                </div>
-              </div>
-            </div>
-            {/* Formula display */}
-            <div className="text-xs text-gray-500 mt-1 text-center">
-              {type === 'estresse' 
-                ? `Máximo = 4 + Alma (${4} + ${characterData.atributos.alma})`
-                : `Máximo = 4 + Corpo÷2 (${4} + ${Math.floor(characterData.atributos.corpo / 2)})`
-              }
-            </div>
-          </div>
-
-          {/* Increment Button */}
-          <button
-            onClick={() => incrementValue(type)}
-            className={`w-10 h-10 md:w-8 md:h-8 rounded-full flex items-center justify-center transition font-bold touch-manipulation ${
-              isIncrementDisabled 
-                ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
-                : 'bg-etmos-gold text-etmos-dark hover:bg-opacity-90'
-            }`}
-            disabled={isIncrementDisabled}
-          >
-            <FiPlus size={18} />
-          </button>
-        </div>
-      </div>
-    );
-  };
 
   const openThresholdModal = (type: 'ferimentos' | 'estresse') => {
     setThresholdType(type);
@@ -1063,7 +931,7 @@ export default function CharacterSheet() {
               <div className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-bold text-etmos-gold flex items-center gap-2 font-cinzel">
-                    <FiHeart className="text-red-400" /> Alma
+                    <span className="text-red-400">❤️</span> Alma
                   </h3>
                   <button
                     onClick={() => rollDice('Alma', characterData.atributos.alma)}
@@ -1084,7 +952,7 @@ export default function CharacterSheet() {
               <div className="bg-etmos-purple/80 rounded-xl p-4 md:p-6 border border-etmos-gold/40">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-bold text-etmos-gold flex items-center gap-2 font-cinzel">
-                    <FiZap className="text-yellow-400" /> Corpo
+                    <span className="text-yellow-400">⚡</span> Corpo
                   </h3>
                   <button
                     onClick={() => rollDice('Corpo', characterData.atributos.corpo)}
@@ -1137,6 +1005,11 @@ export default function CharacterSheet() {
                 label="Estresse"
                 color="bg-yellow-500"
                 condition={getEstresseCondition(characterData.fadiga.current, calculateMaxEstresse(characterData.atributos.alma, characterData.fadiga.modifier))}
+                onIncrement={() => incrementValue('estresse')}
+                onDecrement={() => decrementValue('estresse')}
+                onOpenThresholdModal={() => openThresholdModal('estresse')}
+                characterData={characterData}
+                disabled={isViewingAsCampaignOwner}
               />
               <StatBar
                 type="ferimentos"
@@ -1144,6 +1017,11 @@ export default function CharacterSheet() {
                 max={calculateMaxFerimentos(characterData.atributos.corpo, characterData.ferimentos.modifier)}
                 label="Ferimentos"
                 color="bg-red-500"
+                onIncrement={() => incrementValue('ferimentos')}
+                onDecrement={() => decrementValue('ferimentos')}
+                onOpenThresholdModal={() => openThresholdModal('ferimentos')}
+                characterData={characterData}
+                disabled={isViewingAsCampaignOwner}
               />
             </div>
           </section>
@@ -1678,63 +1556,20 @@ export default function CharacterSheet() {
       )}
 
       {/* Threshold Modifier Modal */}
-      {showThresholdModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-etmos-purple rounded-xl p-6 border border-etmos-gold/40 max-w-md w-full mx-4">
-            <h3 className="text-xl font-bold text-etmos-gold mb-4 font-cinzel">
-              Modificar {thresholdType === 'ferimentos' ? 'Ferimentos' : 'Estresse'}
-            </h3>
-            <div className="mb-4">
-              <p className="text-gray-300 mb-2">
-                Valor base: {thresholdType === 'ferimentos' 
-                  ? calculateMaxFerimentos(characterData.atributos.corpo, 0)
-                  : calculateMaxEstresse(characterData.atributos.alma, 0)}
-              </p>
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={() => setThresholdModifier(prev => prev - 1)}
-                  className="w-8 h-8 rounded-full bg-etmos-gold text-etmos-dark flex items-center justify-center hover:bg-opacity-90 transition"
-                >
-                  <FiMinus size={16} />
-                </button>
-                <span className="text-2xl font-bold text-etmos-gold w-12 text-center">
-                  {thresholdModifier > 0 ? `+${thresholdModifier}` : thresholdModifier}
-                </span>
-                <button
-                  onClick={() => setThresholdModifier(prev => prev + 1)}
-                  className="w-8 h-8 rounded-full bg-etmos-gold text-etmos-dark flex items-center justify-center hover:bg-opacity-90 transition"
-                >
-                  <FiPlus size={16} />
-                </button>
-              </div>
-              <p className="text-gray-400 text-sm mt-2">
-                Novo máximo: {thresholdType === 'ferimentos' 
-                  ? calculateMaxFerimentos(characterData.atributos.corpo, thresholdModifier || 0)
-                  : calculateMaxEstresse(characterData.atributos.alma, thresholdModifier || 0)}
-              </p>
-              <p className="text-gray-400 text-sm mt-1">
-                Modificador atual: {thresholdType === 'ferimentos' 
-                  ? (characterData.ferimentos.modifier || 0)
-                  : (characterData.fadiga.modifier || 0)}
-              </p>
-            </div>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setShowThresholdModal(false)}
-                className="px-4 py-2 rounded-lg bg-gray-600 text-white hover:bg-gray-700 transition"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={applyThresholdModifier}
-                className="px-4 py-2 rounded-lg bg-etmos-gold text-etmos-dark hover:bg-opacity-90 transition"
-              >
-                Aplicar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ThresholdModal
+        isOpen={showThresholdModal}
+        type={thresholdType}
+        currentModifier={thresholdType === 'ferimentos' 
+          ? (characterData.ferimentos.modifier || 0)
+          : (characterData.fadiga.modifier || 0)}
+        thresholdModifier={thresholdModifier}
+        setThresholdModifier={setThresholdModifier}
+        onClose={() => setShowThresholdModal(false)}
+        onApply={applyThresholdModifier}
+        calculateMaxFerimentos={calculateMaxFerimentos}
+        calculateMaxEstresse={calculateMaxEstresse}
+        characterData={characterData}
+      />
     </div>
   );
 } 
