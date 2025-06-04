@@ -530,7 +530,11 @@ export default function CampaignOwner() {
                         <span className="text-gray-400">Nível:</span> {character.nivel}
                       </div>
                       <div>
-                        <span className="text-gray-400">Ano:</span> {character.anoEscolar}º
+                        <span className="text-gray-400">Ano:</span> {character.anoEscolar === 1 ? '1º Ano' : 
+                         character.anoEscolar === 2 ? '2º Ano' : 
+                         character.anoEscolar === 3 ? '3º Ano' : 
+                         character.anoEscolar === 4 ? 'Graduação' : 
+                         character.anoEscolar === 5 ? 'Graduado' : `${character.anoEscolar}º Ano`}
                       </div>
                       <div>
                         <span className="text-gray-400">Idade:</span> {character.idade} anos
@@ -877,7 +881,11 @@ export default function CampaignOwner() {
                         <span className="text-gray-400">Nível:</span> {npc.nivel}
                       </div>
                       <div>
-                        <span className="text-gray-400">Ano:</span> {npc.anoEscolar}º
+                        <span className="text-gray-400">Ano:</span> {npc.anoEscolar === 1 ? '1º Ano' : 
+                         npc.anoEscolar === 2 ? '2º Ano' : 
+                         npc.anoEscolar === 3 ? '3º Ano' : 
+                         npc.anoEscolar === 4 ? 'Graduação' : 
+                         npc.anoEscolar === 5 ? 'Graduado' : `${npc.anoEscolar}º Ano`}
                       </div>
                     </div>
 
@@ -1181,7 +1189,11 @@ export default function CampaignOwner() {
                     >
                       <div className="font-bold text-etmos-gold">{character.nome}</div>
                       <div className="text-sm text-gray-300">
-                        Nível {character.nivel} • {character.anoEscolar}º ano
+                        Nível {character.nivel} • {character.anoEscolar === 1 ? '1º Ano' : 
+                     character.anoEscolar === 2 ? '2º Ano' : 
+                     character.anoEscolar === 3 ? '3º Ano' : 
+                     character.anoEscolar === 4 ? 'Graduação' : 
+                     character.anoEscolar === 5 ? 'Graduado' : `${character.anoEscolar}º Ano`}
                       </div>
                     </button>
                   ))}

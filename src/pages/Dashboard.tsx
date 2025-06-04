@@ -423,7 +423,11 @@ export default function Dashboard() {
                   const statusColor = c.status === 'active' ? 'bg-green-400' : c.status === 'planning' ? 'bg-yellow-400' : 'bg-gray-400';
                   
                   return (
-                    <div key={c.id} className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform">
+                    <Link 
+                      key={c.id}
+                      to={`/campaigns/${c.id}`}
+                      className="block relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform cursor-pointer"
+                    >
                       <div className="flex items-center justify-between mb-3">
                         <h3 className="text-xl font-bold text-etmos-gold font-serif">{c.name}</h3>
                         <span title={isOwner ? 'Você é o mestre' : 'Você é jogador'} className="text-2xl">
@@ -438,10 +442,7 @@ export default function Dashboard() {
                           {statusDisplay}
                         </span>
                       </div>
-                      <Link to={`/campaigns/${c.id}`} className="absolute bottom-4 right-4 text-etmos-gold hover:text-yellow-300 transition" title="Abrir campanha">
-                        <FiExternalLink size={22} />
-                      </Link>
-                    </div>
+                    </Link>
                   );
                 })
               )}
@@ -472,40 +473,45 @@ export default function Dashboard() {
                 {characters.map((char) => (
                   <div 
                     key={char.id} 
-                    className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform flex flex-col gap-2 group"
+                    className="relative bg-etmos-purple/90 rounded-xl p-6 shadow-xl border-2 border-etmos-gold hover:scale-[1.02] transition-transform group"
                   >
-                    <div className="flex items-center gap-3 mb-2">
-                      <FiUser className="text-2xl text-etmos-gold" />
-                      <span className="text-lg font-bold text-etmos-gold font-serif">{char.nome}</span>
-                    </div>
-                    <div className="text-gray-200 text-sm">
-                      {char.anoEscolar}º Ano • Nível {char.nivel} • {char.idade} anos
-                    </div>
-                    <div className="text-gray-400 text-xs">
-                      Criado em: {char.createdAt.toDate().toLocaleDateString('pt-BR')}
+                    {/* Clickable overlay for navigation */}
+                    <Link 
+                      to={`/characters/${char.id}`}
+                      className="absolute inset-0 z-0"
+                      aria-label={`Editar personagem ${char.nome}`}
+                    />
+                    
+                    {/* Content with higher z-index */}
+                    <div className="relative z-10 pointer-events-none">
+                      <div className="flex items-center gap-3 mb-2">
+                        <FiUser className="text-2xl text-etmos-gold" />
+                        <span className="text-lg font-bold text-etmos-gold font-serif">{char.nome}</span>
+                      </div>
+                      <div className="text-gray-200 text-sm">
+                        {char.anoEscolar === 1 ? '1º Ano' : 
+                         char.anoEscolar === 2 ? '2º Ano' : 
+                         char.anoEscolar === 3 ? '3º Ano' : 
+                         char.anoEscolar === 4 ? 'Graduação' : 
+                         char.anoEscolar === 5 ? 'Graduado' : `${char.anoEscolar}º Ano`} • Nível {char.nivel} • {char.idade} anos
+                      </div>
+                      <div className="text-gray-400 text-xs">
+                        Criado em: {char.createdAt.toDate().toLocaleDateString('pt-BR')}
+                      </div>
                     </div>
                     
-                    {/* Action buttons */}
-                    <div className="absolute top-4 right-4 flex gap-2 opacity-60 group-hover:opacity-100 transition">
-                      <Link 
-                        to={`/characters/${char.id}`}
-                        className="text-etmos-gold hover:text-yellow-300 transition"
-                        title="Editar personagem"
-                      >
-                        <FiChevronRight size={20} />
-                      </Link>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          openDeleteModal(char);
-                        }}
-                        className="text-red-400 hover:text-red-300 transition"
-                        title="Deletar personagem"
-                      >
-                        <FiTrash2 size={18} />
-                      </button>
-                    </div>
+                    {/* Action button with proper event handling */}
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openDeleteModal(char);
+                      }}
+                      className="absolute top-4 right-4 z-20 pointer-events-auto text-red-400 hover:text-red-300 transition opacity-60 group-hover:opacity-100 p-2 rounded-lg hover:bg-red-500/20"
+                      title="Deletar personagem"
+                    >
+                      <FiTrash2 size={18} />
+                    </button>
                   </div>
                 ))}
               </div>

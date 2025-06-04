@@ -127,9 +127,9 @@ export default function CharacterSheet() {
   const [isUpdatingFromListener, setIsUpdatingFromListener] = useState(false);
   
   // Collapsible sections state
-  const [conceitoCollapsed, setConceitoCollapsed] = useState(false);
-  const [habilidadesCollapsed, setHabilidadesCollapsed] = useState(false);
-  const [cartasCollapsed, setCartasCollapsed] = useState(false);
+  const [conceitoCollapsed, setConceitoCollapsed] = useState(true);
+  const [habilidadesCollapsed, setHabilidadesCollapsed] = useState(true);
+  const [cartasCollapsed, setCartasCollapsed] = useState(true);
   
   // Character data state - Reset to clean state for new characters
   const getInitialCharacterData = (): Character => ({
@@ -963,18 +963,22 @@ export default function CharacterSheet() {
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-etmos-gold mb-2">Ano Escolar</label>
-                  <input
-                    type="number"
+                  <select
                     value={characterData.anoEscolar}
                     onChange={(e) => setCharacterData(prev => ({ ...prev, anoEscolar: parseInt(e.target.value) }))}
                     disabled={isViewingAsCampaignOwner}
-                    readOnly={isViewingAsCampaignOwner}
                     className={`w-full px-4 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold text-base md:text-sm ${
                       isViewingAsCampaignOwner 
                         ? 'bg-gray-700 border-gray-500 cursor-not-allowed' 
                         : 'bg-etmos-dark border-etmos-gold/40'
                     }`}
-                  />
+                  >
+                    <option value={1}>1º Ano</option>
+                    <option value={2}>2º Ano</option>
+                    <option value={3}>3º Ano</option>
+                    <option value={4}>Graduação</option>
+                    <option value={5}>Graduado</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-etmos-gold mb-2">Idade</label>
@@ -1264,68 +1268,120 @@ export default function CharacterSheet() {
                   <h3 className="text-lg font-bold text-etmos-gold mb-4 font-cinzel">Básicos</h3>
                   <textarea
                     value={characterData.conceito.basicos}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      conceito: { ...prev.conceito, basicos: e.target.value }
-                    }))}
+                    onChange={(e) => {
+                      setCharacterData(prev => ({
+                        ...prev,
+                        conceito: { ...prev.conceito, basicos: e.target.value }
+                      }));
+                      // Auto-resize textarea
+                      e.target.style.height = 'auto';
+                      e.target.style.height = Math.max(80, e.target.scrollHeight) + 'px';
+                    }}
                     disabled={isViewingAsCampaignOwner}
                     readOnly={isViewingAsCampaignOwner}
-                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none ${
+                    placeholder="Descreva os aspectos básicos do personagem..."
+                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none overflow-hidden transition-all duration-200 ${
                       isViewingAsCampaignOwner 
                         ? 'bg-gray-700 border-gray-500 cursor-not-allowed' 
                         : 'bg-etmos-dark border-etmos-gold/40'
                     }`}
+                    style={{ minHeight: '80px' }}
+                    ref={(textarea) => {
+                      if (textarea) {
+                        textarea.style.height = 'auto';
+                        textarea.style.height = Math.max(80, textarea.scrollHeight) + 'px';
+                      }
+                    }}
                   />
                 </div>
                 <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4 font-cinzel">Aparência</h3>
                   <textarea
                     value={characterData.conceito.aparencia}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      conceito: { ...prev.conceito, aparencia: e.target.value }
-                    }))}
+                    onChange={(e) => {
+                      setCharacterData(prev => ({
+                        ...prev,
+                        conceito: { ...prev.conceito, aparencia: e.target.value }
+                      }));
+                      // Auto-resize textarea
+                      e.target.style.height = 'auto';
+                      e.target.style.height = Math.max(80, e.target.scrollHeight) + 'px';
+                    }}
                     disabled={isViewingAsCampaignOwner}
                     readOnly={isViewingAsCampaignOwner}
-                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none ${
+                    placeholder="Descreva a aparência do personagem..."
+                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none overflow-hidden transition-all duration-200 ${
                       isViewingAsCampaignOwner 
                         ? 'bg-gray-700 border-gray-500 cursor-not-allowed' 
                         : 'bg-etmos-dark border-etmos-gold/40'
                     }`}
+                    style={{ minHeight: '80px' }}
+                    ref={(textarea) => {
+                      if (textarea) {
+                        textarea.style.height = 'auto';
+                        textarea.style.height = Math.max(80, textarea.scrollHeight) + 'px';
+                      }
+                    }}
                   />
                 </div>
                 <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4 font-cinzel">Valores e Comportamento</h3>
                   <textarea
                     value={characterData.conceito.valores}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      conceito: { ...prev.conceito, valores: e.target.value }
-                    }))}
+                    onChange={(e) => {
+                      setCharacterData(prev => ({
+                        ...prev,
+                        conceito: { ...prev.conceito, valores: e.target.value }
+                      }));
+                      // Auto-resize textarea
+                      e.target.style.height = 'auto';
+                      e.target.style.height = Math.max(80, e.target.scrollHeight) + 'px';
+                    }}
                     disabled={isViewingAsCampaignOwner}
                     readOnly={isViewingAsCampaignOwner}
-                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none ${
+                    placeholder="Descreva valores e comportamentos..."
+                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none overflow-hidden transition-all duration-200 ${
                       isViewingAsCampaignOwner 
                         ? 'bg-gray-700 border-gray-500 cursor-not-allowed' 
                         : 'bg-etmos-dark border-etmos-gold/40'
                     }`}
+                    style={{ minHeight: '80px' }}
+                    ref={(textarea) => {
+                      if (textarea) {
+                        textarea.style.height = 'auto';
+                        textarea.style.height = Math.max(80, textarea.scrollHeight) + 'px';
+                      }
+                    }}
                   />
                 </div>
                 <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4 font-cinzel">Futuro</h3>
                   <textarea
                     value={characterData.conceito.futuro}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      conceito: { ...prev.conceito, futuro: e.target.value }
-                    }))}
+                    onChange={(e) => {
+                      setCharacterData(prev => ({
+                        ...prev,
+                        conceito: { ...prev.conceito, futuro: e.target.value }
+                      }));
+                      // Auto-resize textarea
+                      e.target.style.height = 'auto';
+                      e.target.style.height = Math.max(80, e.target.scrollHeight) + 'px';
+                    }}
                     disabled={isViewingAsCampaignOwner}
                     readOnly={isViewingAsCampaignOwner}
-                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none ${
+                    placeholder="Descreva os planos futuros do personagem..."
+                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none overflow-hidden transition-all duration-200 ${
                       isViewingAsCampaignOwner 
                         ? 'bg-gray-700 border-gray-500 cursor-not-allowed' 
                         : 'bg-etmos-dark border-etmos-gold/40'
                     }`}
+                    style={{ minHeight: '80px' }}
+                    ref={(textarea) => {
+                      if (textarea) {
+                        textarea.style.height = 'auto';
+                        textarea.style.height = Math.max(80, textarea.scrollHeight) + 'px';
+                      }
+                    }}
                   />
                 </div>
               </div>
@@ -1360,44 +1416,120 @@ export default function CharacterSheet() {
                   <h3 className="text-lg font-bold text-etmos-gold mb-4 font-cinzel">Origens</h3>
                   <textarea
                     value={characterData.habilidades.origens}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      habilidades: { ...prev.habilidades, origens: e.target.value }
-                    }))}
-                    className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    onChange={(e) => {
+                      setCharacterData(prev => ({
+                        ...prev,
+                        habilidades: { ...prev.habilidades, origens: e.target.value }
+                      }));
+                      // Auto-resize textarea
+                      e.target.style.height = 'auto';
+                      e.target.style.height = Math.max(80, e.target.scrollHeight) + 'px';
+                    }}
+                    disabled={isViewingAsCampaignOwner}
+                    readOnly={isViewingAsCampaignOwner}
+                    placeholder="Liste as origens e background do personagem..."
+                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none overflow-hidden transition-all duration-200 ${
+                      isViewingAsCampaignOwner 
+                        ? 'bg-gray-700 border-gray-500 cursor-not-allowed' 
+                        : 'bg-etmos-dark border-etmos-gold/40'
+                    }`}
+                    style={{ minHeight: '80px' }}
+                    ref={(textarea) => {
+                      if (textarea) {
+                        textarea.style.height = 'auto';
+                        textarea.style.height = Math.max(80, textarea.scrollHeight) + 'px';
+                      }
+                    }}
                   />
                 </div>
                 <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4 font-cinzel">Habilidades Práticas</h3>
                   <textarea
                     value={characterData.habilidades.praticas}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      habilidades: { ...prev.habilidades, praticas: e.target.value }
-                    }))}
-                    className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    onChange={(e) => {
+                      setCharacterData(prev => ({
+                        ...prev,
+                        habilidades: { ...prev.habilidades, praticas: e.target.value }
+                      }));
+                      // Auto-resize textarea
+                      e.target.style.height = 'auto';
+                      e.target.style.height = Math.max(80, e.target.scrollHeight) + 'px';
+                    }}
+                    disabled={isViewingAsCampaignOwner}
+                    readOnly={isViewingAsCampaignOwner}
+                    placeholder="Liste as habilidades práticas do personagem..."
+                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none overflow-hidden transition-all duration-200 ${
+                      isViewingAsCampaignOwner 
+                        ? 'bg-gray-700 border-gray-500 cursor-not-allowed' 
+                        : 'bg-etmos-dark border-etmos-gold/40'
+                    }`}
+                    style={{ minHeight: '80px' }}
+                    ref={(textarea) => {
+                      if (textarea) {
+                        textarea.style.height = 'auto';
+                        textarea.style.height = Math.max(80, textarea.scrollHeight) + 'px';
+                      }
+                    }}
                   />
                 </div>
                 <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4 font-cinzel">Habilidades Teóricas</h3>
                   <textarea
                     value={characterData.habilidades.teoricas}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      habilidades: { ...prev.habilidades, teoricas: e.target.value }
-                    }))}
-                    className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    onChange={(e) => {
+                      setCharacterData(prev => ({
+                        ...prev,
+                        habilidades: { ...prev.habilidades, teoricas: e.target.value }
+                      }));
+                      // Auto-resize textarea
+                      e.target.style.height = 'auto';
+                      e.target.style.height = Math.max(80, e.target.scrollHeight) + 'px';
+                    }}
+                    disabled={isViewingAsCampaignOwner}
+                    readOnly={isViewingAsCampaignOwner}
+                    placeholder="Liste as habilidades teóricas do personagem..."
+                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none overflow-hidden transition-all duration-200 ${
+                      isViewingAsCampaignOwner 
+                        ? 'bg-gray-700 border-gray-500 cursor-not-allowed' 
+                        : 'bg-etmos-dark border-etmos-gold/40'
+                    }`}
+                    style={{ minHeight: '80px' }}
+                    ref={(textarea) => {
+                      if (textarea) {
+                        textarea.style.height = 'auto';
+                        textarea.style.height = Math.max(80, textarea.scrollHeight) + 'px';
+                      }
+                    }}
                   />
                 </div>
                 <div className="bg-etmos-purple/80 rounded-xl p-6 border border-etmos-gold/40">
                   <h3 className="text-lg font-bold text-etmos-gold mb-4 font-cinzel">Inventário</h3>
                   <textarea
                     value={characterData.habilidades.inventario}
-                    onChange={(e) => setCharacterData(prev => ({
-                      ...prev,
-                      habilidades: { ...prev.habilidades, inventario: e.target.value }
-                    }))}
-                    className="w-full px-3 py-3 md:py-2 rounded-lg bg-etmos-dark text-white border border-etmos-gold/40 focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none"
+                    onChange={(e) => {
+                      setCharacterData(prev => ({
+                        ...prev,
+                        habilidades: { ...prev.habilidades, inventario: e.target.value }
+                      }));
+                      // Auto-resize textarea
+                      e.target.style.height = 'auto';
+                      e.target.style.height = Math.max(80, e.target.scrollHeight) + 'px';
+                    }}
+                    disabled={isViewingAsCampaignOwner}
+                    readOnly={isViewingAsCampaignOwner}
+                    placeholder="Liste os itens do inventário do personagem..."
+                    className={`w-full px-3 py-3 md:py-2 rounded-lg text-white border focus:outline-none focus:ring-2 focus:ring-etmos-gold resize-none overflow-hidden transition-all duration-200 ${
+                      isViewingAsCampaignOwner 
+                        ? 'bg-gray-700 border-gray-500 cursor-not-allowed' 
+                        : 'bg-etmos-dark border-etmos-gold/40'
+                    }`}
+                    style={{ minHeight: '80px' }}
+                    ref={(textarea) => {
+                      if (textarea) {
+                        textarea.style.height = 'auto';
+                        textarea.style.height = Math.max(80, textarea.scrollHeight) + 'px';
+                      }
+                    }}
                   />
                 </div>
               </div>

@@ -80,7 +80,7 @@ export default function Landing() {
 
       {/* Footer */}
       <footer className="py-6 md:py-8 bg-etmos-purple/90 text-center text-etmos-gold border-t border-etmos-gold/30 px-4">
-        <p className="text-sm md:text-base">Etmos RPG &copy; 2023</p>
+        <p className="text-sm md:text-base">Etmos RPG &copy; 2025</p>
       </footer>
     </div>
   );

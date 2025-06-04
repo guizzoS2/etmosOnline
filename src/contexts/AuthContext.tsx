@@ -10,9 +10,9 @@ import {
   sendPasswordResetEmail,
   updatePassword as firebaseUpdatePassword
 } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, query, getDocs } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
-import type { User } from '../types';
+import type { User, WhitelistEntry } from '../types';
 
 interface AuthContextType {
   user: User | null;
@@ -46,31 +46,23 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        // Try to get user data from Firestore
         try {
           const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
           if (userDoc.exists()) {
             setUser(userDoc.data() as User);
           } else {
-            // Create user document if it doesn't exist
-            const newUser: User = {
+            // If user document doesn't exist but Firebase auth user exists,
+            // this might be an admin or legacy user - handle gracefully
+            setUser({
               id: firebaseUser.uid,
               email: firebaseUser.email!,
-              displayName: firebaseUser.displayName || '',
+              displayName: firebaseUser.displayName || 'User',
               createdAt: new Date(),
               updatedAt: new Date(),
-            };
-            
-            // Only add photoURL if it exists
-            if (firebaseUser.photoURL) {
-              newUser.photoURL = firebaseUser.photoURL;
-            }
-            
-            await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
-            setUser(newUser);
+            });
           }
         } catch (error) {
-          console.error('Error fetching user data:', error);
+          console.error('Error loading user data:', error);
           setUser(null);
         }
       } else {
@@ -78,11 +70,42 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
       setLoading(false);
     });
+
     return unsubscribe;
   }, []);
 
+  // Helper function to check if email is whitelisted
+  const isEmailWhitelisted = async (email: string): Promise<boolean> => {
+    try {
+      // First, try to authenticate with a temporary anonymous user to read whitelist
+      const whitelistQuery = query(collection(db, 'whitelist'));
+      const snapshot = await getDocs(whitelistQuery);
+      const entries = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      } as WhitelistEntry));
+      
+      return entries.some(entry => 
+        entry.email.toLowerCase() === email.toLowerCase() && entry.isActive
+      );
+    } catch (error: any) {
+      console.error('Error checking whitelist:', error);
+      // If permissions error, throw a more user-friendly error
+      if (error.code === 'permission-denied' || error.message?.includes('insufficient permissions')) {
+        throw new Error('Sistema de whitelist não configurado corretamente. Entre em contato com o administrador.');
+      }
+      throw new Error('Erro ao verificar autorização. Tente novamente.');
+    }
+  };
+
   const signUp = async (email: string, password: string, displayName: string) => {
     try {
+      // First check if email is whitelisted
+      const isWhitelisted = await isEmailWhitelisted(email);
+      if (!isWhitelisted) {
+        throw new Error('Este email não está autorizado para criar uma conta. Entre em contato com o administrador.');
+      }
+
       const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
       await firebaseUpdateProfile(firebaseUser, { displayName });
 
@@ -101,22 +124,36 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
       await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
       setUser(newUser);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error signing up:', error);
+      // Re-throw with the original message if it's our whitelist error
+      if (error.message && error.message.includes('não está autorizado')) {
+        throw error;
+      }
       throw error;
     }
   };
 
   const signIn = async (email: string, password: string) => {
     try {
+      // First check if email is whitelisted
+      const isWhitelisted = await isEmailWhitelisted(email);
+      if (!isWhitelisted) {
+        throw new Error('Este email não está autorizado para acessar a plataforma. Entre em contato com o administrador.');
+      }
+
       const { user: firebaseUser } = await signInWithEmailAndPassword(auth, email, password);
       // Get user data from Firestore
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
       if (userDoc.exists()) {
         setUser(userDoc.data() as User);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error signing in:', error);
+      // Re-throw with the original message if it's our whitelist error
+      if (error.message.includes('não está autorizado')) {
+        throw error;
+      }
       throw error;
     }
   };

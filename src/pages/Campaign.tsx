@@ -674,7 +674,11 @@ export default function Campaign() {
                       {/* Character Info */}
                       <div className="space-y-1 text-sm text-gray-300">
                         <div>Nível: {character.nivel}</div>
-                        <div>Ano: {character.anoEscolar}º</div>
+                        <div>Ano: {character.anoEscolar === 1 ? '1º Ano' : 
+                         character.anoEscolar === 2 ? '2º Ano' : 
+                         character.anoEscolar === 3 ? '3º Ano' : 
+                         character.anoEscolar === 4 ? 'Graduação' : 
+                         character.anoEscolar === 5 ? 'Graduado' : `${character.anoEscolar}º Ano`}</div>
                         <div className="flex items-center gap-1">
                           <FiHeart className="text-red-400" size={12} />
                           Ferimentos: {character.ferimentos.current}/{character.ferimentos.max}
@@ -1173,7 +1177,11 @@ export default function Campaign() {
                       <FiUser className="text-etmos-gold" size={16} />
                       <div className="flex-1">
                         <div className="text-etmos-gold font-bold">{character.nome}</div>
-                        <div className="text-sm text-gray-300">Nível {character.nivel} • {character.anoEscolar}º Ano</div>
+                        <div className="text-sm text-gray-300">Nível {character.nivel} • {character.anoEscolar === 1 ? '1º Ano' : 
+                       character.anoEscolar === 2 ? '2º Ano' : 
+                       character.anoEscolar === 3 ? '3º Ano' : 
+                       character.anoEscolar === 4 ? 'Graduação' : 
+                       character.anoEscolar === 5 ? 'Graduado' : `${character.anoEscolar}º Ano`}</div>
                       </div>
                       <FiPlus className="text-green-400" size={16} />
                     </div>

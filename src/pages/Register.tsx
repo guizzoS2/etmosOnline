@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useAdmin } from '../contexts/AdminContext';
 
 export default function Register() {
   const navigate = useNavigate();
   const { signUp } = useAuth();
-  const { isEmailWhitelisted } = useAdmin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -24,19 +22,13 @@ export default function Register() {
 
     try {
       setLoading(true);
-
-      // Check if email is whitelisted
-      const isWhitelisted = await isEmailWhitelisted(email);
-      if (!isWhitelisted) {
-        setError('Este email não está autorizado para criar uma conta. Entre em contato com o administrador.');
-        return;
-      }
-
       await signUp(email, password, email.split('@')[0]);
       navigate('/dashboard');
     } catch (err: any) {
       console.error('Registration error:', err);
-      if (err.code === 'auth/email-already-in-use') {
+      if (err.message && err.message.includes('não está autorizado')) {
+        setError(err.message);
+      } else if (err.code === 'auth/email-already-in-use') {
         setError('Este email já está em uso');
       } else if (err.code === 'auth/weak-password') {
         setError('A senha deve ter pelo menos 6 caracteres');

@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can read and write their own user document
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Campaigns - users can read campaigns they're part of, owners can write
+    match /campaigns/{campaignId} {
+      allow read: if request.auth != null && 
+        (request.auth.uid in resource.data.playerIds || 
+         request.auth.uid == resource.data.gmId);
+      allow write: if request.auth != null && 
+        request.auth.uid == resource.data.gmId;
+      allow create: if request.auth != null;
+    }
+    
+    // Characters - users can read/write their own characters, campaign GMs can read
+    match /characters/{characterId} {
+      allow read, write: if request.auth != null && 
+        request.auth.uid == resource.data.userId;
+      allow read: if request.auth != null && 
+        exists(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)) &&
+        get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.gmId == request.auth.uid;
+      allow create: if request.auth != null;
+    }
+    
+    // Campaign messages - participants can read/write
+    match /campaigns/{campaignId}/messages/{messageId} {
+      allow read, write: if request.auth != null && 
+        (request.auth.uid in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.playerIds || 
+         request.auth.uid == get(/databases/$(database)/documents/campaigns/$(campaignId)).data.gmId);
+    }
+    
+    // Whitelist - allow anyone to read (needed for registration/login validation)
+    // but only admins can write
+    match /whitelist/{whitelistId} {
+      allow read: if true; // Allow anyone to read for email validation
+      allow write: if request.auth != null && 
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    
+    // Admins - only admins can read/write admin documents
+    match /admins/{adminId} {
+      allow read, write: if request.auth != null && 
+        request.auth.uid == adminId;
+    }
+    
+    // Default deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+} 

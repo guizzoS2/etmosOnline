@@ -17,9 +17,19 @@ export default function Login() {
       setLoading(true);
       await signIn(email, password);
       navigate('/dashboard');
-    } catch (err) {
-      setError('Falha ao fazer login. Verifique suas credenciais.');
+    } catch (err: any) {
       console.error(err);
+      if (err.message && err.message.includes('não está autorizado')) {
+        setError(err.message);
+      } else if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+        setError('Email ou senha incorretos.');
+      } else if (err.code === 'auth/invalid-email') {
+        setError('Email inválido.');
+      } else if (err.code === 'auth/user-disabled') {
+        setError('Esta conta foi desabilitada.');
+      } else {
+        setError('Falha ao fazer login. Verifique suas credenciais.');
+      }
     } finally {
       setLoading(false);
     }
