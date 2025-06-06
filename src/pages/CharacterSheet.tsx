@@ -688,7 +688,7 @@ export default function CharacterSheet() {
       {[...Array(max)].map((_, i) => (
         <button
           key={i}
-          onClick={() => onChange(i + 1 === value ? i : i + 1)}
+          onClick={() => onChange(i < value ? i : i + 1)}
           className={`w-8 h-8 md:w-6 md:h-6 border-2 border-etmos-gold rounded ${
             i < value ? 'bg-etmos-gold' : 'bg-transparent'
           } hover:bg-etmos-gold/50 transition touch-manipulation`}
