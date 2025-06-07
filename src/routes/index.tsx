@@ -1,29 +1,45 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useAdmin } from '../contexts/AdminContext';
+
+// ---=== Page Imports ===---
+
+// Core Pages
+import Home from '../pages/Landing'; // Assuming Landing.tsx is the home page
 import Login from '../pages/Login';
-import Register from '../pages/Register';
-import Dashboard from '../pages/Dashboard';
-import Characters from '../pages/Characters';
+import Signup from '../pages/Register'; // Assuming Register.tsx is the signup page
 import ForgotPassword from '../pages/ForgotPassword';
-import Landing from '../pages/Landing';
+import Dashboard from '../pages/Dashboard';
+
+// Campaign Pages
 import Campaign from '../pages/Campaign';
-import CampaignOwner from '../pages/CampaignOwner';
+import NewCampaign from '../pages/NewCampaign';
+import NewCampaignManage from '../pages/NewCampaignManage';
+
+// Character Pages
+import CharactersList from '../pages/Characters';
 import CharacterSheet from '../pages/CharacterSheet';
-import Profile from '../pages/Profile';
+import NewCharacterSheet from '../pages/NewCharacterSheet';
+
+// New Dashboard
+import NewDashboard from '../pages/NewDashboard';
+
+// Admin Pages
 import AdminLogin from '../pages/AdminLogin';
 import AdminDashboard from '../pages/AdminDashboard';
 
+
+// ---=== Helper Components ===---
+
 function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-etmos-dark via-etmos-purple to-black flex items-center justify-center">
-      <div className="text-etmos-gold text-xl">Carregando...</div>
+    <div className="flex items-center justify-center h-screen bg-[#0D0B14]">
+      <div className="text-white text-xl">Carregando...</div>
     </div>
   );
 }
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -35,103 +51,44 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  return <>{children}</>;
-}
+  return children;
+};
 
-function AdminRoute({ children }: { children: React.ReactNode }) {
-  const { admin, loading } = useAdmin();
 
-  if (loading) {
-    return <LoadingScreen />;
-  }
+// ---=== Main Router ===---
 
-  if (!admin) {
-    return <Navigate to="/admin/login" />;
-  }
-
-  return <>{children}</>;
-}
-
-export default function AppRoutes() {
+const AppRoutes = () => {
   return (
-    <Routes>
-      {/* Public Routes */}
-      <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/admin/login" element={<AdminLogin />} />
+    <Suspense fallback={<LoadingScreen />}>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
 
-      {/* Protected Admin Routes */}
-      <Route
-        path="/admin"
-        element={
-          <AdminRoute>
-            <AdminDashboard />
-          </AdminRoute>
-        }
-      />
+        {/* --- Main App Routes --- */}
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/campaigns/:id" element={<ProtectedRoute><Campaign /></ProtectedRoute>} />
+        <Route path="/characters" element={<ProtectedRoute><CharactersList /></ProtectedRoute>} />
+        <Route path="/characters/:id" element={<ProtectedRoute><CharacterSheet /></ProtectedRoute>} />
+        <Route path="/characters/new" element={<ProtectedRoute><CharacterSheet /></ProtectedRoute>} />
+        
+        {/* --- New Redesigned Routes --- */}
+        <Route path="/new-dashboard" element={<ProtectedRoute><NewDashboard /></ProtectedRoute>} />
+        <Route path="/new-characters/:characterId" element={<ProtectedRoute><NewCharacterSheet /></ProtectedRoute>} />
+        <Route path="/new-campaigns/:campaignId" element={<ProtectedRoute><NewCampaign /></ProtectedRoute>} />
+        <Route path="/new-campaigns/:campaignId/manage" element={<ProtectedRoute><NewCampaignManage /></ProtectedRoute>} />
 
-      {/* Protected User Routes */}
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/campaigns/:id"
-        element={
-          <ProtectedRoute>
-            <Campaign />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/campaigns/:id/manage"
-        element={
-          <ProtectedRoute>
-            <CampaignOwner />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/characters/new"
-        element={
-          <ProtectedRoute>
-            <CharacterSheet />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/characters/:id"
-        element={
-          <ProtectedRoute>
-            <CharacterSheet />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/characters"
-        element={
-          <ProtectedRoute>
-            <Characters />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/profile"
-        element={
-          <ProtectedRoute>
-            <Profile />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Catch all route - redirect to dashboard */}
-      <Route path="*" element={<Navigate to="/dashboard" />} />
-    </Routes>
+        {/* --- Admin Routes --- */}
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+        
+        {/* Catch-all redirects to the new dashboard */}
+        <Route path="*" element={<Navigate to="/new-dashboard" />} />
+      </Routes>
+    </Suspense>
   );
-} 
+};
+
+export default AppRoutes; 
