@@ -14,6 +14,7 @@ import CharacterSheet from '../pages/CharacterSheet';
 import Profile from '../pages/Profile';
 import AdminLogin from '../pages/AdminLogin';
 import AdminDashboard from '../pages/AdminDashboard';
+import NewDashboard from '../pages/NewDashboard';
 
 function LoadingScreen() {
   return (
@@ -129,6 +130,13 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
+      {/* New Dashboard Route */}
+      <Route path="/new-dashboard" element={
+        <ProtectedRoute>
+          <NewDashboard />
+        </ProtectedRoute>
+      } />
 
       {/* Catch all route - redirect to dashboard */}
       <Route path="*" element={<Navigate to="/dashboard" />} />

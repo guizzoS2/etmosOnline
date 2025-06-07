@@ -3,7 +3,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { campaignService, characterService, chatService } from '../services/firestore';
 import type { Campaign, Character, ChatMessage } from '../types';
-import MagicCardsDrawer from '../components/MagicCardsDrawer';
+import MagicCardsDrawer, { getCardImageUrl } from '../components/MagicCardsDrawer';
 import MagicDrawer from '../components/ui/MagicDrawer';
 import Button from '../components/ui/Button';
 
@@ -731,10 +731,8 @@ export default function Campaign() {
                   {/* GM Card Area */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 min-h-[120px]">
                     {(playerBoards['gm'] || []).map((card, index) => (
-                      <div key={index} className="magic-card relative group">
-                        <div className="magic-card-category">{card.category || 'Magia'}</div>
-                        <div className="magic-card-word font-cinzel">{card.abbr}</div>
-                        <div className="magic-card-meaning">{card.name}</div>
+                      <div key={index} className="magic-card relative group bg-etmos-dark">
+                        <img src={getCardImageUrl(card)} alt={card.name} className="w-full h-full object-contain" />
                         {canRemoveCard('gm') && (
                           <button
                             onClick={() => removeCardFromBoard('gm', index)}
@@ -785,10 +783,8 @@ export default function Campaign() {
                       
                       <div className="grid grid-cols-2 gap-2 min-h-[120px]">
                         {(playerBoards[character.id!] || []).map((card, index) => (
-                          <div key={index} className="magic-card relative group">
-                            <div className="magic-card-category">{card.category || 'Magia'}</div>
-                            <div className="magic-card-word font-cinzel">{card.abbr}</div>
-                            <div className="magic-card-meaning">{card.name}</div>
+                          <div key={index} className="magic-card relative group bg-etmos-dark">
+                            <img src={getCardImageUrl(card)} alt={card.name} className="w-full h-full object-contain" />
                             {canRemoveCard(character.id!) && (
                               <button
                                 onClick={() => removeCardFromBoard(character.id!, index)}
@@ -1058,12 +1054,10 @@ export default function Campaign() {
                             onDragStart={(e) => {
                               e.dataTransfer.setData('text/plain', JSON.stringify(card));
                             }}
-                            className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform relative"
+                            className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform relative bg-etmos-dark"
                             style={{ zIndex: 50 }}
                           >
-                            <div className="magic-card-category">{card.category}</div>
-                            <div className="magic-card-word font-cinzel">{card.abbr}</div>
-                            <div className="magic-card-meaning">{card.name}</div>
+                            <img src={getCardImageUrl(card)} alt={card.name} className="w-full h-full object-contain" />
                           </div>
                         ))}
                       </div>
@@ -1122,12 +1116,10 @@ export default function Campaign() {
                               onDragStart={(e) => {
                                 e.dataTransfer.setData('text/plain', JSON.stringify(card));
                               }}
-                              className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform relative"
+                              className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform relative bg-etmos-dark"
                               style={{ zIndex: 50 }}
                             >
-                              <div className="magic-card-category">{card.category}</div>
-                              <div className="magic-card-word font-cinzel">{card.abbr}</div>
-                              <div className="magic-card-meaning">{card.name}</div>
+                              <img src={getCardImageUrl(card)} alt={card.name} className="w-full h-full object-contain" />
                             </div>
                           ))}
                         </div>

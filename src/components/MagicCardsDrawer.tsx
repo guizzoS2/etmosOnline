@@ -1,6 +1,30 @@
 import { useState } from 'react';
 import { FiStar, FiMessageCircle } from 'react-icons/fi';
 
+export const getCardImageUrl = (card: { id: string; category?: string }): string => {
+  if (!card || !card.id) {
+    return '/img/particulas/Particular em Branco.png';
+  }
+
+  const category = card.category || 'Magia';
+
+  const categoryFolderMap: { [key: string]: string } = {
+    'Função': 'funcao',
+    'Objeto': 'objeto',
+    'Característica': 'caracteristica',
+    'Complemento': 'complemento',
+    'Magia': 'funcao',
+  };
+
+  const folder = categoryFolderMap[category];
+
+  if (!folder) {
+    return '/img/particulas/Particular em Branco.png';
+  }
+
+  return `/img/particulas/${folder}/${card.id}.png`;
+};
+
 // Magic Cards Data
 const magicCardsData = {
   funcoes: [
@@ -186,11 +210,9 @@ export default function MagicCardsDrawer({
             e.dataTransfer.setData('text/plain', JSON.stringify(card));
           }}
           onDragEnd={() => {}}
-          className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform"
+          className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform bg-etmos-dark"
         >
-          <div className="magic-card-category">{card.category || 'Magia'}</div>
-          <div className="magic-card-word font-cinzel">{card.abbr}</div>
-          <div className="magic-card-meaning">{card.name}</div>
+          <img src={getCardImageUrl(card)} alt={card.name} className="w-full h-full object-contain" />
         </div>
       ))}
     </div>
@@ -244,11 +266,9 @@ export default function MagicCardsDrawer({
                       e.dataTransfer.setData('text/plain', JSON.stringify(card));
                     }}
                     onDragEnd={() => {}}
-                    className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform"
+                    className="magic-card cursor-grab active:cursor-grabbing hover:scale-105 transition-transform bg-etmos-dark"
                   >
-                    <div className="magic-card-category">{card.category}</div>
-                    <div className="magic-card-word font-cinzel">{card.abbr}</div>
-                    <div className="magic-card-meaning">{card.name}</div>
+                    <img src={getCardImageUrl(card)} alt={card.name} className="w-full h-full object-contain" />
                   </div>
                 ))}
               </div>
@@ -392,12 +412,10 @@ export default function MagicCardsDrawer({
               {activeTab === 'caracteristicas' && renderMasterCardGrid(magicCardsData.caracteristicas)}
               {activeTab === 'complementos' && (
                 <div>
-                  <h3 className="text-lg font-bold text-etmos-gold mb-4 font-cinzel">⭐ Complementos</h3>
+            
                   {isGM ? (
-                    <div className="mb-4 p-3 bg-indigo-900/40 rounded-lg border border-indigo-400/30">
-                      <p className="text-sm text-gray-200 text-center">
-                        🎓 <span className="font-bold text-etmos-gold">Como GM, você tem acesso a todos os Complementos!</span>
-                      </p>
+                    <div>
+                
                     </div>
                   ) : (
                     <div className="mb-4 p-3 bg-indigo-900/40 rounded-lg border border-indigo-400/30">
