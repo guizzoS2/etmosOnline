@@ -26,7 +26,7 @@ export default function NewLanding() {
                         </div>
                         <div className="flex items-center space-x-4">
                             {user ? (
-                                <Link to="/new-dashboard" className="px-4 py-2 rounded-md bg-lilac text-white text-sm font-bold hover:bg-[#7B58BC] transition-colors">
+                                <Link to="/dashboard" className="px-4 py-2 rounded-md bg-lilac text-white text-sm font-bold hover:bg-[#7B58BC] transition-colors">
                                     Dashboard
                                 </Link>
                             ) : (
@@ -61,7 +61,7 @@ export default function NewLanding() {
                         </p>
                         <div className="mt-8 flex justify-center gap-4">
                             {user ? (
-                                <Link to="/new-dashboard" className="px-8 py-3 rounded-md bg-lilac text-white font-bold hover:bg-[#7B58BC] transition-colors">
+                                <Link to="/dashboard" className="px-8 py-3 rounded-md bg-lilac text-white font-bold hover:bg-[#7B58BC] transition-colors">
                                     Acessar Dashboard
                                  </Link>
                             ) : (
@@ -69,7 +69,7 @@ export default function NewLanding() {
                                     Criar Conta
                                 </Link>
                             )}
-                            <Link to="#features" className="px-8 py-3 rounded-md bg-white/10 text-white font-bold hover:bg-white/20 transition-colors">
+                            <Link to="https://baldegalactico.com.br/jogo/etmos/" className="px-8 py-3 rounded-md bg-white/10 text-white font-bold hover:bg-white/20 transition-colors">
                                 Saber Mais
                             </Link>
                         </div>

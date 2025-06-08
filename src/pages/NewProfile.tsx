@@ -106,7 +106,7 @@ export default function NewProfile() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-4">
-              <Link to="/new-dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
+              <Link to="/dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
                 <FiChevronLeft size={20} />
               </Link>
               <div>
@@ -126,11 +126,17 @@ export default function NewProfile() {
       <main className="max-w-4xl mx-auto py-24 px-4 sm:px-6 lg:px-8">
         <header className="mb-10 text-center">
           <div className="relative inline-block mb-4">
-            <img 
-              src={user?.photoURL || '/default-avatar.png'} 
-              alt="Avatar"
-              className="w-24 h-24 rounded-full border-4 border-gold object-cover"
-            />
+            {user?.photoURL ? (
+              <img 
+                src={user.photoURL} 
+                alt="Avatar"
+                className="w-24 h-24 rounded-full border-4 border-gold object-cover"
+              />
+            ) : (
+              <div className="w-24 h-24 rounded-full border-4 border-gold bg-[#8A63D2] flex items-center justify-center">
+                <FiUser className="text-white" size={40} />
+              </div>
+            )}
             <button
               onClick={() => setIsAvatarModalOpen(true)}
               className="absolute -bottom-1 -right-1 p-2 bg-[#8A63D2] rounded-full text-white hover:bg-[#7B58BC] transition-transform duration-200 hover:scale-110"

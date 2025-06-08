@@ -9,11 +9,11 @@ export const getCardImageUrl = (card: { id: string; category?: string }): string
   const category = card.category || 'Magia';
 
   const categoryFolderMap: { [key: string]: string } = {
-    'Função': 'funcao',
+    'Função': 'funcoe',
     'Objeto': 'objeto',
     'Característica': 'caracteristica',
     'Complemento': 'complemento',
-    'Magia': 'funcao',
+    'Magia': 'funcoe',
   };
 
   const folder = categoryFolderMap[category];

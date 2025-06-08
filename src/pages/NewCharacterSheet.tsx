@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService, chatService } from '../services/firestore';
 import type { Character, Campaign } from '../types';
-import { FiSave, FiPlus, FiMinus, FiChevronDown, FiChevronUp, FiDribbble, FiChevronLeft, FiSettings, FiX, FiEye, FiEyeOff } from 'react-icons/fi';
+import { FiSave, FiPlus, FiMinus, FiChevronDown, FiChevronUp, FiDribbble, FiChevronLeft, FiSettings, FiX, FiEye, FiEyeOff, FiHeart, FiZap } from 'react-icons/fi';
 
 // Helper to hide number input spinners
 const numberInputStyle = `w-24 p-2 text-center rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`;
@@ -154,6 +154,154 @@ const CustomDiceRoller: React.FC<{ onRoll: (dice1: number, dice2: number, modifi
     );
 };
 
+// Helper functions for new Recursos section
+const calculateMaxFerimentos = (corpoValue: number, modifier: number = 0) => {
+  return 4 + Math.floor(corpoValue / 2) + modifier;
+};
+
+const calculateMaxEstresse = (almaValue: number, modifier: number = 0) => {
+  return 4 + almaValue + modifier;
+};
+
+const getFerimentosCondition = (current: number, max: number) => {
+  if (current <= max) return { text: 'Saudável', color: 'text-green-400' };
+  const over = current - max;
+  if (over <= 4) return { text: 'Inconsciente', color: 'text-red-400' };
+  return { text: 'Morto', color: 'text-red-600' };
+};
+
+const getEstresseCondition = (current: number, max: number) => {
+  if (current <= max) return { text: 'Saudável', color: 'text-green-400' };
+  const over = current - max;
+  if (over <= 5) return { text: 'Cansado', color: 'text-yellow-400' };
+  if (over <= 8) return { text: 'Exausto', color: 'text-orange-400' };
+  return { text: 'Esgotado', color: 'text-red-400' };
+};
+
+// New StatBar component for Recursos section
+const StatBar: React.FC<{ 
+  type: 'estresse' | 'ferimentos';
+  current: number;
+  max: number;
+  label: string;
+  color: string;
+  condition?: { text: string; color: string };
+  onIncrement: () => void;
+  onDecrement: () => void;
+  onOpenConfig: () => void;
+  isOwner: boolean;
+}> = ({ type, current, max, label, color, condition, onIncrement, onDecrement, onOpenConfig, isOwner }) => {
+  const percentage = max > 0 ? Math.min((current / max) * 100, 100) : 0;
+  const isOverMax = current > max;
+  
+  const isDecrementDisabled = current <= 0;
+  const isIncrementDisabled = type === 'ferimentos' && current >= max + 4;
+
+  return (
+    <div className="bg-[#1A1625] rounded-lg p-5 border border-gold/20">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <h3 className="text-lg font-bold text-gold flex items-center gap-2 playfair-display">
+            {type === 'ferimentos' ? <FiHeart className="text-red-400" /> : <FiZap className="text-yellow-400" />}
+            {label}
+          </h3>
+          {isOwner && (
+            <button
+              onClick={onOpenConfig}
+              className="p-1 text-gold hover:text-gold/80 rounded-full hover:bg-gold/20 transition-colors"
+              title={`Modificar ${label}`}
+            >
+              <FiSettings size={16} />
+            </button>
+          )}
+        </div>
+        {condition && (
+          <span className={`text-sm font-semibold ${condition.color}`}>
+            {condition.text}
+          </span>
+        )}
+      </div>
+      
+             <div className="flex items-center gap-3">
+         {/* Decrement Button */}
+         {isOwner && (
+           <button
+             onClick={onDecrement}
+             className={`w-8 h-8 rounded-full flex items-center justify-center transition font-bold ${
+               isDecrementDisabled 
+                 ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
+                 : 'bg-gold text-[#0D0B14] hover:bg-opacity-90'
+             }`}
+             disabled={isDecrementDisabled}
+           >
+             <FiMinus size={16} />
+           </button>
+         )}
+
+         {/* Progress Bar */}
+         <div className="flex-1 relative">
+           <div className="w-full h-8 bg-[#231F32] rounded-lg border border-gold/40 overflow-hidden relative">
+             {/* Main fill */}
+             <div 
+               className={`h-full ${color} transition-all duration-300`}
+               style={{ width: `${percentage}%` }}
+             />
+             {/* Current value display - properly centered */}
+             <div className="absolute inset-0 flex items-center justify-center h-full">
+               <span className={`font-bold text-sm drop-shadow-lg ${
+                 isOverMax ? 'text-red-200' : 'text-white'
+               }`}>
+                 {current}/{max}
+                 {isOverMax && type === 'estresse' && (
+                   <span className="text-red-300 ml-1">!</span>
+                 )}
+               </span>
+             </div>
+           </div>
+           {/* Formula display */}
+           <div className="text-xs text-gray-500 mt-1 text-center">
+             {type === 'estresse' 
+               ? `Máximo = 4 + Alma`
+               : `Máximo = 4 + Corpo÷2`
+             }
+           </div>
+         </div>
+
+         {/* Increment Button */}
+         {isOwner && (
+           <button
+             onClick={onIncrement}
+             className={`w-8 h-8 rounded-full flex items-center justify-center transition font-bold ${
+               isIncrementDisabled 
+                 ? 'bg-gray-500 text-gray-300 cursor-not-allowed' 
+                 : 'bg-gold text-[#0D0B14] hover:bg-opacity-90'
+             }`}
+             disabled={isIncrementDisabled}
+           >
+             <FiPlus size={16} />
+           </button>
+         )}
+       </div>
+    </div>
+  );
+};
+
+// Marcas de Crescimento section inspired by CharacterSheet.tsx
+const CheckboxCounter: React.FC<{ value: number; max?: number; onChange: (value: number) => void; isOwner: boolean; }> = ({ value, max = 5, onChange, isOwner }) => (
+  <div className="flex gap-1">
+    {[...Array(max)].map((_, i) => (
+      <button
+        key={i}
+        onClick={() => isOwner ? onChange(i + 1 === value ? i : i + 1) : undefined}
+        className={`w-6 h-6 border-2 border-gold rounded ${
+          i < value ? 'bg-gold' : 'bg-transparent'
+        } ${isOwner ? 'hover:bg-gold/50 transition cursor-pointer' : 'cursor-default'}`}
+        disabled={!isOwner}
+      />
+    ))}
+  </div>
+);
+
 function getTimeAgo(date: Date) {
   const diff = Math.floor((Date.now() - date.getTime()) / 1000);
   if (diff < 60) return `há ${diff} segundo${diff !== 1 ? 's' : ''}`;
@@ -177,8 +325,8 @@ const DiceResultsDisplay: React.FC<{
   if (results.length === 0) return null;
   
   return (
-    <div className="fixed bottom-6 right-6 z-30 w-96">
-      <div className="bg-[#1A1625] rounded-xl p-4 border border-gold/40 shadow-lg">
+    <div className="fixed bottom-4 right-4 z-30 w-80 sm:w-96 max-w-[calc(100vw-2rem)]">
+      <div className="bg-[#1A1625] rounded-xl p-3 md:p-4 border border-gold/40 shadow-lg">
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-lg font-bold text-gold playfair-display">Resultados dos Dados</h4>
           {campaignInfo && (
@@ -188,7 +336,7 @@ const DiceResultsDisplay: React.FC<{
           )}
         </div>
         
-        <div className="space-y-3 max-h-80 overflow-y-auto">
+        <div className="space-y-2 md:space-y-3 max-h-60 md:max-h-80 overflow-y-auto">
           {results.map((result) => (
             <div key={result.id} className="bg-[#231F32] rounded-xl p-4 border border-gold/30 shadow">
               <div className="flex items-center justify-between mb-2">
@@ -280,6 +428,11 @@ export default function NewCharacterSheet() {
     timestamp: Date;
   }>>([]);
   const [campaignInfo, setCampaignInfo] = useState<Campaign | null>(null);
+  
+  // Threshold modal state
+  const [showThresholdModal, setShowThresholdModal] = useState(false);
+  const [thresholdType, setThresholdType] = useState<'ferimentos' | 'estresse'>('ferimentos');
+  const [thresholdModifier, setThresholdModifier] = useState(0);
 
   useEffect(() => {
     if (!characterId) {
@@ -454,6 +607,106 @@ export default function NewCharacterSheet() {
     });
   };
 
+  // Helper functions for resources
+  const incrementValue = (type: 'estresse' | 'ferimentos') => {
+    if (!character) return;
+    
+    setCharacter(prev => {
+      if (!prev) return null;
+      const currentField = type === 'estresse' ? 'fadiga' : 'ferimentos';
+      const current = prev[currentField].current;
+      const max = prev[currentField].max;
+      
+      // For ferimentos, allow going over max up to max + 4 for "morto" state
+      if (type === 'ferimentos' && current >= max + 4) {
+        return prev;
+      }
+      
+      return {
+        ...prev,
+        [currentField]: {
+          ...prev[currentField],
+          current: current + 1
+        }
+      };
+    });
+  };
+
+  const decrementValue = (type: 'estresse' | 'ferimentos') => {
+    if (!character) return;
+    
+    setCharacter(prev => {
+      if (!prev) return null;
+      const currentField = type === 'estresse' ? 'fadiga' : 'ferimentos';
+      const current = prev[currentField].current;
+      
+      return {
+        ...prev,
+        [currentField]: {
+          ...prev[currentField],
+          current: Math.max(0, current - 1)
+        }
+      };
+    });
+  };
+
+  const openThresholdModal = (type: 'ferimentos' | 'estresse') => {
+    if (!character) return;
+    
+    setThresholdType(type);
+    const currentModifier = type === 'ferimentos' 
+      ? (character.ferimentos.modifier || 0)
+      : (character.fadiga.modifier || 0);
+    setThresholdModifier(currentModifier);
+    setShowThresholdModal(true);
+  };
+
+  const applyThresholdModifier = () => {
+    if (!character) return;
+    
+    setCharacter(prev => {
+      if (!prev) return null;
+      const field = thresholdType === 'ferimentos' ? 'ferimentos' : 'fadiga';
+      const baseMax = thresholdType === 'ferimentos' 
+        ? calculateMaxFerimentos(prev.atributos.corpo, thresholdModifier)
+        : calculateMaxEstresse(prev.atributos.alma, thresholdModifier);
+      
+      return {
+        ...prev,
+        [field]: {
+          ...prev[field],
+          max: baseMax,
+          modifier: thresholdModifier,
+          current: prev[field].current
+        }
+      };
+    });
+    setShowThresholdModal(false);
+  };
+
+  // Auto-update max values when attributes change
+  useEffect(() => {
+    if (character?.atributos) {
+      const newMaxFerimentos = calculateMaxFerimentos(
+        character.atributos.corpo,
+        character.ferimentos.modifier || 0
+      );
+      const newMaxEstresse = calculateMaxEstresse(
+        character.atributos.alma,
+        character.fadiga.modifier || 0
+      );
+      
+      setCharacter(prev => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          ferimentos: { ...prev.ferimentos, max: newMaxFerimentos },
+          fadiga: { ...prev.fadiga, max: newMaxEstresse }
+        };
+      });
+    }
+  }, [character?.atributos.corpo, character?.atributos.alma, character?.ferimentos.modifier, character?.fadiga.modifier]);
+
   if (loading) return <div className="min-h-screen bg-[#0D0B14] text-center p-24">Carregando ficha de personagem...</div>;
   if (error) return <div className="min-h-screen bg-[#0D0B14] text-center p-24 text-red-400">{error}</div>;
   if (!character) return <div className="min-h-screen bg-[#0D0B14] text-center p-24">Personagem não encontrado.</div>;
@@ -469,25 +722,34 @@ export default function NewCharacterSheet() {
       <nav className="fixed w-full z-30 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-4">
-              <Link to="/new-dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
+            <div className="flex items-center gap-4 flex-1 min-w-0">
+              <Link to="/dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
                 <FiChevronLeft size={20} />
               </Link>
-              <div>
-                <h1 className="text-xl font-bold text-white">{character.nome}</h1>
-                <p className="text-xs text-gray-400">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xl font-bold text-white sm:truncate">{character.nome}</h1>
+                <p className="text-xs text-gray-400 hidden sm:block">
                     {character.anoEscolar} • Nível {character.nivel}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <button onClick={() => setIsRollPublic(!isRollPublic)} className="flex items-center gap-2 text-sm px-3 py-2 rounded-md bg-white/10 hover:bg-white/20">
-                {isRollPublic ? <FiEye/> : <FiEyeOff/>}
-                <span>{isRollPublic ? 'Público' : 'Privado'}</span>
+            <div className="flex items-center gap-2 sm:gap-4">
+              <button 
+                onClick={() => setIsRollPublic(!isRollPublic)} 
+                className="flex items-center gap-1 sm:gap-2 text-sm px-2 sm:px-3 py-2 rounded-md bg-white/10 hover:bg-white/20 transition-colors"
+                title={isRollPublic ? 'Rolagens Públicas' : 'Rolagens Privadas'}
+              >
+                {isRollPublic ? <FiEye size={16}/> : <FiEyeOff size={16}/>}
+                <span className="hidden sm:inline">{isRollPublic ? 'Público' : 'Privado'}</span>
               </button>
               {isOwner && (
-                <button onClick={handleUpdate} className="flex items-center gap-2 px-4 py-2 rounded-md bg-[#8A63D2] text-white text-sm font-semibold hover:bg-[#7B58BC] transition-colors">
-                  <FiSave size={16}/> Salvar
+                <button 
+                  onClick={handleUpdate} 
+                  className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-md bg-[#8A63D2] text-white text-sm font-semibold hover:bg-[#7B58BC] transition-colors"
+                  title="Salvar Alterações"
+                >
+                  <FiSave size={16}/>
+                  <span className="hidden sm:inline">Salvar</span>
                 </button>
               )}
             </div>
@@ -495,13 +757,13 @@ export default function NewCharacterSheet() {
         </div>
       </nav>
 
-      <main className="pt-20">
+      <main className="pt-20 pb-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8">
             
             {/* Left Fixed Column */}
             <div className="md:col-span-4 lg:col-span-3">
-               <div className="sticky top-20 space-y-8">
+               <div className="md:sticky md:top-20 space-y-4 md:space-y-8">
                 <SectionCard title="Informações Básicas">
                   {isOwner 
                     ? <SelectInput label="Ano Escolar" value={String(character.anoEscolar)} options={anoEscolarOptions} onUpdate={(v) => handleInfoChange('anoEscolar', v)} /> 
@@ -520,17 +782,42 @@ export default function NewCharacterSheet() {
 
                  <SectionCard title="Rolagem Customizada">
                     <CustomDiceRoller onRoll={handleCustomRoll} isPublic={isRollPublic} />
-                 </SectionCard>
-                
-                <SectionCard title="Recursos">
-                    <ResourceDisplay label="Fadiga" current={character.fadiga.current} max={character.fadiga.max} onCurrentUpdate={(v) => handleStatChange('fadiga', 'current', v)} onMaxUpdate={(v) => handleStatChange('fadiga', 'max', v)} isOwner={isOwner} />
-                    <ResourceDisplay label="Ferimentos" current={character.ferimentos.current} max={character.ferimentos.max} onCurrentUpdate={(v) => handleStatChange('ferimentos', 'current', v)} onMaxUpdate={(v) => handleStatChange('ferimentos', 'max', v)} isOwner={isOwner} />
                 </SectionCard>
                </div>
             </div>
 
             {/* Right Scrollable Column */}
-            <div className="md:col-span-8 lg:col-span-9 space-y-8">
+            <div className="md:col-span-8 lg:col-span-9 space-y-4 md:space-y-8">
+               {/* Recursos Section */}
+               <SectionCard title="Recursos">
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <StatBar
+                     type="estresse"
+                     current={character.fadiga.current}
+                     max={calculateMaxEstresse(character.atributos.alma, character.fadiga.modifier || 0)}
+                     label="Estresse"
+                     color="bg-yellow-500"
+                     condition={getEstresseCondition(character.fadiga.current, calculateMaxEstresse(character.atributos.alma, character.fadiga.modifier || 0))}
+                     onIncrement={() => incrementValue('estresse')}
+                     onDecrement={() => decrementValue('estresse')}
+                     onOpenConfig={() => openThresholdModal('estresse')}
+                     isOwner={isOwner}
+                   />
+                   <StatBar
+                     type="ferimentos"
+                     current={character.ferimentos.current}
+                     max={calculateMaxFerimentos(character.atributos.corpo, character.ferimentos.modifier || 0)}
+                     label="Ferimentos"
+                     color="bg-red-500"
+                     condition={getFerimentosCondition(character.ferimentos.current, calculateMaxFerimentos(character.atributos.corpo, character.ferimentos.modifier || 0))}
+                     onIncrement={() => incrementValue('ferimentos')}
+                     onDecrement={() => decrementValue('ferimentos')}
+                     onOpenConfig={() => openThresholdModal('ferimentos')}
+                     isOwner={isOwner}
+                   />
+                 </div>
+               </SectionCard>
+
                <CollapsibleSectionCard title="Conceito do Personagem">
                 <TextAreaInput label="Básicos" value={character.conceito.basicos} onUpdate={(v) => handleConceptChange('basicos', v)} />
                 <TextAreaInput label="Aparência" value={character.conceito.aparencia} onUpdate={(v) => handleConceptChange('aparencia', v)} />
@@ -546,35 +833,52 @@ export default function NewCharacterSheet() {
               </CollapsibleSectionCard>
 
               <CollapsibleSectionCard title="Marcas de Crescimento">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="bg-[#231F32] rounded-lg p-4">
-                    <h4 className="text-sm font-bold text-gold mb-2">Experiências</h4>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-white">{character.marcosCrescimento?.experiencias || 0}</div>
-                      <div className="text-xs text-gray-400">Total acumulado</div>
-                    </div>
+                    <h4 className="text-lg font-bold text-gold mb-4 playfair-display">Físico</h4>
+                    <CheckboxCounter
+                      value={character.marcosCrescimento.fisico.filter(Boolean).length}
+                      max={5}
+                      onChange={(value: number) => setCharacter(prev => prev ? ({
+                        ...prev,
+                        marcosCrescimento: { 
+                          ...prev.marcosCrescimento, 
+                          fisico: Array(5).fill(false).map((_, i) => i < value) 
+                        }
+                      }) : null)}
+                      isOwner={isOwner}
+                    />
                   </div>
                   <div className="bg-[#231F32] rounded-lg p-4">
-                    <h4 className="text-sm font-bold text-gold mb-2">Aventuras</h4>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-white">{character.marcosCrescimento?.aventuras || 0}</div>
-                      <div className="text-xs text-gray-400">Campanhas concluídas</div>
-                    </div>
+                    <h4 className="text-lg font-bold text-gold mb-4 playfair-display">Mental</h4>
+                    <CheckboxCounter
+                      value={character.marcosCrescimento.mental.filter(Boolean).length}
+                      max={5}
+                      onChange={(value: number) => setCharacter(prev => prev ? ({
+                        ...prev,
+                        marcosCrescimento: { 
+                          ...prev.marcosCrescimento, 
+                          mental: Array(5).fill(false).map((_, i) => i < value) 
+                        }
+                      }) : null)}
+                      isOwner={isOwner}
+                    />
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <TextAreaInput 
-                    label="Anotações de Progresso" 
-                    value={character.marcosCrescimento?.anotacoes || ''} 
-                    onUpdate={(v) => setCharacter(prev => prev ? { 
-                      ...prev, 
-                      marcosCrescimento: { 
-                        ...prev.marcosCrescimento, 
-                        anotacoes: v 
-                      } 
-                    } : null)} 
-                    rows={3} 
-                  />
+                  <div className="bg-[#231F32] rounded-lg p-4">
+                    <h4 className="text-lg font-bold text-gold mb-4 playfair-display">Emocional</h4>
+                    <CheckboxCounter
+                      value={character.marcosCrescimento.emocional.filter(Boolean).length}
+                      max={5}
+                      onChange={(value: number) => setCharacter(prev => prev ? ({
+                        ...prev,
+                        marcosCrescimento: { 
+                          ...prev.marcosCrescimento, 
+                          emocional: Array(5).fill(false).map((_, i) => i < value) 
+                        }
+                      }) : null)}
+                      isOwner={isOwner}
+                    />
+                  </div>
                 </div>
               </CollapsibleSectionCard>
 
@@ -614,6 +918,65 @@ export default function NewCharacterSheet() {
         onClear={() => setDiceResults([])} 
         campaignInfo={campaignInfo}
       />
+
+      {/* Threshold Modifier Modal */}
+      {showThresholdModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-[#1A1625] rounded-xl p-6 border border-gold/40 max-w-md w-full mx-4">
+            <h3 className="text-xl font-bold text-gold mb-4 playfair-display">
+              Modificar {thresholdType === 'ferimentos' ? 'Ferimentos' : 'Estresse'}
+            </h3>
+            <div className="mb-4">
+              <p className="text-gray-300 mb-2">
+                Valor base: {thresholdType === 'ferimentos' 
+                  ? calculateMaxFerimentos(character?.atributos.corpo || 0, 0)
+                  : calculateMaxEstresse(character?.atributos.alma || 0, 0)}
+              </p>
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={() => setThresholdModifier(prev => prev - 1)}
+                  className="w-8 h-8 rounded-full bg-gold text-[#0D0B14] flex items-center justify-center hover:bg-opacity-90 transition"
+                >
+                  <FiMinus size={16} />
+                </button>
+                <span className="text-2xl font-bold text-gold w-12 text-center">
+                  {thresholdModifier > 0 ? `+${thresholdModifier}` : thresholdModifier}
+                </span>
+                <button
+                  onClick={() => setThresholdModifier(prev => prev + 1)}
+                  className="w-8 h-8 rounded-full bg-gold text-[#0D0B14] flex items-center justify-center hover:bg-opacity-90 transition"
+                >
+                  <FiPlus size={16} />
+                </button>
+              </div>
+              <p className="text-gray-400 text-sm mt-2">
+                Novo máximo: {thresholdType === 'ferimentos' 
+                  ? calculateMaxFerimentos(character?.atributos.corpo || 0, thresholdModifier || 0)
+                  : calculateMaxEstresse(character?.atributos.alma || 0, thresholdModifier || 0)}
+              </p>
+              <p className="text-gray-400 text-sm mt-1">
+                Modificador atual: {thresholdType === 'ferimentos' 
+                  ? (character?.ferimentos.modifier || 0)
+                  : (character?.fadiga.modifier || 0)}
+              </p>
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setShowThresholdModal(false)}
+                className="px-4 py-2 rounded-lg bg-gray-600 text-white hover:bg-gray-700 transition"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={applyThresholdModifier}
+                className="px-4 py-2 rounded-lg bg-gold text-[#0D0B14] hover:bg-opacity-90 transition"
+              >
+                Aplicar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 } 

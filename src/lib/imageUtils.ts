@@ -9,7 +9,7 @@ export const preloadParticleImages = () => {
     // Map data keys to folder names (e.g., 'caracteristicas' -> 'caracteristica')
     let folderName = categoryKey;
     if (categoryKey === 'funcoes') {
-      folderName = 'funcao';
+      folderName = 'funcoe';
     } else if (categoryKey.endsWith('s')) {
       folderName = categoryKey.slice(0, -1);
     }

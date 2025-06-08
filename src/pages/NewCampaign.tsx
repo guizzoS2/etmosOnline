@@ -21,21 +21,65 @@ const DefaultAvatar: React.FC<{ name: string, size?: string }> = ({ name, size =
   )
 };
 
-const PlayerStatsList: React.FC<{ characters: Character[], isOwner: boolean, onAddCharacter: () => void }> = ({ characters, isOwner, onAddCharacter }) => {
+const PlayerStatsList: React.FC<{ characters: Character[], isOwner: boolean, onAddCharacter: () => void, user: any }> = ({ characters, isOwner, onAddCharacter, user }) => {
   const navigate = useNavigate();
 
   return (
-    <div className="bg-[#1A1625] rounded-lg p-4">
-      <div className="flex justify-between items-center mb-4">
+    <div className="bg-[#1A1625] rounded-lg p-3 lg:p-4">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-4">
         <h3 className="text-lg font-bold text-gold">Personagens na Campanha</h3>
         <button 
           onClick={onAddCharacter}
-          className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-md bg-[#8A63D2] text-white font-medium hover:bg-[#7B58BC] transition-colors"
+          className="flex items-center justify-center sm:justify-start gap-2 px-3 py-1.5 text-sm rounded-md bg-[#8A63D2] text-white font-medium hover:bg-[#7B58BC] transition-colors"
         >
-          <FiPlus size={16} /> Novo Personagem
+          <FiPlus size={16} /> 
+          <span className="sm:inline">Novo Personagem</span>
         </button>
       </div>
-      <div className="overflow-x-auto">
+      
+      {/* Mobile Card View */}
+      <div className="block lg:hidden space-y-3">
+        {characters.map((character) => {
+          const isUserCharacter = character.userId === user?.id;
+          
+          const handleCharacterClick = () => {
+            if (isUserCharacter || isOwner) {
+              navigate(`/characters/${character.id}`);
+            }
+          };
+          
+          return (
+            <div 
+              key={character.id} 
+              className={`bg-[#231F32] rounded-lg p-3 border border-white/10 ${
+                (isUserCharacter || isOwner) ? 'cursor-pointer hover:bg-[#2A1F3A] transition-colors' : ''
+              }`}
+              onClick={handleCharacterClick}
+            >
+              <div className="flex justify-between items-start mb-2">
+                <h4 className="font-bold text-gold">{character.nome}</h4>
+                {(isUserCharacter || isOwner) && (
+                  <div className="text-xs text-gray-400">
+                    Toque para ver ficha
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-gray-300">
+                <div><span className="text-gray-400">Ano:</span> {character.anoEscolar}º</div>
+                <div><span className="text-gray-400">Idade:</span> {character.idade}</div>
+                <div><span className="text-gray-400">Ferim:</span> {character.ferimentos.current}/{character.ferimentos.max}</div>
+                <div><span className="text-gray-400">Fadiga:</span> {character.fadiga.current}/{character.fadiga.max}</div>
+              </div>
+            </div>
+          );
+        })}
+        {characters.length === 0 && (
+          <p className="text-gray-400 text-center py-4">Nenhum personagem na campanha.</p>
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden lg:block overflow-x-auto">
         <table className="w-full text-left">
             <thead>
               <tr className="border-b border-white/10">
@@ -60,7 +104,7 @@ const PlayerStatsList: React.FC<{ characters: Character[], isOwner: boolean, onA
                   {isOwner && (
                     <td className="p-3">
                       <button 
-                        onClick={() => navigate(`/new-characters/${character.id}`)}
+                        onClick={() => navigate(`/characters/${character.id}`)}
                         className="text-gray-400 hover:text-gold transition-colors"
                         title={`Ver ficha de ${character.nome}`}
                       >
@@ -72,7 +116,7 @@ const PlayerStatsList: React.FC<{ characters: Character[], isOwner: boolean, onA
               ))}
             </tbody>
           </table>
-      </div>
+        </div>
     </div>
   );
 };
@@ -86,25 +130,136 @@ const ParticleCard: React.FC<{
   onDragStart?: (e: React.DragEvent, card: any) => void;
   isTableau?: boolean;
   style?: React.CSSProperties;
-}> = ({ card, onDragStart, isTableau = false, style }) => (
-  <div 
-    draggable={!!onDragStart}
-    onDragStart={(e) => onDragStart && onDragStart(e, card)}
-    className={`
-      flex-shrink-0 bg-cover bg-center rounded-lg shadow-lg relative
-      origin-bottom transition-all duration-300 ease-out
-      ${isTableau 
-        ? 'w-24 h-36' 
-        : 'w-32 h-44 cursor-grab active:cursor-grabbing hover:z-20 hover:scale-105 hover:-translate-y-2'
+}> = ({ card, onDragStart, isTableau = false, style }) => {
+  const [isMobile, setIsMobile] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragPreviewRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 1024);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Touch drag and drop implementation
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!onDragStart || isTableau) return;
+    
+    e.preventDefault();
+    setIsDragging(true);
+    
+    // Create drag preview
+    const touch = e.touches[0];
+    const preview = document.createElement('div');
+    preview.className = 'fixed pointer-events-none z-[70] opacity-80 transform -translate-x-1/2 -translate-y-1/2';
+    preview.style.width = '128px';
+    preview.style.height = '176px';
+    preview.style.backgroundImage = `url(${particleImageMap[card.id]})`;
+    preview.style.backgroundSize = 'cover';
+    preview.style.backgroundPosition = 'center';
+    preview.style.borderRadius = '8px';
+    preview.style.left = `${touch.clientX}px`;
+    preview.style.top = `${touch.clientY}px`;
+    document.body.appendChild(preview);
+    dragPreviewRef.current = preview;
+
+    // Add visual feedback to original card
+    if (cardRef.current) {
+      cardRef.current.style.opacity = '0.5';
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging || !dragPreviewRef.current) return;
+    
+    e.preventDefault();
+    const touch = e.touches[0];
+    
+    // Update preview position
+    dragPreviewRef.current.style.left = `${touch.clientX}px`;
+    dragPreviewRef.current.style.top = `${touch.clientY}px`;
+
+    // Highlight drop zones
+    const elementUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+    
+    // Remove previous highlight
+    document.querySelectorAll('.touch-drag-over').forEach(el => {
+      el.classList.remove('touch-drag-over');
+    });
+
+    // Add highlight to valid drop zone
+    const dropZone = elementUnder?.closest('[data-drop-zone]');
+    if (dropZone) {
+      dropZone.classList.add('touch-drag-over');
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!isDragging) return;
+    
+    e.preventDefault();
+    setIsDragging(false);
+
+    // Remove drag preview
+    if (dragPreviewRef.current) {
+      document.body.removeChild(dragPreviewRef.current);
+      dragPreviewRef.current = null;
+    }
+
+    // Restore original card opacity
+    if (cardRef.current) {
+      cardRef.current.style.opacity = '1';
+    }
+
+    // Remove all highlights
+    document.querySelectorAll('.touch-drag-over').forEach(el => {
+      el.classList.remove('touch-drag-over');
+    });
+
+    // Handle drop
+    const touch = e.changedTouches[0];
+    const elementUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+    const dropZone = elementUnder?.closest('[data-drop-zone]');
+    
+    if (dropZone) {
+      const boardId = dropZone.getAttribute('data-board-id');
+      if (boardId) {
+        // Trigger the drop logic
+        const dropEvent = new Event('touchDrop') as any;
+        dropEvent.card = card;
+        dropEvent.boardId = boardId;
+        dropZone.dispatchEvent(dropEvent);
       }
-    `}
-    style={{ 
-      backgroundImage: `url(${particleImageMap[card.id]})`,
-      ...style 
-    }}
-    title={card.name}
-  />
-);
+    }
+  };
+
+  return (
+    <div 
+      ref={cardRef}
+      draggable={!!onDragStart && !isMobile}
+      onDragStart={(e) => !isMobile && onDragStart && onDragStart(e, card)}
+      onTouchStart={isMobile ? handleTouchStart : undefined}
+      onTouchMove={isMobile ? handleTouchMove : undefined}
+      onTouchEnd={isMobile ? handleTouchEnd : undefined}
+      className={`
+        flex-shrink-0 bg-cover bg-center rounded-lg shadow-lg relative
+        origin-bottom transition-all duration-300 ease-out
+        ${isTableau 
+          ? 'w-24 h-36' 
+          : `w-32 h-44 cursor-grab active:cursor-grabbing hover:z-20 hover:scale-105 hover:-translate-y-2`
+        }
+        ${isDragging ? 'opacity-50' : ''}
+      `}
+      style={{ 
+        backgroundImage: `url(${particleImageMap[card.id]})`,
+        ...style 
+      }}
+      title={card.name}
+    />
+  );
+};
 
 const MagicDrawer: React.FC<{ 
   isOpen: boolean; 
@@ -112,7 +267,10 @@ const MagicDrawer: React.FC<{
   userCharacters: Character[]; // Characters belonging to the logged-in user
   campaignCharacters: Character[]; // All characters in the campaign
   isOwner: boolean; // GM status
-}> = ({ isOpen, onClose, userCharacters, campaignCharacters, isOwner }) => {
+  onDropCard: (boardId: string, card: any) => void;
+}> = ({ isOpen, onClose, userCharacters, campaignCharacters, isOwner, onDropCard }) => {
+  const { user } = useAuth();
+  
   // Filter States
   const [filterType, setFilterType] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -120,7 +278,7 @@ const MagicDrawer: React.FC<{
   // View States
   const [isMasterView, setIsMasterView] = useState(false);
   const [selectedDeckId, setSelectedDeckId] = useState<string>('all-mine');
-
+  
   const handleDragStart = (e: React.DragEvent, card: any) => {
     e.dataTransfer.setData('application/json', JSON.stringify(card));
   };
@@ -239,7 +397,7 @@ const MagicDrawer: React.FC<{
               <ParticleCard 
                 key={card.id} 
                 card={card} 
-                onDragStart={handleDragStart} 
+                onDragStart={handleDragStart}
               />
             ))
           ) : (
@@ -280,6 +438,7 @@ const MagicDrawer: React.FC<{
           </div>
         </div>
       </div>
+
     </div>
   );
 };
@@ -292,21 +451,40 @@ const MagicCardBoard: React.FC<{
   onDropCard: (boardId: string, card: any) => void;
   canRemove: boolean;
   canDrop: boolean;
-}> = ({ boardId, cards, title, onRemoveCard, onDropCard, canRemove, canDrop }) => (
-  <div 
-    className="bg-black/20 rounded-lg p-4"
-    onDragOver={(e) => {
-      if (canDrop) {
+}> = ({ boardId, cards, title, onRemoveCard, onDropCard, canRemove, canDrop }) => {
+  
+  const handleTouchDrop = (e: any) => {
+    if (!canDrop) return;
+    if (e.card && e.boardId === boardId) {
+      onDropCard(boardId, e.card);
+    }
+  };
+
+  useEffect(() => {
+    const boardElement = document.querySelector(`[data-board-id="${boardId}"]`);
+    if (boardElement) {
+      boardElement.addEventListener('touchDrop', handleTouchDrop);
+      return () => boardElement.removeEventListener('touchDrop', handleTouchDrop);
+    }
+  }, [boardId, canDrop, onDropCard]);
+
+  return (
+    <div 
+      className={`bg-black/20 rounded-lg p-4 transition-all duration-200 ${canDrop ? 'touch-drag-zone' : ''}`}
+      data-drop-zone="true"
+      data-board-id={boardId}
+      onDragOver={(e) => {
+        if (canDrop) {
+          e.preventDefault();
+        }
+      }}
+      onDrop={(e) => {
+        if (!canDrop) return;
         e.preventDefault();
-      }
-    }}
-    onDrop={(e) => {
-      if (!canDrop) return;
-      e.preventDefault();
-      const card = JSON.parse(e.dataTransfer.getData('application/json'));
-      onDropCard(boardId, card);
-    }}
-  >
+        const card = JSON.parse(e.dataTransfer.getData('application/json'));
+        onDropCard(boardId, card);
+      }}
+    >
     <h4 className="font-bold text-gold mb-3">{title}</h4>
     <div className="min-h-[10rem] border-2 border-dashed border-gray-600 rounded-lg p-2 flex flex-wrap gap-3 items-center justify-center">
       {cards.map((card, index) => (
@@ -327,7 +505,8 @@ const MagicCardBoard: React.FC<{
       )}
     </div>
   </div>
-);
+  );
+};
 
 export default function NewCampaign() {
   const { campaignId } = useParams<{ campaignId: string }>();
@@ -341,13 +520,42 @@ export default function NewCampaign() {
   const [isMagicDrawerOpen, setMagicDrawerOpen] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
+  // Auto-scroll chat to bottom
+  useEffect(() => {
+    if (chatEndRef.current) {
+      chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages]);
+
+  // Scroll to bottom on initial load
+  useEffect(() => {
+    if (chatEndRef.current && messages.length > 0) {
+      chatEndRef.current.scrollIntoView({ behavior: 'instant' });
+    }
+  }, []);
+
   // New states for character and card management
   const [campaignCharacters, setCampaignCharacters] = useState<Character[]>([]);
   const [playerBoards, setPlayerBoards] = useState<{[key: string]: any[]}>({});
   const [userCharacters, setUserCharacters] = useState<Character[]>([]); // For the magic drawer
+  const [allUserCharacters, setAllUserCharacters] = useState<Character[]>([]); // All user's characters (for modal)
 
   // New state for collapsible chat
   const [isChatVisible, setIsChatVisible] = useState(true);
+
+  // Check if it's mobile on mount and set chat visibility accordingly
+  useEffect(() => {
+    const checkMobile = () => {
+      const isMobile = window.innerWidth < 1024; // lg breakpoint
+      if (isMobile) {
+        setIsChatVisible(false); // Start collapsed on mobile
+      }
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Magic card boards state
   const [magicCardBoards, setMagicCardBoards] = useState<Record<string, any[]>>({});
@@ -379,6 +587,12 @@ export default function NewCampaign() {
       if (campaignData.magicCardBoards) {
         setMagicCardBoards(prev => ({ ...prev, ...campaignData.magicCardBoards }));
       }
+      
+      // Load GM board from campaign data with real-time sync
+      setPlayerBoards(prevBoards => ({
+        ...prevBoards,
+        'gm': campaignData.gmCards || []
+      }));
     });
 
     // Listener for characters
@@ -387,15 +601,34 @@ export default function NewCampaign() {
       const userChars = allChars.filter(c => c.userId === user.id);
       setUserCharacters(userChars);
       
-      // Initialize boards for all characters if they don't exist
+      // Load active cards for all characters with real-time sync
       setPlayerBoards(prevBoards => {
         const newBoards = {...prevBoards};
         allChars.forEach(char => {
-          if (char.id && !newBoards[char.id]) newBoards[char.id] = [];
+          if (char.id) {
+            // Load the character's active cards from the character data
+            newBoards[char.id] = char.activeCards || [];
+          }
         });
-        if (!newBoards['gm-board']) newBoards['gm-board'] = [];
         return newBoards;
       });
+    });
+
+    // Load ALL user characters (not just campaign ones) for the modal
+    const loadAllUserCharacters = async () => {
+      try {
+        const allChars = await characterService.getByUserId(user.id);
+        setAllUserCharacters(allChars);
+      } catch (error) {
+        console.error('Error loading all user characters:', error);
+      }
+    };
+
+    loadAllUserCharacters();
+
+    // Set up listener for all user characters to keep them updated
+    const unsubscribeAllUserChars = characterService.onUserCharactersChange(user.id, (allChars: Character[]) => {
+      setAllUserCharacters(allChars);
     });
 
     // Listener for chat messages
@@ -410,6 +643,7 @@ export default function NewCampaign() {
     return () => {
       unsubscribeCampaign();
       unsubscribeCharacters();
+      unsubscribeAllUserChars();
       unsubscribeChat();
     };
   }, [campaignId, user?.id, campaign?.gmId]); // campaign.gmId is needed for the chat listener
@@ -473,7 +707,14 @@ export default function NewCampaign() {
   // Get characters available to add to campaign
   const getAvailableCharacters = () => {
     if (!user?.id) return [];
-    return userCharacters.filter(char => !char.campaignId);
+    
+    // Get current NPCs in this campaign
+    const currentNpcIds = campaign?.npcIds || [];
+    
+    return allUserCharacters.filter(char => 
+      !char.campaignId && // Not in any campaign
+      !currentNpcIds.includes(char.id!) // Not an NPC in this campaign
+    );
   };
 
   // Add existing character to campaign
@@ -489,7 +730,7 @@ export default function NewCampaign() {
       
       // Refresh user characters
       const userChars = await characterService.getByUserId(user!.id);
-      setUserCharacters(userChars);
+      setAllUserCharacters(userChars);
       
       setShowAddCharacterModal(false);
     } catch (error) {
@@ -517,31 +758,50 @@ export default function NewCampaign() {
 
   return (
     <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans">
+      <style>{`
+        .touch-drag-over {
+          background-color: rgba(212, 175, 55, 0.2) !important;
+          border: 2px solid rgba(212, 175, 55, 0.6) !important;
+          transform: scale(1.02);
+        }
+        .touch-drag-zone {
+          transition: all 0.2s ease;
+        }
+      `}</style>
       <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-4">
-              <Link to="/new-dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
+            <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+              <Link to="/dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors flex-shrink-0" title="Voltar ao Dashboard">
                 <FiChevronLeft size={20} />
               </Link>
-              <div>
-                <h1 className="text-xl font-bold text-white">{campaign.name}</h1>
-                <p className="text-sm text-gray-400">{campaign.description}</p>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-lg sm:text-xl font-bold text-white truncate">{campaign.name}</h1>
+                <p className="text-xs sm:text-sm text-gray-400 truncate hidden sm:block">{campaign.description}</p>
               </div>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1 sm:gap-2 lg:gap-4">
               <button 
                 onClick={() => setIsChatVisible(!isChatVisible)}
-                className="flex items-center gap-2 px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
+                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
               >
-                <FiMessageSquare /> Chat
+                <FiMessageSquare size={16} />
+                <span className="hidden sm:inline">Chat</span>
               </button>
-              <button onClick={() => setMagicDrawerOpen(true)} className="flex items-center gap-2 px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors">
-                <FiBookOpen /> Partículas
+              <button 
+                onClick={() => setMagicDrawerOpen(!isMagicDrawerOpen)} 
+                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
+              >
+                <FiBookOpen size={16} />
+                <span className="hidden sm:inline">Partículas</span>
               </button>
               {isOwner && (
-                 <Link to={`/new-campaigns/${campaignId}/manage`} className="flex items-center gap-2 px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors">
-                  <FiSettings /> Gerenciar
+                 <Link 
+                   to={`/campaigns/${campaignId}/manage`} 
+                   className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
+                 >
+                  <FiSettings size={16} />
+                  <span className="hidden lg:inline">Gerenciar</span>
                 </Link>
               )}
             </div>
@@ -549,50 +809,69 @@ export default function NewCampaign() {
         </div>
       </nav>
 
-      <main className={`pt-20 h-screen transition-all duration-500 ${isMagicDrawerOpen ? 'pb-[18rem]' : 'pb-4'}`}>
+      <main className={`pt-20 transition-all duration-500 ${isMagicDrawerOpen ? 'pb-[20rem] min-h-screen' : 'pb-4 h-screen'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 h-full">
+            <div className={`grid gap-4 lg:gap-6 h-full ${isChatVisible ? 'grid-cols-1 lg:grid-cols-4' : 'grid-cols-1'}`}>
                 {/* Main Content - Player Stats & Boards */}
-                <div className="h-full flex flex-col gap-6 overflow-y-auto scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent max-h-[calc(100vh-8rem)]"
-                     style={{gridColumn: isChatVisible ? 'span 3' : 'span 4'}}
-                >
-                    <PlayerStatsList characters={campaignCharacters} isOwner={isOwner} onAddCharacter={() => setShowAddCharacterModal(true)} />
+                <div className={`h-full flex flex-col gap-4 lg:gap-6 overflow-y-auto scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent max-h-[calc(100vh-8rem)] ${
+                  isChatVisible ? 'lg:col-span-3' : 'lg:col-span-4'
+                }`}>
+                    <PlayerStatsList characters={campaignCharacters} isOwner={isOwner} onAddCharacter={() => setShowAddCharacterModal(true)} user={user} />
                     
                     {/* Magic Card Boards Section */}
                     <div className="bg-[#1A1625] rounded-lg p-4">
                       <h3 className="text-lg font-bold text-gold mb-4">Tabuleiros de Partículas</h3>
                       <div className="space-y-4">
-                        {isOwner && (
+                        {/* 1. Master's Tabuleiro - Always visible to all users */}
+                        {campaign?.gmId && (
                           <MagicCardBoard 
                             boardId="gm"
                             cards={playerBoards['gm'] || []}
                             title="Tabuleiro do Mestre"
                             onRemoveCard={handleRemoveCard}
                             onDropCard={handleDropCard}
-                            canRemove={true}
+                            canRemove={isOwner}
                             canDrop={isOwner}
                           />
                         )}
-                        {campaignCharacters.map(char => (
+                        
+                        {/* 2. Current user's Tabuleiro - Only their own character boards */}
+                        {userCharacters.map(char => (
                           <MagicCardBoard 
-                            key={char.id}
+                            key={`user-${char.id}`}
                             boardId={char.id!}
                             cards={playerBoards[char.id!] || []}
                             title={`Tabuleiro de ${char.nome}`}
                             onRemoveCard={handleRemoveCard}
                             onDropCard={handleDropCard}
-                            canRemove={isOwner || user?.id === char.userId}
-                            canDrop={user?.id === char.userId}
+                            canRemove={true}
+                            canDrop={true}
                           />
                         ))}
+                        
+                        {/* 3. Other players' Tabuleiros - All other characters in campaign */}
+                        {campaignCharacters
+                          .filter(char => char.userId !== user?.id)
+                          .map(char => (
+                            <MagicCardBoard 
+                              key={`other-${char.id}`}
+                              boardId={char.id!}
+                              cards={playerBoards[char.id!] || []}
+                              title={`Tabuleiro de ${char.nome}`}
+                              onRemoveCard={handleRemoveCard}
+                              onDropCard={handleDropCard}
+                              canRemove={isOwner}
+                              canDrop={false}
+                            />
+                          ))}
                       </div>
                     </div>
                 </div>
 
                 {/* Right Sidebar - Chat */}
                 {isChatVisible && (
-                  <div className="md:col-span-1 h-full flex flex-col bg-[#1A1625] rounded-lg max-h-[calc(100vh-8rem)]">
-                      <div className="flex-1 p-4 overflow-y-auto space-y-4">
+                  <div className="lg:col-span-1 h-full flex flex-col bg-[#1A1625] rounded-lg max-h-[calc(100vh-8rem)] lg:max-h-[calc(100vh-8rem)] max-h-[50vh]">
+                      <div className="flex-1 p-3 lg:p-4 overflow-y-auto space-y-3 lg:space-y-4">
                           {messages.map(msg => {
                               const isCurrentUser = msg.userId === user?.id;
                               return (
@@ -614,7 +893,7 @@ export default function NewCampaign() {
                                       )}
                                     </div>
                                   ) : (
-                                    <div className={`px-4 py-2 rounded-lg max-w-xs md:max-w-sm ${isCurrentUser ? 'bg-lilac text-deep-purple rounded-br-none' : 'bg-[#231F32] text-gray-200 rounded-bl-none'}`}>
+                                    <div className={`px-3 py-2 rounded-lg max-w-xs lg:max-w-sm text-sm lg:text-base ${isCurrentUser ? 'bg-lilac text-deep-purple rounded-br-none' : 'bg-[#231F32] text-gray-200 rounded-bl-none'}`}>
                                         <p>{msg.message}</p>
                                     </div>
                                   )}
@@ -626,17 +905,17 @@ export default function NewCampaign() {
                           })}
                           <div ref={chatEndRef} />
                       </div>
-                      <form onSubmit={handleSendMessage} className="p-4 border-t border-white/10">
+                      <form onSubmit={handleSendMessage} className="p-3 lg:p-4 border-t border-white/10">
                           <div className="flex items-center gap-2">
                               <input
                                 type="text"
                                 value={newMessage}
                                 onChange={(e) => setNewMessage(e.target.value)}
                                 placeholder="Digite sua mensagem..."
-                                className="w-full px-4 py-2 rounded-md bg-[#231F32] text-white placeholder-gray-400 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2]"
+                                className="w-full px-3 lg:px-4 py-2 rounded-md bg-[#231F32] text-white placeholder-gray-400 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2] text-sm lg:text-base"
                               />
-                              <button type="submit" className="p-3 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC]">
-                                  <FiSend />
+                              <button type="submit" className="p-2 lg:p-3 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC]">
+                                  <FiSend size={16} />
                               </button>
                           </div>
                       </form>
@@ -652,6 +931,7 @@ export default function NewCampaign() {
         userCharacters={userCharacters}
         campaignCharacters={campaignCharacters}
         isOwner={isOwner}
+        onDropCard={handleDropCard}
       />
 
       {/* Add Character Modal */}

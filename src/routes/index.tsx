@@ -1,37 +1,28 @@
 import React, { Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 // ---=== Page Imports ===---
 
-// Core Pages
-import Home from '../pages/Landing'; // Assuming Landing.tsx is the home page
-import Login from '../pages/Login';
-import Signup from '../pages/Register'; // Assuming Register.tsx is the signup page
-import ForgotPassword from '../pages/ForgotPassword';
-import Dashboard from '../pages/Dashboard';
+// New Authentication Pages
+import NewLogin from '../pages/NewLogin';
+import NewRegister from '../pages/NewRegister';
+import NewForgotPassword from '../pages/NewForgotPassword';
+
+// New Main Pages
+import NewLanding from '../pages/NewLanding';
+import NewDashboard from '../pages/NewDashboard';
+import NewProfile from '../pages/NewProfile';
 
 // Campaign Pages
-import Campaign from '../pages/Campaign';
 import NewCampaign from '../pages/NewCampaign';
 import NewCampaignManage from '../pages/NewCampaignManage';
 
 // Character Pages
-import CharactersList from '../pages/Characters';
-import CharacterSheet from '../pages/CharacterSheet';
 import NewCharacterSheet from '../pages/NewCharacterSheet';
 
-// New Dashboard
-import NewDashboard from '../pages/NewDashboard';
-
-// New Pages
-import NewLanding from '../pages/NewLanding';
-import NewProfile from '../pages/NewProfile';
-
 // Admin Pages
-import AdminLogin from '../pages/AdminLogin';
-import AdminDashboard from '../pages/AdminDashboard';
-
+import NewAdminDashboard from '../pages/NewAdminDashboard';
 
 // ---=== Helper Components ===---
 
@@ -43,21 +34,60 @@ function LoadingScreen() {
   );
 }
 
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+const AdminOnlyRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
-  const location = useLocation();
 
   if (loading) {
     return <LoadingScreen />;
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!(user as any).isAdmin) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
 };
 
+const RegularUserRoute = ({ children }: { children: React.ReactNode }) => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if ((user as any).isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
+
+  return children;
+};
+
+const SmartRedirect = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Smart redirect based on user type
+  if ((user as any).isAdmin) {
+    return <Navigate to="/admin" replace />;
+  } else {
+    return <Navigate to="/dashboard" replace />;
+  }
+};
 
 // ---=== Main Router ===---
 
@@ -66,32 +96,24 @@ const AppRoutes = () => {
     <Suspense fallback={<LoadingScreen />}>
       <Routes>
         {/* Public Routes */}
-        <Route path="/landing" element={<Home />} /> {/* Old landing page */}
         <Route path="/" element={<NewLanding />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/login" element={<NewLogin />} />
+        <Route path="/register" element={<NewRegister />} />
+        <Route path="/forgot-password" element={<NewForgotPassword />} />
 
-        {/* --- Main App Routes --- */}
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/campaigns/:id" element={<ProtectedRoute><Campaign /></ProtectedRoute>} />
-        <Route path="/characters" element={<ProtectedRoute><CharactersList /></ProtectedRoute>} />
-        <Route path="/characters/:id" element={<ProtectedRoute><CharacterSheet /></ProtectedRoute>} />
-        <Route path="/characters/new" element={<ProtectedRoute><CharacterSheet /></ProtectedRoute>} />
-        
-        {/* --- New Redesigned Routes --- */}
-        <Route path="/new-dashboard" element={<ProtectedRoute><NewDashboard /></ProtectedRoute>} />
-        <Route path="/profile" element={<ProtectedRoute><NewProfile /></ProtectedRoute>} />
-        <Route path="/new-characters/:characterId" element={<ProtectedRoute><NewCharacterSheet /></ProtectedRoute>} />
-        <Route path="/new-campaigns/:campaignId" element={<ProtectedRoute><NewCampaign /></ProtectedRoute>} />
-        <Route path="/new-campaigns/:campaignId/manage" element={<ProtectedRoute><NewCampaignManage /></ProtectedRoute>} />
+        {/* Admin Routes (Admin Only) */}
+        <Route path="/admin" element={<AdminOnlyRoute><NewAdminDashboard /></AdminOnlyRoute>} />
 
-        {/* --- Admin Routes --- */}
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+        {/* Main App Routes (Regular Users Only) */}
+        <Route path="/dashboard" element={<RegularUserRoute><NewDashboard /></RegularUserRoute>} />
+        <Route path="/profile" element={<RegularUserRoute><NewProfile /></RegularUserRoute>} />
+        <Route path="/characters/:characterId" element={<RegularUserRoute><NewCharacterSheet /></RegularUserRoute>} />
+        <Route path="/characters/new" element={<RegularUserRoute><NewCharacterSheet /></RegularUserRoute>} />
+        <Route path="/campaigns/:campaignId" element={<RegularUserRoute><NewCampaign /></RegularUserRoute>} />
+        <Route path="/campaigns/:campaignId/manage" element={<RegularUserRoute><NewCampaignManage /></RegularUserRoute>} />
         
-        {/* Catch-all redirects to the new dashboard */}
-        <Route path="*" element={<Navigate to="/new-dashboard" />} />
+        {/* Catch-all redirects based on user type */}
+        <Route path="*" element={<SmartRedirect />} />
       </Routes>
     </Suspense>
   );

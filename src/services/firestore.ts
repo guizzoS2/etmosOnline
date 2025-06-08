@@ -613,6 +613,41 @@ export const chatService = {
   }
 };
 
+// User limits service
+export const userLimitsService = {
+  // Get user limits
+  async getUserLimits(userId: string): Promise<{characterLimit: number, campaignLimit: number}> {
+    try {
+      const limitsDoc = await getDoc(doc(db, 'userLimits', userId));
+      if (limitsDoc.exists()) {
+        return limitsDoc.data() as {characterLimit: number, campaignLimit: number};
+      }
+      
+      // Fall back to system defaults if no user-specific limits
+      const systemDoc = await getDoc(doc(db, 'systemConfig', 'limits'));
+      if (systemDoc.exists()) {
+        const systemLimits = systemDoc.data();
+        return {
+          characterLimit: systemLimits.defaultCharacterLimit || 5,
+          campaignLimit: systemLimits.defaultCampaignLimit || 3
+        };
+      }
+      
+      // Hard-coded fallback
+      return {
+        characterLimit: 5,
+        campaignLimit: 3
+      };
+    } catch (error) {
+      console.error('Error getting user limits:', error);
+      return {
+        characterLimit: 5,
+        campaignLimit: 3
+      };
+    }
+  }
+};
+
 // Admin service for managing admin accounts
 export const adminService = {
   // Initialize admin account

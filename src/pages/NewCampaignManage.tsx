@@ -31,9 +31,9 @@ interface PrivateRollResult {
 }
 
 const SectionCard: React.FC<{ title: string; children: React.ReactNode; className?: string }> = ({ title, children, className = '' }) => (
-  <div className={`bg-[#1a1625] rounded-xl p-6 border border-white/10 ${className}`}>
-    <h3 className="text-xl font-bold text-etmos-gold playfair-display mb-4">{title}</h3>
-    <div className="space-y-4">{children}</div>
+  <div className={`bg-[#1a1625] rounded-xl p-4 lg:p-6 border border-white/10 ${className}`}>
+    <h3 className="text-lg lg:text-xl font-bold text-etmos-gold playfair-display mb-3 lg:mb-4">{title}</h3>
+    <div className="space-y-3 lg:space-y-4">{children}</div>
   </div>
 );
 
@@ -69,7 +69,7 @@ export default function NewCampaignManage() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   const isOwner = campaign?.gmId === user?.id;
-  const inviteLink = `${window.location.origin}/new-campaigns/${campaignId}`;
+      const inviteLink = `${window.location.origin}/campaigns/${campaignId}`;
 
   useEffect(() => {
     if (!campaignId || !user) return;
@@ -295,7 +295,7 @@ export default function NewCampaignManage() {
     if (!campaignId) return;
     try {
       await campaignService.delete(campaignId);
-      navigate('/new-dashboard');
+      navigate('/dashboard');
     } catch (error) {
       console.error("Failed to delete campaign:", error);
       alert("Houve um erro ao deletar a campanha.");
@@ -318,7 +318,7 @@ export default function NewCampaignManage() {
       <div className="min-h-screen bg-etmos-dark text-white flex items-center justify-center">
         <div className="text-center p-4">
           <p className="text-red-400 text-xl mb-4">{error}</p>
-          <Link to="/new-dashboard" className="text-etmos-gold hover:underline">
+          <Link to="/dashboard" className="text-etmos-gold hover:underline">
             Voltar ao Dashboard
           </Link>
         </div>
@@ -327,7 +327,7 @@ export default function NewCampaignManage() {
   }
   
   if (!isOwner) {
-    return <Navigate to={`/new-campaigns/${campaignId}`} replace />;
+    return <Navigate to={`/campaigns/${campaignId}`} replace />;
   }
 
   return (
@@ -335,13 +335,13 @@ export default function NewCampaignManage() {
       <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-4">
-                <Link to={`/new-campaigns/${campaignId}`} className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar para a Campanha">
+            <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+                <Link to={`/campaigns/${campaignId}`} className="text-white p-2 rounded-full hover:bg-white/10 transition-colors flex-shrink-0" title="Voltar para a Campanha">
                     <FiChevronLeft size={20} />
                 </Link>
-                <div>
-                    <h1 className="text-xl font-bold text-white">Gerenciar Campanha</h1>
-                    <p className="text-sm text-gray-400">{campaign?.name}</p>
+                <div className="min-w-0 flex-1">
+                    <h1 className="text-lg sm:text-xl font-bold text-white truncate">Gerenciar Campanha</h1>
+                    <p className="text-xs sm:text-sm text-gray-400 truncate hidden sm:block">{campaign?.name}</p>
                 </div>
             </div>
             {/* Action buttons can be added here if needed */}
@@ -349,31 +349,31 @@ export default function NewCampaignManage() {
         </div>
       </nav>
       
-      <main className="max-w-7xl mx-auto py-24 px-4 sm:px-6 lg:px-8">
-        <header className="mb-10">
-          <h1 className="text-4xl font-bold text-etmos-gold playfair-display">Gerenciamento Avançado</h1>
-          <p className="text-gray-400 mt-2">Editando as configurações de "{campaign?.name}"</p>
+      <main className="max-w-7xl mx-auto py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
+        <header className="mb-6 sm:mb-10">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-etmos-gold playfair-display">Gerenciamento Avançado</h1>
+          <p className="text-gray-400 mt-2 text-sm sm:text-base">Editando as configurações de "{campaign?.name}"</p>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
           {/* Left Column */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className="lg:col-span-2 space-y-6 lg:space-y-8">
             {/* Detailed Player Info */}
             <SectionCard title="Jogadores na Campanha">
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
                 {campaignCharacters.map((character) => (
-                  <div key={character.id} className="bg-[#231F32]/70 rounded-lg p-4 border border-white/10 relative group">
-                    <div className="flex justify-between items-start mb-3">
-                      <h4 className="font-bold text-etmos-gold text-base">{character.nome}</h4>
-                      <div className="flex items-center gap-1">
-                        <Link to={`/new-characters/${character.id}`} target="_blank" rel="noopener noreferrer" className="p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-0 group-hover:opacity-100" title="Abrir ficha">
-                          <FiExternalLink size={14} />
-                        </Link>
-                        <button onClick={() => {if (confirm(`Remover ${character.nome} da campanha?`)) {removeCharacterFromCampaign(character.id!);}}} className="p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-0 group-hover:opacity-100" title="Remover personagem">
-                          <FiUserMinus size={14} />
-                        </button>
+                                      <div key={character.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
+                      <div className="flex justify-between items-start mb-3">
+                        <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{character.nome}</h4>
+                        <div className="flex items-center gap-1">
+                          <Link to={`/characters/${character.id}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
+                            <FiExternalLink size={14} />
+                          </Link>
+                          <button onClick={() => {if (confirm(`Remover ${character.nome} da campanha?`)) {removeCharacterFromCampaign(character.id!);}}} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover personagem">
+                            <FiUserMinus size={14} />
+                          </button>
+                        </div>
                       </div>
-                    </div>
                     {/* Simplified Stats */}
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
                       <div><span className="text-gray-400">Nível:</span> {character.nivel}</div>
@@ -394,9 +394,9 @@ export default function NewCampaignManage() {
 
             {/* NPC Management */}
             <SectionCard title="Gerenciar NPCs">
-               <div className="flex justify-end gap-2 mb-4">
-                 <button onClick={() => setShowAddNpcModal(true)} className="px-4 py-2 rounded-md bg-white/5 text-white font-semibold hover:bg-white/10 flex items-center gap-2 text-sm"><FiPlus /> Adicionar Existente</button>
-                 <Link to={`/characters/new?redirect=campaign-owner&campaignId=${campaignId}&addAsNpc=true`} className="px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center gap-2 text-sm"><FiPlus /> Criar Novo NPC</Link>
+               <div className="flex flex-col sm:flex-row sm:justify-end gap-2 mb-4">
+                 <button onClick={() => setShowAddNpcModal(true)} className="px-3 lg:px-4 py-2 rounded-md bg-white/5 text-white font-semibold hover:bg-white/10 flex items-center justify-center gap-2 text-sm"><FiPlus /> Adicionar Existente</button>
+                 <Link to={`/characters/new?redirect=campaign-owner&campaignId=${campaignId}&addAsNpc=true`} className="px-3 lg:px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2 text-sm"><FiPlus /> Criar Novo NPC</Link>
                </div>
                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                   {campaignNpcs.map((npc) => (
@@ -406,7 +406,7 @@ export default function NewCampaignManage() {
                           <p className="text-xs text-gray-400">Nível {npc.nivel}</p>
                        </div>
                        <div className="flex items-center gap-1">
-                          <Link to={`/new-characters/${npc.id}`} target="_blank" rel="noopener noreferrer" className="p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10" title="Abrir ficha"><FiExternalLink size={14} /></Link>
+                          <Link to={`/characters/${npc.id}`} target="_blank" rel="noopener noreferrer" className="p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10" title="Abrir ficha"><FiExternalLink size={14} /></Link>
                           <button onClick={() => removeCharacterAsNpc(npc.id!)} className="p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10" title="Remover NPC"><FiTrash2 size={14} /></button>
                        </div>
                     </div>
@@ -437,7 +437,7 @@ export default function NewCampaignManage() {
           </div>
 
           {/* Right Column */}
-          <div className="space-y-8">
+          <div className="space-y-6 lg:space-y-8">
             {/* General Settings */}
             <SectionCard title="Configurações Gerais">
               <div>

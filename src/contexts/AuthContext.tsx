@@ -47,12 +47,29 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         try {
+          // Check if user is admin first
+          const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
+          if (adminDoc.exists()) {
+            // Set admin as user for navigation purposes
+            setUser({
+              id: firebaseUser.uid,
+              email: firebaseUser.email!,
+              displayName: 'Administrator',
+              createdAt: new Date(),
+              updatedAt: new Date(),
+              isAdmin: true
+            } as User & { isAdmin: boolean });
+            setLoading(false);
+            return;
+          }
+
+          // For regular users, get user data from Firestore
           const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
           if (userDoc.exists()) {
             setUser(userDoc.data() as User);
           } else {
             // If user document doesn't exist but Firebase auth user exists,
-            // this might be an admin or legacy user - handle gracefully
+            // this might be a legacy user - handle gracefully
             setUser({
               id: firebaseUser.uid,
               email: firebaseUser.email!,
@@ -136,13 +153,30 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const signIn = async (email: string, password: string) => {
     try {
-      // First check if email is whitelisted
+      const { user: firebaseUser } = await signInWithEmailAndPassword(auth, email, password);
+      
+      // Check if user is admin first
+      const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
+      if (adminDoc.exists()) {
+        // Set admin as user for navigation purposes
+        setUser({
+          id: firebaseUser.uid,
+          email: firebaseUser.email!,
+          displayName: 'Administrator',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          isAdmin: true
+        } as User & { isAdmin: boolean });
+        return;
+      }
+
+      // For regular users, check whitelist
       const isWhitelisted = await isEmailWhitelisted(email);
       if (!isWhitelisted) {
+        await signOut(auth);
         throw new Error('Este email não está autorizado para acessar a plataforma. Entre em contato com o administrador.');
       }
 
-      const { user: firebaseUser } = await signInWithEmailAndPassword(auth, email, password);
       // Get user data from Firestore
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
       if (userDoc.exists()) {

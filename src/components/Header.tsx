@@ -42,6 +42,30 @@ export default function Header({
     if (backButtonLink) {
       // Use provided back link if available
       navigate(backButtonLink);
+    } else if (location.pathname.includes('/characters/')) {
+      // Character sheet pages → try to determine origin
+      const referrer = document.referrer;
+      if (referrer.includes('/campaigns/')) {
+        // Came from campaign, try to extract campaign ID
+        const campaignMatch = referrer.match(/\/campaigns\/([^\/]+)/);
+        if (campaignMatch) {
+          navigate(`/campaigns/${campaignMatch[1]}`);
+        } else {
+          navigate('/dashboard');
+        }
+      } else if (referrer.includes('/dashboard')) {
+        navigate('/dashboard');
+      } else {
+        navigate('/dashboard');
+      }
+    } else if (location.pathname.includes('/campaigns/') && location.pathname.includes('/manage')) {
+      // Campaign management → campaign page
+      const campaignId = location.pathname.split('/campaigns/')[1]?.split('/')[0];
+      if (campaignId) {
+        navigate(`/campaigns/${campaignId}`);
+      } else {
+        navigate('/dashboard');
+      }
     } else if (location.pathname.includes('/campaigns/') && location.pathname.includes('/owner')) {
       // Campaign owner page → go to campaign page
       const campaignId = location.pathname.split('/campaigns/')[1]?.split('/')[0];
@@ -51,10 +75,10 @@ export default function Header({
         navigate('/dashboard');
       }
     } else if (location.pathname.includes('/campaigns/')) {
-      // Campaign pages → go to dashboard
+      // Campaign pages → dashboard
       navigate('/dashboard');
-    } else if (location.pathname.includes('/characters/')) {
-      // Character pages → go to dashboard
+    } else if (location.pathname.includes('/profile')) {
+      // Profile pages → dashboard
       navigate('/dashboard');
     } else {
       // Default fallback
