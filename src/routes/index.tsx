@@ -24,13 +24,16 @@ import NewCharacterSheet from '../pages/NewCharacterSheet';
 // New Dashboard
 import NewDashboard from '../pages/NewDashboard';
 
+// New Pages
+import NewLanding from '../pages/NewLanding';
+import NewProfile from '../pages/NewProfile';
+
 // Admin Pages
 import AdminLogin from '../pages/AdminLogin';
 import AdminDashboard from '../pages/AdminDashboard';
 
 
 // ---=== Helper Components ===---
-import NewDashboard from '../pages/NewDashboard';
 
 function LoadingScreen() {
   return (
@@ -63,7 +66,8 @@ const AppRoutes = () => {
     <Suspense fallback={<LoadingScreen />}>
       <Routes>
         {/* Public Routes */}
-        <Route path="/" element={<Home />} />
+        <Route path="/landing" element={<Home />} /> {/* Old landing page */}
+        <Route path="/" element={<NewLanding />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -77,6 +81,7 @@ const AppRoutes = () => {
         
         {/* --- New Redesigned Routes --- */}
         <Route path="/new-dashboard" element={<ProtectedRoute><NewDashboard /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><NewProfile /></ProtectedRoute>} />
         <Route path="/new-characters/:characterId" element={<ProtectedRoute><NewCharacterSheet /></ProtectedRoute>} />
         <Route path="/new-campaigns/:campaignId" element={<ProtectedRoute><NewCampaign /></ProtectedRoute>} />
         <Route path="/new-campaigns/:campaignId/manage" element={<ProtectedRoute><NewCampaignManage /></ProtectedRoute>} />

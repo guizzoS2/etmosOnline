@@ -44,6 +44,7 @@ export interface Character {
   };
   selectedCards: string[];
   activeCards: any[];
+  isNPC?: boolean;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -57,6 +58,7 @@ export interface Campaign {
   status: 'planning' | 'active' | 'completed' | 'paused';
   gmCards?: any[];
   npcIds?: string[];
+  magicCardBoards?: Record<string, any[]>;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   imgUrl?: string;

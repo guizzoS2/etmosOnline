@@ -1,10 +1,13 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { campaignService, characterService, chatService } from '../services/firestore';
 import type { Campaign, Character, ChatMessage } from '../types/index';
-import { FiSend, FiUsers, FiBookOpen, FiSettings, FiX, FiHeart, FiZap, FiShield, FiEye, FiMessageSquare } from 'react-icons/fi';
+import { FiSend, FiBookOpen, FiSettings, FiX, FiEye, FiMessageSquare, FiFilter, FiSearch, FiChevronDown, FiStar, FiChevronLeft, FiPlus } from 'react-icons/fi';
 import { magicCardsData } from '../lib/magicCardsData';
+import { preloadParticleImages } from '../lib/imageUtils';
+
+const particleImageMap = preloadParticleImages();
 
 const DefaultAvatar: React.FC<{ name: string, size?: string }> = ({ name, size = 'w-8 h-8' }) => {
   const initial = name ? name.charAt(0).toUpperCase() : '?';
@@ -18,12 +21,20 @@ const DefaultAvatar: React.FC<{ name: string, size?: string }> = ({ name, size =
   )
 };
 
-const PlayerStatsList: React.FC<{ characters: Character[], isOwner: boolean }> = ({ characters, isOwner }) => {
+const PlayerStatsList: React.FC<{ characters: Character[], isOwner: boolean, onAddCharacter: () => void }> = ({ characters, isOwner, onAddCharacter }) => {
   const navigate = useNavigate();
 
   return (
     <div className="bg-[#1A1625] rounded-lg p-4">
-      <h3 className="text-lg font-bold text-gold mb-4">Personagens na Campanha</h3>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-lg font-bold text-gold">Personagens na Campanha</h3>
+        <button 
+          onClick={onAddCharacter}
+          className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-md bg-[#8A63D2] text-white font-medium hover:bg-[#7B58BC] transition-colors"
+        >
+          <FiPlus size={16} /> Novo Personagem
+        </button>
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left">
             <thead>
@@ -39,13 +50,12 @@ const PlayerStatsList: React.FC<{ characters: Character[], isOwner: boolean }> =
             <tbody>
               {characters.map((character) => (
                 <tr key={character.id} className="border-b border-white/5 last:border-b-0">
-                  <td className="p-3 font-medium text-white flex items-center gap-3">
-                    <DefaultAvatar name={character.nome} />
+                  <td className="p-3 font-medium text-white">
                     {character.nome}
                   </td>
                   <td className="p-3 text-gray-300">{character.anoEscolar}º</td>
-                  <td className="p-3 text-gray-300">{character.ferimentos.current}</td>
-                  <td className="p-3 text-gray-300">{character.fadiga.current}</td>
+                  <td className="p-3 text-gray-300">{`${character.ferimentos.current} / ${character.ferimentos.max}`}</td>
+                  <td className="p-3 text-gray-300">{`${character.fadiga.current} / ${character.fadiga.max}`}</td>
                   <td className="p-3 text-gray-300">{character.idade}</td>
                   {isOwner && (
                     <td className="p-3">
@@ -67,33 +77,208 @@ const PlayerStatsList: React.FC<{ characters: Character[], isOwner: boolean }> =
   );
 };
 
-const StatDisplay: React.FC<{ icon: React.ReactNode; value: number; label: string; }> = ({ icon, value, label }) => (
-  <div className="flex items-center gap-3 bg-white/5 p-3 rounded-lg">
-    <div className="text-gold text-2xl">{icon}</div>
-    <div>
-      <div className="text-xl font-bold">{value}</div>
-      <div className="text-sm text-gray-400">{label}</div>
-    </div>
-  </div>
+// =======================================================================================
+// NEW MAGIC DRAWER & PARTICLE CARD COMPONENTS
+// =======================================================================================
+
+const ParticleCard: React.FC<{ 
+  card: any; 
+  onDragStart?: (e: React.DragEvent, card: any) => void;
+  isTableau?: boolean;
+  style?: React.CSSProperties;
+}> = ({ card, onDragStart, isTableau = false, style }) => (
+  <div 
+    draggable={!!onDragStart}
+    onDragStart={(e) => onDragStart && onDragStart(e, card)}
+    className={`
+      flex-shrink-0 bg-cover bg-center rounded-lg shadow-lg relative
+      origin-bottom transition-all duration-300 ease-out
+      ${isTableau 
+        ? 'w-24 h-36' 
+        : 'w-32 h-44 cursor-grab active:cursor-grabbing hover:z-20 hover:scale-105 hover:-translate-y-2'
+      }
+    `}
+    style={{ 
+      backgroundImage: `url(${particleImageMap[card.id]})`,
+      ...style 
+    }}
+    title={card.name}
+  />
 );
 
-const CharacterInfoPanel: React.FC<{ character: Character | null, isOwner: boolean }> = ({ character, isOwner }) => {
-  if (!character) {
-    return (
-      <div className="bg-[#1A1625] rounded-lg p-4 mb-6">
-        <h3 className="text-lg font-bold text-gold">Visão do Mestre</h3>
-        <p className="text-gray-400 mt-1">Selecione um jogador na lista para ver seus detalhes e seu tabuleiro de partículas.</p>
-      </div>
-    );
-  }
+const MagicDrawer: React.FC<{ 
+  isOpen: boolean; 
+  onClose: () => void;
+  userCharacters: Character[]; // Characters belonging to the logged-in user
+  campaignCharacters: Character[]; // All characters in the campaign
+  isOwner: boolean; // GM status
+}> = ({ isOpen, onClose, userCharacters, campaignCharacters, isOwner }) => {
+  // Filter States
+  const [filterType, setFilterType] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  // View States
+  const [isMasterView, setIsMasterView] = useState(false);
+  const [selectedDeckId, setSelectedDeckId] = useState<string>('all-mine');
+
+  const handleDragStart = (e: React.DragEvent, card: any) => {
+    e.dataTransfer.setData('application/json', JSON.stringify(card));
+  };
+  
+  const categoryNameMapping: { [key: string]: string } = {
+    funcoes: 'Função',
+    objetos: 'Objeto',
+    caracteristicas: 'Característica',
+    complementos: 'Complemento'
+  };
+  
+  // Determine which cards to show based on view mode and selected deck
+  const particleSource = useMemo(() => {
+    const allCards = Object.values(magicCardsData).flat();
+
+    if (isOwner && isMasterView) {
+      return allCards; // GM Master View: All cards
+    }
+    
+    let targetCharacter;
+    if (isOwner) { // GM is viewing a specific character's deck
+      targetCharacter = campaignCharacters.find(c => c.id === selectedDeckId);
+    } else { // Player is viewing their own decks
+      if (selectedDeckId === 'all-mine') {
+        const allUserCardIds = new Set(userCharacters.flatMap(c => c.selectedCards));
+        return allCards.filter(card => allUserCardIds.has(card.id));
+      }
+      targetCharacter = userCharacters.find(c => c.id === selectedDeckId);
+    }
+
+    if (targetCharacter) {
+      const charCardIds = new Set(targetCharacter.selectedCards);
+      return allCards.filter(card => charCardIds.has(card.id));
+    }
+
+    return []; // Default to empty if no selection matches
+  }, [isOwner, isMasterView, selectedDeckId, userCharacters, campaignCharacters]);
+
+  const filteredParticles = useMemo(() => {
+    return particleSource.filter(card => {
+      const typeMatch = filterType ? card.category === filterType : true;
+      const searchMatch = searchTerm ? card.name.toLowerCase().includes(searchTerm.toLowerCase()) : true;
+      return typeMatch && searchMatch;
+    });
+  }, [particleSource, filterType, searchTerm]);
+
+  const categories = Object.keys(magicCardsData);
+
+  // When the drawer opens or owner status changes, reset view
+  useEffect(() => {
+    if (isOpen) {
+      if (isOwner) {
+        // Only set if the selected ID is not a valid character ID or is different from the first one
+        if (!campaignCharacters.find(c => c.id === selectedDeckId)) {
+          setSelectedDeckId(campaignCharacters[0]?.id || '');
+        }
+      } else {
+        setSelectedDeckId('all-mine');
+      }
+      setIsMasterView(false);
+    }
+  }, [isOpen, isOwner, campaignCharacters, selectedDeckId]);
+
 
   return (
-    <div className="bg-[#1A1625] rounded-lg p-4 mb-6">
-      <h3 className="text-lg font-bold text-gold">{character.nome}</h3>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-        <StatDisplay icon={<FiHeart />} value={character.ferimentos.current} label="Ferimentos" />
-        <StatDisplay icon={<FiZap />} value={character.fadiga.current} label="Fadiga" />
-        <StatDisplay icon={<FiShield />} value={character.nivel} label="Nível" />
+    <div 
+      className={`fixed bottom-0 left-0 right-0 z-[60] text-white
+                  transform transition-transform duration-500 ease-in-out
+                  ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
+    >
+      <div className="bg-gradient-to-t from-[#100C19] to-[#1A1625]/90 backdrop-blur-md border-t-2 border-gold/50 pt-3 pb-4 rounded-t-lg">
+        {/* Drawer Header */}
+        <div className="flex justify-between items-center mb-2 px-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <h3 className="text-xl font-bold text-gold playfair-display">Partículas</h3>
+            
+            {/* Deck Selector */}
+            <div className="relative">
+              <select 
+                value={selectedDeckId}
+                onChange={(e) => setSelectedDeckId(e.target.value)}
+                disabled={isMasterView}
+                className="appearance-none bg-[#100C19] border border-white/10 rounded-full py-1.5 pl-4 pr-8 text-sm
+                           focus:outline-none focus:ring-2 focus:ring-gold/50 disabled:opacity-50"
+              >
+                {isOwner ? (
+                  campaignCharacters.map(char => <option key={char.id} value={char.id}>{char.nome}</option>)
+                ) : (
+                  <>
+                    <option value="all-mine">Todas as minhas</option>
+                    {userCharacters.map(char => <option key={char.id} value={char.id}>{char.nome}</option>)}
+                  </>
+                )}
+              </select>
+              <FiChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"/>
+            </div>
+
+            {/* Master View Toggle */}
+            {isOwner && (
+              <button 
+                onClick={() => setIsMasterView(!isMasterView)}
+                className={`flex items-center gap-2 px-3 py-1 text-xs rounded-full transition-colors
+                           ${isMasterView ? 'bg-gold text-deep-purple font-semibold' : 'bg-white/10 hover:bg-white/20'}`}
+              >
+                <FiStar size={12} /> Visão do Mestre
+              </button>
+            )}
+          </div>
+          <button onClick={onClose} className="p-2 text-3xl hover:text-gold">&times;</button>
+        </div>
+
+        {/* Card Hand */}
+        <div className="flex gap-4 overflow-x-auto p-4 min-h-[14rem] items-center">
+          {filteredParticles.length > 0 ? (
+            filteredParticles.map((card) => (
+              <ParticleCard 
+                key={card.id} 
+                card={card} 
+                onDragStart={handleDragStart} 
+              />
+            ))
+          ) : (
+            <div className="flex items-center justify-center w-full">
+              <p className="text-gray-400">Nenhuma partícula para exibir.</p>
+            </div>
+          )}
+        </div>
+        
+        {/* Filters */}
+        <div className="flex justify-start items-center gap-2 mt-2 px-4">
+          <FiFilter className="text-gray-400"/>
+          <button 
+             onClick={() => setFilterType(null)} 
+             className={`px-3 py-1 text-xs rounded-full transition-colors ${!filterType ? 'bg-gold text-deep-purple font-semibold' : 'bg-white/10 hover:bg-white/20'}`}
+           >
+            Todas
+          </button>
+          {categories.map(category => (
+            <button 
+              key={category} 
+              onClick={() => setFilterType(categoryNameMapping[category])}
+              className={`px-3 py-1 text-xs rounded-full capitalize transition-colors ${filterType === categoryNameMapping[category] ? 'bg-gold text-deep-purple font-semibold' : 'bg-white/10 hover:bg-white/20'}`}
+            >
+              {category.replace('caracteristicas', 'caracts.')}
+            </button>
+          ))}
+          <div className="relative ml-auto">
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input 
+              type="text"
+              placeholder="Buscar..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="bg-[#100C19] border border-white/10 rounded-full py-1.5 pl-10 pr-4 text-sm w-36
+                         focus:outline-none focus:ring-2 focus:ring-gold/50"
+            />
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -106,26 +291,31 @@ const MagicCardBoard: React.FC<{
   onRemoveCard: (boardId: string, cardIndex: number) => void;
   onDropCard: (boardId: string, card: any) => void;
   canRemove: boolean;
-}> = ({ boardId, cards, title, onRemoveCard, onDropCard, canRemove }) => (
+  canDrop: boolean;
+}> = ({ boardId, cards, title, onRemoveCard, onDropCard, canRemove, canDrop }) => (
   <div 
     className="bg-black/20 rounded-lg p-4"
-    onDragOver={(e) => e.preventDefault()}
+    onDragOver={(e) => {
+      if (canDrop) {
+        e.preventDefault();
+      }
+    }}
     onDrop={(e) => {
+      if (!canDrop) return;
       e.preventDefault();
       const card = JSON.parse(e.dataTransfer.getData('application/json'));
       onDropCard(boardId, card);
     }}
   >
     <h4 className="font-bold text-gold mb-3">{title}</h4>
-    <div className="min-h-[6rem] border-2 border-dashed border-gray-600 rounded-lg p-2 flex flex-wrap gap-2">
+    <div className="min-h-[10rem] border-2 border-dashed border-gray-600 rounded-lg p-2 flex flex-wrap gap-3 items-center justify-center">
       {cards.map((card, index) => (
-         <div key={index} className="bg-[#231F32] rounded-md p-2 relative text-center">
-           <span className="font-bold text-sm text-white">{card.abbr}</span>
-           <p className="text-xs text-gray-400">{card.name}</p>
+         <div key={index} className="relative">
+           <ParticleCard card={card} isTableau={true} />
            {canRemove && (
             <button
               onClick={() => onRemoveCard(boardId, index)}
-              className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full h-4 w-4 flex items-center justify-center text-xs"
+              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full h-5 w-5 flex items-center justify-center text-xs z-10 hover:scale-110 transition-transform"
             >
               <FiX />
             </button>
@@ -139,79 +329,10 @@ const MagicCardBoard: React.FC<{
   </div>
 );
 
-const MagicDrawer: React.FC<{ 
-  isOpen: boolean; 
-  onClose: () => void;
-  userCharacters: Character[];
-  isOwner: boolean;
-  onRemoveCard: (boardId: string, cardIndex: number) => void;
-  onDropCard: (boardId: string, card: any) => void;
-  canRemove: boolean;
-}> = ({ isOpen, onClose, userCharacters, isOwner, onRemoveCard, onDropCard, canRemove }) => {
-  const [activeTab, setActiveTab] = useState('funcoes');
-
-  const handleDragStart = (e: React.DragEvent, card: any) => {
-    e.dataTransfer.setData('application/json', JSON.stringify(card));
-  };
-
-  const renderCard = (card: any) => (
-    <div
-      key={card.id}
-      draggable
-      onDragStart={(e) => handleDragStart(e, card)}
-      className="bg-[#231F32] rounded-md p-2 cursor-grab active:cursor-grabbing text-center"
-    >
-      <span className="font-bold text-sm text-white">{card.abbr}</span>
-      <p className="text-xs text-gray-400">{card.name}</p>
-    </div>
-  );
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-y-0 right-0 w-full sm:w-96 bg-[#1A1625] border-l border-white/10 z-[60] p-4 transform transition-transform flex flex-col">
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="text-lg font-bold text-gold">Partículas Mágicas</h3>
-        <button onClick={onClose} className="text-gray-400 hover:text-white p-2 text-2xl">&times;</button>
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        {isOwner ? (
-            // GM View: Tabs with all cards
-            <>
-              <div className="flex border-b border-white/10 mb-4">
-                <button onClick={() => setActiveTab('funcoes')} className={`px-4 py-2 text-sm font-semibold ${activeTab === 'funcoes' ? 'text-gold border-b-2 border-gold' : 'text-gray-400'}`}>Funções</button>
-                <button onClick={() => setActiveTab('objetos')} className={`px-4 py-2 text-sm font-semibold ${activeTab === 'objetos' ? 'text-gold border-b-2 border-gold' : 'text-gray-400'}`}>Objetos</button>
-                <button onClick={() => setActiveTab('caracteristicas')} className={`px-4 py-2 text-sm font-semibold ${activeTab === 'caracteristicas' ? 'text-gold border-b-2 border-gold' : 'text-gray-400'}`}>Caracts.</button>
-                <button onClick={() => setActiveTab('complementos')} className={`px-4 py-2 text-sm font-semibold ${activeTab === 'complementos' ? 'text-gold border-b-2 border-gold' : 'text-gray-400'}`}>Complem.</button>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {magicCardsData[activeTab as keyof typeof magicCardsData].map(renderCard)}
-              </div>
-            </>
-        ) : (
-            // Player View: Cards from their character sheets
-            userCharacters.map(char => (
-              <div key={char.id} className="mb-4">
-                 <h4 className="font-bold text-gold mb-2">{char.nome}</h4>
-                 <div className="grid grid-cols-3 gap-2">
-                   {char.selectedCards.map(cardId => {
-                      const allCards = Object.values(magicCardsData).flat();
-                      const card = allCards.find((c: any) => c.id === cardId);
-                      return card ? renderCard(card) : null;
-                   })}
-                 </div>
-              </div>
-            ))
-        )}
-      </div>
-    </div>
-  );
-};
-
 export default function NewCampaign() {
   const { campaignId } = useParams<{ campaignId: string }>();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
@@ -222,82 +343,87 @@ export default function NewCampaign() {
 
   // New states for character and card management
   const [campaignCharacters, setCampaignCharacters] = useState<Character[]>([]);
-  const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(null);
   const [playerBoards, setPlayerBoards] = useState<{[key: string]: any[]}>({});
   const [userCharacters, setUserCharacters] = useState<Character[]>([]); // For the magic drawer
 
   // New state for collapsible chat
   const [isChatVisible, setIsChatVisible] = useState(true);
 
+  // Magic card boards state
+  const [magicCardBoards, setMagicCardBoards] = useState<Record<string, any[]>>({});
+
+  // Add character modal states
+  const [showAddCharacterModal, setShowAddCharacterModal] = useState(false);
+  const [newCharacterName, setNewCharacterName] = useState('');
+  const [showCreateCharacterPrompt, setShowCreateCharacterPrompt] = useState(false);
+
+  const mainContentRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    if (!campaignId || !user) {
-      setError("Informações inválidas para carregar a campanha.");
+    if (!campaignId || !user?.id) {
       setLoading(false);
       return;
     }
 
-    // Listener for campaign characters
-    const unsubscribeCampaignChars = characterService.onCampaignCharactersChange(campaignId, (characters) => {
-      setCampaignCharacters(characters);
-      
-      // Initialize player boards
-      const initialBoards: {[key: string]: any[]} = {};
-      if (campaign?.gmCards?.length) {
-        initialBoards['gm'] = campaign.gmCards;
-      }
-      characters.forEach(character => {
-        if (character.id && character.activeCards?.length) {
-          initialBoards[character.id] = character.activeCards;
-        } else if (character.id) {
-          initialBoards[character.id] = [];
-        }
-      });
-      setPlayerBoards(initialBoards);
-    });
-    
-    // Listener for user's own characters (for magic drawer source)
-    const unsubscribeUserChars = characterService.onUserCharactersChange(user.id, (characters) => {
-      setUserCharacters(characters);
-    });
+    setLoading(true);
 
-    const loadCampaignData = async () => {
-      try {
-        setLoading(true);
-        const campaignData = await campaignService.getById(campaignId);
-        if (!campaignData) {
-          setError("Campanha não encontrada.");
-          setLoading(false);
-          return;
-        }
-        
-        // This is now handled by the real-time listener
-        // const playerChars = await characterService.getByCampaignId(campaignId);
-        setCampaign(campaignData);
-        // setPlayers(playerChars);
-      } catch (err) {
-        setError("Falha ao carregar os dados da campanha.");
-        console.error(err);
-      } finally {
+    // Listener for campaign data
+    const unsubscribeCampaign = campaignService.onCampaignChange(campaignId, (campaignData: Campaign | null) => {
+      if (!campaignData) {
+        setError("Campanha não encontrada.");
+        setCampaign(null);
         setLoading(false);
+        return;
       }
-    };
-    loadCampaignData();
+      setCampaign(campaignData);
+      if (campaignData.magicCardBoards) {
+        setMagicCardBoards(prev => ({ ...prev, ...campaignData.magicCardBoards }));
+      }
+    });
 
+    // Listener for characters
+    const unsubscribeCharacters = characterService.onCampaignCharactersChange(campaignId, (allChars: Character[]) => {
+      setCampaignCharacters(allChars);
+      const userChars = allChars.filter(c => c.userId === user.id);
+      setUserCharacters(userChars);
+      
+      // Initialize boards for all characters if they don't exist
+      setPlayerBoards(prevBoards => {
+        const newBoards = {...prevBoards};
+        allChars.forEach(char => {
+          if (char.id && !newBoards[char.id]) newBoards[char.id] = [];
+        });
+        if (!newBoards['gm-board']) newBoards['gm-board'] = [];
+        return newBoards;
+      });
+    });
+
+    // Listener for chat messages
     const isGM = campaign?.gmId === user.id;
-    const unsubscribeChat = chatService.onChatMessages(campaignId, user.id, isGM, (newMessages) => {
+    const unsubscribeChat = chatService.onChatMessages(campaignId, user.id, isGM, (newMessages: ChatMessage[]) => {
       setMessages(newMessages);
     });
 
+    setLoading(false);
+
+    // Cleanup function
     return () => {
+      unsubscribeCampaign();
+      unsubscribeCharacters();
       unsubscribeChat();
-      unsubscribeCampaignChars();
-      unsubscribeUserChars();
-    }
-  }, [campaignId, user?.id, campaign?.gmId]); // campaign?.gmId is a dependency now
+    };
+  }, [campaignId, user?.id, campaign?.gmId]); // campaign.gmId is needed for the chat listener
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Auto-scroll to bottom on page load
+  useEffect(() => {
+    if (messages.length > 0) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -344,6 +470,45 @@ export default function NewCampaign() {
     }
   };
 
+  // Get characters available to add to campaign
+  const getAvailableCharacters = () => {
+    if (!user?.id) return [];
+    return userCharacters.filter(char => !char.campaignId);
+  };
+
+  // Add existing character to campaign
+  const addCharacterToCampaign = async (characterId: string) => {
+    if (!characterId || !campaignId) return;
+    
+    try {
+      await characterService.update(characterId, { campaignId });
+      
+      // Refresh campaign characters
+      const characters = await characterService.getByCampaignId(campaignId);
+      setCampaignCharacters(characters);
+      
+      // Refresh user characters
+      const userChars = await characterService.getByUserId(user!.id);
+      setUserCharacters(userChars);
+      
+      setShowAddCharacterModal(false);
+    } catch (error) {
+      console.error('Error adding character to campaign:', error);
+    }
+  };
+
+  // Create new character and add to campaign
+  const createAndAddCharacter = async () => {
+    if (!newCharacterName.trim()) return;
+    
+    try {
+      // Navigate to character creation with campaign info
+      navigate(`/characters/new?name=${encodeURIComponent(newCharacterName)}&campaignId=${campaignId}&returnTo=campaign`);
+    } catch (error) {
+      console.error('Error creating character:', error);
+    }
+  };
+
   if (loading) return <div className="min-h-screen bg-[#0D0B14] text-center p-24">Carregando campanha...</div>;
   if (error) return <div className="min-h-screen bg-[#0D0B14] text-center p-24 text-red-400">{error}</div>;
   if (!campaign) return <div className="min-h-screen bg-[#0D0B14] text-center p-24">Campanha não encontrada.</div>;
@@ -355,9 +520,14 @@ export default function NewCampaign() {
       <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div>
-              <Link to="/new-dashboard" className="text-xl font-bold text-white">{campaign.name}</Link>
-              <p className="text-sm text-gray-400">{campaign.description}</p>
+            <div className="flex items-center gap-4">
+              <Link to="/new-dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
+                <FiChevronLeft size={20} />
+              </Link>
+              <div>
+                <h1 className="text-xl font-bold text-white">{campaign.name}</h1>
+                <p className="text-sm text-gray-400">{campaign.description}</p>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <button 
@@ -379,14 +549,14 @@ export default function NewCampaign() {
         </div>
       </nav>
 
-      <main className="pt-20 pb-4 h-screen">
+      <main className={`pt-20 h-screen transition-all duration-500 ${isMagicDrawerOpen ? 'pb-[18rem]' : 'pb-4'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 h-full">
                 {/* Main Content - Player Stats & Boards */}
-                <div className="h-full flex flex-col gap-6 overflow-y-auto scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent"
+                <div className="h-full flex flex-col gap-6 overflow-y-auto scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent max-h-[calc(100vh-8rem)]"
                      style={{gridColumn: isChatVisible ? 'span 3' : 'span 4'}}
                 >
-                    <PlayerStatsList characters={campaignCharacters} isOwner={isOwner} />
+                    <PlayerStatsList characters={campaignCharacters} isOwner={isOwner} onAddCharacter={() => setShowAddCharacterModal(true)} />
                     
                     {/* Magic Card Boards Section */}
                     <div className="bg-[#1A1625] rounded-lg p-4">
@@ -400,6 +570,7 @@ export default function NewCampaign() {
                             onRemoveCard={handleRemoveCard}
                             onDropCard={handleDropCard}
                             canRemove={true}
+                            canDrop={isOwner}
                           />
                         )}
                         {campaignCharacters.map(char => (
@@ -411,6 +582,7 @@ export default function NewCampaign() {
                             onRemoveCard={handleRemoveCard}
                             onDropCard={handleDropCard}
                             canRemove={isOwner || user?.id === char.userId}
+                            canDrop={user?.id === char.userId}
                           />
                         ))}
                       </div>
@@ -419,18 +591,39 @@ export default function NewCampaign() {
 
                 {/* Right Sidebar - Chat */}
                 {isChatVisible && (
-                  <div className="md:col-span-1 h-full flex flex-col bg-[#1A1625] rounded-lg">
-                      <div className="flex-1 p-4 overflow-y-auto">
-                          {messages.map(msg => (
-                              <div key={msg.id} className="flex items-start gap-3 mb-4">
-                                  <DefaultAvatar name={msg.userName} />
-                                  <div>
-                                      <p className="font-semibold text-white">{msg.userName}</p>
-                                      <p className="text-gray-300">{msg.message}</p>
-                                      <span className="text-xs text-gray-500">{new Date(msg.timestamp?.toDate()).toLocaleTimeString('pt-BR')}</span>
-                                  </div>
-                              </div>
-                          ))}
+                  <div className="md:col-span-1 h-full flex flex-col bg-[#1A1625] rounded-lg max-h-[calc(100vh-8rem)]">
+                      <div className="flex-1 p-4 overflow-y-auto space-y-4">
+                          {messages.map(msg => {
+                              const isCurrentUser = msg.userId === user?.id;
+                              return (
+                                <div key={msg.id} className={`flex flex-col ${isCurrentUser ? 'items-end' : 'items-start'}`}>
+                                  {!isCurrentUser && <p className="text-sm text-gray-400 ml-2 mb-1">{msg.userName}</p>}
+                                  {msg.type === 'dice' || msg.type === 'private-dice' ? (
+                                    <div className="w-full">
+                                      <div className="text-sm text-gray-200 mb-1">{msg.message}</div>
+                                      {msg.diceResult && (
+                                        <div className="bg-black/40 rounded-lg p-3 border border-gold/30">
+                                          <div className="text-gold font-bold text-lg">
+                                            🎲 {msg.diceResult.dice1} + {msg.diceResult.dice2} + {msg.diceResult.bonus} = {msg.diceResult.total}
+                                          </div>
+                                          <div className="text-xs text-gray-400 mt-1">{msg.diceResult.attribute}</div>
+                                          {msg.isPrivate && (
+                                            <div className="text-xs text-purple-400 mt-1">🔒 Rolagem privada</div>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <div className={`px-4 py-2 rounded-lg max-w-xs md:max-w-sm ${isCurrentUser ? 'bg-lilac text-deep-purple rounded-br-none' : 'bg-[#231F32] text-gray-200 rounded-bl-none'}`}>
+                                        <p>{msg.message}</p>
+                                    </div>
+                                  )}
+                                  <span className={`text-xs text-gray-500 mt-1 ${isCurrentUser ? 'mr-2' : 'ml-2'}`}>
+                                    {new Date(msg.timestamp?.toDate()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                                  </span>
+                                </div>
+                              );
+                          })}
                           <div ref={chatEndRef} />
                       </div>
                       <form onSubmit={handleSendMessage} className="p-4 border-t border-white/10">
@@ -457,11 +650,67 @@ export default function NewCampaign() {
         isOpen={isMagicDrawerOpen} 
         onClose={() => setMagicDrawerOpen(false)}
         userCharacters={userCharacters}
+        campaignCharacters={campaignCharacters}
         isOwner={isOwner}
-        onRemoveCard={handleRemoveCard}
-        onDropCard={handleDropCard}
-        canRemove={isOwner}
       />
+
+      {/* Add Character Modal */}
+      {showAddCharacterModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#1A1625] rounded-xl p-6 w-full max-w-md shadow-lg border border-white/10">
+            <h3 className="text-xl font-bold text-gold mb-4">Adicionar Personagem à Campanha</h3>
+            
+            {getAvailableCharacters().length > 0 ? (
+              <div className="space-y-3 mb-6">
+                <p className="text-gray-200 text-sm">Escolha um personagem para adicionar a esta campanha:</p>
+                {getAvailableCharacters().map((character) => (
+                  <button
+                    key={character.id}
+                    onClick={() => addCharacterToCampaign(character.id!)}
+                    className="w-full p-3 bg-[#231F32]/70 rounded-lg border border-white/10 hover:border-gold hover:bg-[#231F32] transition text-left"
+                  >
+                    <div className="font-bold text-gold">{character.nome}</div>
+                    <div className="text-sm text-gray-400">Nível {character.nivel} • {character.anoEscolar}º Ano</div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <p className="text-gray-200 mb-4">Você não tem personagens disponíveis para adicionar.</p>
+                <p className="text-sm text-gray-400 mb-4">Crie um novo personagem primeiro:</p>
+                <div className="space-y-3">
+                  <input
+                    type="text"
+                    value={newCharacterName}
+                    onChange={(e) => setNewCharacterName(e.target.value)}
+                    placeholder="Nome do personagem"
+                    className="w-full p-3 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:border-gold focus:outline-none"
+                  />
+                  <button
+                    onClick={createAndAddCharacter}
+                    disabled={!newCharacterName.trim()}
+                    className="w-full px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Criar Personagem
+                  </button>
+                </div>
+              </div>
+            )}
+            
+            <div className="flex justify-end">
+              <button
+                onClick={() => {
+                  setShowAddCharacterModal(false);
+                  setNewCharacterName('');
+                }}
+                className="px-4 py-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 } 

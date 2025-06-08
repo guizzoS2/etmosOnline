@@ -936,7 +936,7 @@ export default function Campaign() {
         title="Chat da Sessão"
         icon={<FiMessageCircle />}
       >
-        <div className="space-y-3">
+        <div className="space-y-3 max-h-[300px] overflow-y-auto">
           {chatMessages.length === 0 ? (
             <div className="text-center text-gray-400 py-8">
               <FiMessageCircle className="mx-auto mb-4 text-4xl" />
@@ -952,7 +952,24 @@ export default function Campaign() {
                       {msg.timestamp instanceof Date ? msg.timestamp.toLocaleTimeString() : msg.timestamp.toDate().toLocaleTimeString()}
                     </span>
                   </div>
-                  <div className="text-sm text-gray-200">{msg.message}</div>
+                  {msg.type === 'dice' || msg.type === 'private-dice' ? (
+                    <div>
+                      <div className="text-sm text-gray-200 mb-2">{msg.message}</div>
+                      {msg.diceResult && (
+                        <div className="bg-etmos-dark/40 rounded p-2 border border-etmos-gold/30">
+                          <div className="text-etmos-gold font-bold text-base">
+                            🎲 {msg.diceResult.dice1} + {msg.diceResult.dice2} + {msg.diceResult.bonus} = {msg.diceResult.total}
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">{msg.diceResult.attribute}</div>
+                          {msg.isPrivate && (
+                            <div className="text-xs text-purple-400 mt-1">🔒 Rolagem privada</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-sm text-gray-200">{msg.message}</div>
+                  )}
                 </div>
               ))}
               <div ref={chatMessagesEndRef} />

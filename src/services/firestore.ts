@@ -30,14 +30,48 @@ export const characterService = {
     });
     
     const now = Timestamp.now();
+
+    // Defensive check: ensure campaignId is not undefined or null
+    const dataToSave: any = { ...characterData };
+    if (!dataToSave.campaignId) {
+      delete dataToSave.campaignId;
+    }
+
     const docRef = await addDoc(collection(db, 'characters'), {
-      ...characterData,
+      ...dataToSave,
       createdAt: now,
       updatedAt: now,
     });
     
     console.log('✅ FIREBASE WRITE - Character created with ID:', docRef.id);
     return docRef.id;
+  },
+
+  // Create a default character for a user
+  async createDefault(userId: string, characterName: string): Promise<string> {
+    const defaultCharacter: Omit<Character, 'id' | 'createdAt' | 'updatedAt'> = {
+      userId,
+      nome: characterName,
+      idade: 18,
+      nivel: 1,
+      anoEscolar: 1,
+      dadosEmpenho: 1,
+      atributos: { alma: 1, corpo: 1, mente: 1 },
+      conceito: { basicos: '', aparencia: '', valores: '', futuro: '' },
+      habilidades: { origens: '', praticas: '', teoricas: '', inventario: '' },
+      ferimentos: { current: 5, max: 5, modifier: 0 },
+      fadiga: { current: 5, max: 5, modifier: 0 },
+      selectedCards: [],
+      activeCards: [],
+      campaignId: undefined,
+      isNPC: false,
+      marcosCrescimento: {
+        fisico: [false, false, false, false, false],
+        mental: [false, false, false, false, false],
+        emocional: [false, false, false, false, false],
+      }
+    };
+    return this.create(defaultCharacter);
   },
 
   // Get character by ID
