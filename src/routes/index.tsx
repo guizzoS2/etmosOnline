@@ -30,6 +30,7 @@ import AdminDashboard from '../pages/AdminDashboard';
 
 
 // ---=== Helper Components ===---
+import NewDashboard from '../pages/NewDashboard';
 
 function LoadingScreen() {
   return (

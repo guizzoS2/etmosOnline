@@ -54,11 +54,12 @@ export interface Campaign {
   description: string;
   gmId: string;
   playerIds: string[];
-  status: 'planning' | 'active' | 'completed';
+  status: 'planning' | 'active' | 'completed' | 'paused';
   gmCards?: any[];
   npcIds?: string[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  imgUrl?: string;
 }
 
 export interface Enemy {
