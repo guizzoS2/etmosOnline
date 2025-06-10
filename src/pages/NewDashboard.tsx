@@ -85,9 +85,11 @@ const CharacterRow = ({ character, onDelete }: { character: Character, onDelete:
   return (
     <tr 
       key={character.id} 
-      className={`border-b border-gray-700 hover:bg-[#231F32] transition-colors group ${
-        isMobile ? 'cursor-pointer' : ''
-      }`}
+      className={`border-b border-gray-700 ${
+        isMobile 
+          ? 'cursor-pointer active:bg-[#231F32]' 
+          : 'hover:bg-[#231F32] group'
+      } transition-colors`}
       onClick={isMobile ? handleCharacterNavigation : undefined}
     >
       <td 
@@ -115,7 +117,11 @@ const CharacterRow = ({ character, onDelete }: { character: Character, onDelete:
             e.stopPropagation();
             onDelete(character);
           }}
-          className="p-2 text-red-400 hover:text-red-300 transition opacity-0 group-hover:opacity-100 md:opacity-100 rounded-lg hover:bg-red-500/20"
+          className={`p-2 text-red-400 transition rounded-lg ${
+            isMobile 
+              ? 'opacity-100 active:bg-red-500/20 active:text-red-300' 
+              : 'opacity-0 group-hover:opacity-100 hover:text-red-300 hover:bg-red-500/20'
+          }`}
           title="Deletar personagem"
         >
           <FiTrash2 size={16} />
@@ -126,6 +132,18 @@ const CharacterRow = ({ character, onDelete }: { character: Character, onDelete:
 };
 
 const MyCharactersSection = ({ characters, loading, onCreate, onDelete, userLimits }: { characters: Character[], loading: boolean, onCreate: () => void, onDelete: (character: Character) => void, userLimits: {characterLimit: number, campaignLimit: number} }) => {
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Check if mobile
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
   if (loading) {
     return (
       <section className="mt-12">
@@ -174,7 +192,9 @@ const MyCharactersSection = ({ characters, loading, onCreate, onDelete, userLimi
                         className={`w-full flex items-center justify-center gap-2 p-4 transition-colors ${
                           characters.length >= userLimits.characterLimit
                             ? 'text-gray-600 cursor-not-allowed'
-                            : 'text-gray-400 hover:text-gold hover:bg-[#231F32]'
+                            : isMobile 
+                              ? 'text-gray-400 active:text-gold active:bg-[#231F32]'
+                              : 'text-gray-400 hover:text-gold hover:bg-[#231F32]'
                         }`}
                         disabled={characters.length >= userLimits.characterLimit}
                       >
