@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { FiUser, FiLock, FiEye, FiEyeOff, FiMail } from 'react-icons/fi';
+import { FiLock, FiEye, FiEyeOff, FiMail } from 'react-icons/fi';
 
 export default function NewRegister() {
   const navigate = useNavigate();

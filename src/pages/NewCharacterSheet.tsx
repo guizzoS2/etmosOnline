@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService, chatService } from '../services/firestore';
 import type { Character, Campaign } from '../types';
-import { FiSave, FiPlus, FiMinus, FiChevronDown, FiChevronUp, FiDribbble, FiChevronLeft, FiSettings, FiX, FiEye, FiEyeOff, FiHeart, FiZap } from 'react-icons/fi';
+import { FiSave, FiPlus, FiMinus, FiChevronDown, FiChevronUp, FiDribbble, FiChevronLeft, FiSettings, FiEye, FiEyeOff, FiHeart, FiZap } from 'react-icons/fi';
 
 // Helper to hide number input spinners
 const numberInputStyle = `w-24 p-2 text-center rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`;
@@ -70,57 +70,57 @@ const TextAreaInput: React.FC<{ label: string; value: string; onUpdate: (newValu
   );
 };
 
-const ResourceDisplay: React.FC<{ 
-  label: string; 
-  current: number; 
-  max: number; 
-  onCurrentUpdate: (newValue: number) => void;
-  onMaxUpdate: (newMax: number) => void;
-  isOwner: boolean;
-}> = ({ label, current, max, onCurrentUpdate, onMaxUpdate, isOwner }) => {
-  const [isEditingMax, setIsEditingMax] = useState(false);
-  const [newMax, setNewMax] = useState(max);
+// const ResourceDisplay: React.FC<{ 
+//   label: string; 
+//   current: number; 
+//   max: number; 
+//   onCurrentUpdate: (newValue: number) => void;
+//   onMaxUpdate: (newMax: number) => void;
+//   isOwner: boolean;
+// }> = ({ label, current, max, onCurrentUpdate, onMaxUpdate, isOwner }) => {
+//   const [isEditingMax, setIsEditingMax] = useState(false);
+//   const [newMax, setNewMax] = useState(max);
 
-  const handleSaveMax = () => {
-    onMaxUpdate(newMax);
-    setIsEditingMax(false);
-  };
+//   const handleSaveMax = () => {
+//     onMaxUpdate(newMax);
+//     setIsEditingMax(false);
+//   };
 
-  const percentage = max > 0 ? (current / max) * 100 : 0;
+//   const percentage = max > 0 ? (current / max) * 100 : 0;
 
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2">
-           <label className="font-semibold">{label}</label>
-           {isOwner && <button onClick={() => setIsEditingMax(!isEditingMax)} className="text-gray-400 hover:text-white"><FiSettings size={14}/></button>}
-        </div>
-        <span className="font-semibold text-lg">{`${current} / ${max}`}</span>
-      </div>
-      {isEditingMax ? (
-        <div className="flex items-center gap-2">
-          <input 
-            type="number" 
-            value={newMax} 
-            onChange={e => setNewMax(parseInt(e.target.value) || 0)} 
-            className={`${numberInputStyle} w-24`}
-          />
-          <button onClick={handleSaveMax} className="px-3 py-2 rounded-md bg-lilac text-white text-sm">Salvar</button>
-        </div>
-      ) : (
-        <div className="w-full bg-[#231F32] rounded-full h-2.5">
-          <div className="bg-lilac h-2.5 rounded-full" style={{ width: `${percentage}%` }}></div>
-        </div>
-      )}
-      {isOwner && (
-        <div className="flex items-center justify-end gap-2 mt-2">
-            <button onClick={() => onCurrentUpdate(current - 1)} className="p-1 rounded-full bg-white/10 text-white hover:bg-white/20"><FiMinus size={16} /></button>
-            <button onClick={() => onCurrentUpdate(current + 1)} className="p-1 rounded-full bg-white/10 text-white hover:bg-white/20"><FiPlus size={16} /></button>
-        </div>
-      )}
-    </div>
-  );
-};
+//   return (
+//     <div>
+//       <div className="flex items-center justify-between mb-2">
+//         <div className="flex items-center gap-2">
+//            <label className="font-semibold">{label}</label>
+//            {isOwner && <button onClick={() => setIsEditingMax(!isEditingMax)} className="text-gray-400 hover:text-white"><FiSettings size={14}/></button>}
+//         </div>
+//         <span className="font-semibold text-lg">{`${current} / ${max}`}</span>
+//       </div>
+//       {isEditingMax ? (
+//         <div className="flex items-center gap-2">
+//           <input 
+//             type="number" 
+//             value={newMax} 
+//             onChange={e => setNewMax(parseInt(e.target.value) || 0)} 
+//             className={`${numberInputStyle} w-24`}
+//           />
+//           <button onClick={handleSaveMax} className="px-3 py-2 rounded-md bg-lilac text-white text-sm">Salvar</button>
+//         </div>
+//       ) : (
+//         <div className="w-full bg-[#231F32] rounded-full h-2.5">
+//           <div className="bg-lilac h-2.5 rounded-full" style={{ width: `${percentage}%` }}></div>
+//         </div>
+//       )}
+//       {isOwner && (
+//         <div className="flex items-center justify-end gap-2 mt-2">
+//             <button onClick={() => onCurrentUpdate(current - 1)} className="p-1 rounded-full bg-white/10 text-white hover:bg-white/20"><FiMinus size={16} /></button>
+//             <button onClick={() => onCurrentUpdate(current + 1)} className="p-1 rounded-full bg-white/10 text-white hover:bg-white/20"><FiPlus size={16} /></button>
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
 
 const NumberInput: React.FC<{ label: string; value: number; onUpdate: (newValue: number) => void; }> = ({ label, value, onUpdate }) => (
     <div className="flex items-center justify-between">
@@ -607,18 +607,18 @@ export default function NewCharacterSheet() {
     setCharacter(prev => prev ? { ...prev, atributos: { ...prev.atributos, [attr]: value } } : null);
   };
 
-  const handleStatChange = (stat: 'ferimentos' | 'fadiga', type: 'current' | 'max', value: number) => {
-    setCharacter(prev => {
-        if (!prev) return null;
-        return {
-            ...prev,
-            [stat]: {
-                ...prev[stat],
-                [type]: value
-            }
-        };
-    });
-  };
+  // const handleStatChange = (stat: 'ferimentos' | 'fadiga', type: 'current' | 'max', value: number) => {
+  //   setCharacter(prev => {
+  //       if (!prev) return null;
+  //       return {
+  //           ...prev,
+  //           [stat]: {
+  //               ...prev[stat],
+  //               [type]: value
+  //           }
+  //       };
+  //   });
+  // };
   
   const handleInfoChange = (field: 'anoEscolar' | 'nivel' | 'idade' | 'dadosEmpenho', value: number | string) => {
     // If changing level, manage complement cards automatically
@@ -827,7 +827,7 @@ export default function NewCharacterSheet() {
 
   const anoEscolarOptions = ["1", "2", "3", "Graduação 1", "Graduação 2", "Graduado"];
 
-  const nivelOptions = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: `Nível ${i + 1}` }));
+  // const nivelOptions = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: `Nível ${i + 1}` }));
 
   return (
     <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans">

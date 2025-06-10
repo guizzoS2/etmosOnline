@@ -7,14 +7,12 @@ import {
   FiUser,
   FiHeart,
   FiZap,
-  FiTarget,
   FiPlus,
   FiCopy,
   FiChevronLeft,
   FiExternalLink,
   FiTrash2,
   FiUserMinus,
-  FiAlertTriangle,
   FiSave,
   FiEye,
   FiEyeOff,
@@ -47,10 +45,7 @@ export default function NewCampaignManage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [editingCampaignStatus, setEditingCampaignStatus] = useState(false);
   const [newStatus, setNewStatus] = useState('');
-  const [nextSessionDate, setNextSessionDate] = useState('');
-  const [nextSessionTime, setNextSessionTime] = useState('');
   const [campaignName, setCampaignName] = useState('');
   const [campaignDescription, setCampaignDescription] = useState('');
 
@@ -61,8 +56,6 @@ export default function NewCampaignManage() {
   const [campaignNpcs, setCampaignNpcs] = useState<Character[]>([]);
   const [showAddNpcModal, setShowAddNpcModal] = useState(false);
   
-  const [diceType, setDiceType] = useState('2d6');
-  const [diceAmount, setDiceAmount] = useState(1);
   const [diceBonus, setDiceBonus] = useState(0);
   const [isRollPublic, setIsRollPublic] = useState(false);
   const [lastRoll, setLastRoll] = useState<PrivateRollResult | null>(null);
@@ -172,24 +165,24 @@ export default function NewCampaignManage() {
     alert('Link de convite copiado!');
   };
 
-  const updateNextSession = async () => {
-    if (!campaignId || !campaign) return;
-    
-    try {
-      const sessionInfo = nextSessionDate && nextSessionTime 
-        ? `\n\nPróxima sessão: ${nextSessionDate} às ${nextSessionTime}` 
-        : '';
-      
-      const baseDescription = campaign.description.split('\n\nPróxima sessão:')[0];
-      const newDescription = baseDescription + sessionInfo;
-      
-      await campaignService.update(campaignId, { description: newDescription });
-      setCampaign(prev => prev ? { ...prev, description: newDescription } : null);
-      setCampaignDescription(newDescription);
-    } catch (error) {
-      console.error('Error updating next session:', error);
-    }
-  };
+  // const updateNextSession = async () => {
+  //   if (!campaignId || !campaign) return;
+  //   
+  //   try {
+  //     const sessionInfo = nextSessionDate && nextSessionTime 
+  //       ? `\n\nPróxima sessão: ${nextSessionDate} às ${nextSessionTime}` 
+  //       : '';
+  //     
+  //     const baseDescription = campaign.description.split('\n\nPróxima sessão:')[0];
+  //     const newDescription = baseDescription + sessionInfo;
+  //     
+  //     await campaignService.update(campaignId, { description: newDescription });
+  //     setCampaign(prev => prev ? { ...prev, description: newDescription } : null);
+  //     setCampaignDescription(newDescription);
+  //   } catch (error) {
+  //     console.error('Error updating next session:', error);
+  //   }
+  // };
 
   const addCharacterAsNpc = async (characterId: string) => {
     if (!campaignId || !campaign) return;

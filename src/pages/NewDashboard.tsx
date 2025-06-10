@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService, userLimitsService } from '../services/firestore';
 import type { Character, Campaign } from '../types';
-import { FiArrowRight, FiPlusCircle, FiUsers, FiPlus, FiTrash2, FiChevronLeft, FiChevronRight, FiUser } from 'react-icons/fi';
+import { FiArrowRight, FiPlusCircle, FiUsers, FiTrash2, FiChevronLeft, FiChevronRight, FiUser } from 'react-icons/fi';
 import Modal from '../components/Modal';
 import { migrateAvatarPath } from '../utils/avatarUtils';
 

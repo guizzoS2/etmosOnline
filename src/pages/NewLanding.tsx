@@ -4,12 +4,12 @@ import { useAuth } from '../contexts/AuthContext';
 import { FiPlayCircle, FiUsers, FiEdit, FiShield } from 'react-icons/fi';
 import chibamba from '../assets/chibamba.png';
 
-const FeaturePill: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon, text }) => (
-    <div className="flex items-center gap-3 px-4 py-2 bg-[#1A1625]/80 border border-white/10 rounded-full">
-        <span className="text-lilac">{icon}</span>
-        <span className="text-sm font-medium">{text}</span>
-    </div>
-);
+// const FeaturePill: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon, text }) => (
+//     <div className="flex items-center gap-3 px-4 py-2 bg-[#1A1625]/80 border border-white/10 rounded-full">
+//         <span className="text-lilac">{icon}</span>
+//         <span className="text-sm font-medium">{text}</span>
+//     </div>
+// );
 
 export default function NewLanding() {
     const { user } = useAuth();

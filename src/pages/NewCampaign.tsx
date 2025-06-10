@@ -9,17 +9,7 @@ import { preloadParticleImages } from '../lib/imageUtils';
 
 const particleImageMap = preloadParticleImages();
 
-const DefaultAvatar: React.FC<{ name: string, size?: string }> = ({ name, size = 'w-8 h-8' }) => {
-  const initial = name ? name.charAt(0).toUpperCase() : '?';
-  const colors = [ 'bg-purple-600', 'bg-indigo-600', 'bg-blue-600', 'bg-green-600', 'bg-yellow-600', 'bg-red-600' ];
-  const color = colors[initial.charCodeAt(0) % colors.length];
 
-  return (
-    <div className={`${size} ${color} rounded-full flex items-center justify-center font-bold text-white`}>
-      {initial}
-    </div>
-  )
-};
 
 const PlayerStatsList: React.FC<{ characters: Character[], isOwner: boolean, onAddCharacter: () => void, user: any }> = ({ characters, isOwner, onAddCharacter, user }) => {
   const navigate = useNavigate();
@@ -267,9 +257,7 @@ const MagicDrawer: React.FC<{
   userCharacters: Character[]; // Characters belonging to the logged-in user
   campaignCharacters: Character[]; // All characters in the campaign
   isOwner: boolean; // GM status
-  onDropCard: (boardId: string, card: any) => void;
-}> = ({ isOpen, onClose, userCharacters, campaignCharacters, isOwner, onDropCard }) => {
-  const { user } = useAuth();
+}> = ({ isOpen, onClose, userCharacters, campaignCharacters, isOwner }) => {
   
   // Filter States
   const [filterType, setFilterType] = useState<string | null>(null);
@@ -558,14 +546,9 @@ export default function NewCampaign() {
   }, []);
 
   // Magic card boards state
-  const [magicCardBoards, setMagicCardBoards] = useState<Record<string, any[]>>({});
-
   // Add character modal states
   const [showAddCharacterModal, setShowAddCharacterModal] = useState(false);
   const [newCharacterName, setNewCharacterName] = useState('');
-  const [showCreateCharacterPrompt, setShowCreateCharacterPrompt] = useState(false);
-
-  const mainContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!campaignId || !user?.id) {
@@ -584,9 +567,6 @@ export default function NewCampaign() {
         return;
       }
       setCampaign(campaignData);
-      if (campaignData.magicCardBoards) {
-        setMagicCardBoards(prev => ({ ...prev, ...campaignData.magicCardBoards }));
-      }
       
       // Load GM board from campaign data with real-time sync
       setPlayerBoards(prevBoards => ({
@@ -934,7 +914,6 @@ export default function NewCampaign() {
         userCharacters={userCharacters}
         campaignCharacters={campaignCharacters}
         isOwner={isOwner}
-        onDropCard={handleDropCard}
       />
 
       {/* Add Character Modal */}

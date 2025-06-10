@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { collection, getDocs, query, where, updateDoc, doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { FiPlus, FiTrash2, FiToggleLeft, FiToggleRight, FiLogOut, FiUsers, FiMap, FiSettings, FiUser, FiSave, FiEdit } from 'react-icons/fi';
+import { FiPlus, FiTrash2, FiToggleLeft, FiToggleRight, FiLogOut, FiUsers, FiMap, FiUser, FiSave, FiEdit } from 'react-icons/fi';
 
 interface UserStats {
   id: string;
