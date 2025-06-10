@@ -31,7 +31,7 @@ export function AvatarSelectionModal({
   if (!isOpen) return null;
 
   const handleSelect = (avatar: AvatarOption) => {
-    onSelect(`/img/${avatar}.png`);
+    onSelect(`/img/avatar/${avatar}.png`);
     onClose();
   };
 
@@ -50,7 +50,7 @@ export function AvatarSelectionModal({
 
         <div className="grid grid-cols-3 gap-4">
           {AVATAR_OPTIONS.map((avatar) => {
-            const isSelected = currentAvatar === `/img/${avatar}.png`;
+            const isSelected = currentAvatar === `/img/avatar/${avatar}.png`;
             return (
               <button
                 key={avatar}
@@ -64,7 +64,7 @@ export function AvatarSelectionModal({
                 `}
               >
                 <img
-                  src={`/img/${avatar}.png`}
+                  src={`/img/avatar/${avatar}.png`}
                   alt={avatar}
                   className="w-full h-full object-cover"
                 />

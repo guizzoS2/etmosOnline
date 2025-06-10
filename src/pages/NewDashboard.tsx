@@ -5,6 +5,7 @@ import { characterService, campaignService, userLimitsService } from '../service
 import type { Character, Campaign } from '../types';
 import { FiArrowRight, FiPlusCircle, FiUsers, FiPlus, FiTrash2, FiChevronLeft, FiChevronRight, FiUser } from 'react-icons/fi';
 import Modal from '../components/Modal';
+import { migrateAvatarPath } from '../utils/avatarUtils';
 
 const CampaignCard: React.FC<{ campaign: Campaign; userId: string }> = ({ campaign, userId }) => {
   const navigate = useNavigate();
@@ -418,9 +419,9 @@ export default function NewDashboard() {
                 </div>
                 {user && (
                   <Link to="/profile">
-                    {user.photoURL ? (
+                    {migrateAvatarPath(user.photoURL) ? (
                       <img 
-                        src={user.photoURL} 
+                        src={migrateAvatarPath(user.photoURL)} 
                         alt="User Avatar"
                         className="w-8 h-8 rounded-full cursor-pointer"
                       />

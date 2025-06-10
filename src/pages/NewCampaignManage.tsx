@@ -398,17 +398,32 @@ export default function NewCampaignManage() {
                  <button onClick={() => setShowAddNpcModal(true)} className="px-3 lg:px-4 py-2 rounded-md bg-white/5 text-white font-semibold hover:bg-white/10 flex items-center justify-center gap-2 text-sm"><FiPlus /> Adicionar Existente</button>
                  <Link to={`/characters/new?redirect=campaign-owner&campaignId=${campaignId}&addAsNpc=true`} className="px-3 lg:px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2 text-sm"><FiPlus /> Criar Novo NPC</Link>
                </div>
-               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
                   {campaignNpcs.map((npc) => (
-                    <div key={npc.id} className="flex justify-between items-center bg-[#231F32]/70 p-3 rounded-lg border border-white/10">
-                       <div>
-                          <p className="font-bold text-etmos-gold">{npc.nome}</p>
-                          <p className="text-xs text-gray-400">Nível {npc.nivel}</p>
-                       </div>
-                       <div className="flex items-center gap-1">
-                          <Link to={`/characters/${npc.id}`} target="_blank" rel="noopener noreferrer" className="p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10" title="Abrir ficha"><FiExternalLink size={14} /></Link>
-                          <button onClick={() => removeCharacterAsNpc(npc.id!)} className="p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10" title="Remover NPC"><FiTrash2 size={14} /></button>
-                       </div>
+                    <div key={npc.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
+                      <div className="flex justify-between items-start mb-3">
+                        <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{npc.nome}</h4>
+                        <div className="flex items-center gap-1">
+                          <Link to={`/characters/${npc.id}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
+                            <FiExternalLink size={14} />
+                          </Link>
+                          <button onClick={() => removeCharacterAsNpc(npc.id!)} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover NPC">
+                            <FiTrash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                      {/* Simplified Stats */}
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
+                        <div><span className="text-gray-400">Nível:</span> {npc.nivel}</div>
+                        <div><span className="text-gray-400">Idade:</span> {npc.idade}</div>
+                        <div className="flex items-center gap-2"><FiHeart className="text-red-400" size={14} /> {npc.ferimentos.current}/{npc.ferimentos.max}</div>
+                        <div className="flex items-center gap-2"><FiZap className="text-yellow-400" size={14} /> {npc.fadiga.current}/{npc.fadiga.max}</div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 p-2 bg-black/20 rounded-md">
+                        <div className="text-center"><div className="text-xs text-red-400/80">Alma</div><div className="font-bold">{npc.atributos.alma}</div></div>
+                        <div className="text-center"><div className="text-xs text-yellow-400/80">Corpo</div><div className="font-bold">{npc.atributos.corpo}</div></div>
+                        <div className="text-center"><div className="text-xs text-blue-400/80">Mente</div><div className="font-bold">{npc.atributos.mente}</div></div>
+                      </div>
                     </div>
                   ))}
                   {campaignNpcs.length === 0 && <p className="text-gray-400 col-span-full">Nenhum NPC adicionado.</p>}

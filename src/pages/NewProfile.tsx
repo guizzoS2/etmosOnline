@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { FiUser, FiMail, FiLock, FiCamera, FiSave, FiLogOut, FiChevronLeft } from 'react-icons/fi';
 import { AvatarSelectionModal } from '../components/AvatarSelectionModal';
+import { migrateAvatarPath } from '../utils/avatarUtils';
 
 const SectionCard: React.FC<{ title: string; children: React.ReactNode; className?: string }> = ({ title, children, className = '' }) => (
   <div className={`bg-[#1A1625] rounded-lg p-6 border border-white/10 ${className}`}>
@@ -126,9 +127,9 @@ export default function NewProfile() {
       <main className="max-w-4xl mx-auto py-24 px-4 sm:px-6 lg:px-8">
         <header className="mb-10 text-center">
           <div className="relative inline-block mb-4">
-            {user?.photoURL ? (
+            {migrateAvatarPath(user?.photoURL) ? (
               <img 
-                src={user.photoURL} 
+                src={migrateAvatarPath(user?.photoURL)} 
                 alt="Avatar"
                 className="w-24 h-24 rounded-full border-4 border-gold object-cover"
               />
@@ -217,6 +218,7 @@ export default function NewProfile() {
         isOpen={isAvatarModalOpen}
         onClose={() => setIsAvatarModalOpen(false)}
         onSelect={handleAvatarSelect}
+        currentAvatar={migrateAvatarPath(user?.photoURL)}
       />
     </div>
   );

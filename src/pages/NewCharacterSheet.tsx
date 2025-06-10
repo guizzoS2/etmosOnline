@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService, chatService } from '../services/firestore';
@@ -38,17 +38,37 @@ const AttributeInput: React.FC<{ label: string; value: number; onUpdate: (newVal
 );
 
 // Reusable component for text areas
-const TextAreaInput: React.FC<{ label: string; value: string; onUpdate: (newValue: string) => void; rows?: number }> = ({ label, value, onUpdate, rows = 3 }) => (
-  <div>
-    <label className="font-semibold text-white mb-2 block">{label}</label>
-    <textarea
-      value={value}
-      onChange={(e) => onUpdate(e.target.value)}
-      rows={rows}
-      className="w-full p-3 rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2]"
-    />
-  </div>
-);
+const TextAreaInput: React.FC<{ label: string; value: string; onUpdate: (newValue: string) => void; rows?: number }> = ({ label, value, onUpdate, rows = 3 }) => {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  
+  const adjustHeight = useCallback(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = `${Math.max(textarea.scrollHeight, rows * 24)}px`;
+    }
+  }, [rows]);
+
+  useEffect(() => {
+    adjustHeight();
+  }, [value, adjustHeight]);
+
+  return (
+    <div>
+      <label className="font-semibold text-white mb-2 block">{label}</label>
+      <textarea
+        ref={textareaRef}
+        value={value}
+        onChange={(e) => {
+          onUpdate(e.target.value);
+          adjustHeight();
+        }}
+        className="w-full p-3 rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2] resize-none overflow-hidden"
+        style={{ minHeight: `${rows * 24}px` }}
+      />
+    </div>
+  );
+};
 
 const ResourceDisplay: React.FC<{ 
   label: string; 
@@ -389,27 +409,42 @@ const magicCardsData = {
 
 const MagicCardSelector: React.FC<{
   title: string;
-  cards: { id: string; name: string }[];
+  cards: { id: string; name: string; requiredLevel?: number }[];
   selectedCards: string[];
   onToggle: (cardId: string) => void;
-}> = ({ title, cards, selectedCards, onToggle }) => (
-  <div>
-    <h4 className="font-semibold text-white mb-3 text-md">{title}</h4>
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 gap-3">
-      {cards.map(card => (
-        <label key={card.id} className="flex items-center space-x-2 bg-[#231F32] p-2 rounded-md cursor-pointer hover:bg-white/10 transition-colors">
-          <input
-            type="checkbox"
-            checked={selectedCards.includes(card.id)}
-            onChange={() => onToggle(card.id)}
-            className="h-4 w-4 rounded bg-white/20 text-[#8A63D2] border-gray-500 focus:ring-[#8A63D2]"
-          />
-          <span className="text-sm">{card.name}</span>
-        </label>
-      ))}
+  characterLevel?: number;
+  isComplements?: boolean;
+}> = ({ title, cards, selectedCards, onToggle, characterLevel, isComplements = false }) => {
+  
+  // Filter complements based on character level
+  const availableCards = isComplements && characterLevel 
+    ? cards.filter(card => !card.requiredLevel || card.requiredLevel <= characterLevel)
+    : cards;
+
+  return (
+    <div>
+      <h4 className="font-semibold text-white mb-3 text-md">{title}</h4>
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        {availableCards.map(card => (
+          <label key={card.id} className="flex items-center space-x-2 bg-[#231F32] p-2 rounded-md cursor-pointer hover:bg-white/10 transition-colors">
+            <input
+              type="checkbox"
+              checked={selectedCards.includes(card.id)}
+              onChange={() => onToggle(card.id)}
+              className="h-4 w-4 rounded bg-white/20 text-[#8A63D2] border-gray-500 focus:ring-[#8A63D2]"
+            />
+            <span className="text-sm">{card.name}</span>
+          </label>
+        ))}
+      </div>
+      {isComplements && characterLevel && (
+        <div className="mt-2 text-xs text-gray-500">
+          Nível {characterLevel}: {availableCards.length} complemento{availableCards.length !== 1 ? 's' : ''} disponível{availableCards.length !== 1 ? 'eis' : ''}
+        </div>
+      )}
     </div>
-  </div>
-);
+  );
+};
 
 export default function NewCharacterSheet() {
   const { characterId } = useParams<{ characterId: string }>();
@@ -586,7 +621,46 @@ export default function NewCharacterSheet() {
   };
   
   const handleInfoChange = (field: 'anoEscolar' | 'nivel' | 'idade' | 'dadosEmpenho', value: number | string) => {
-    setCharacter(prev => prev ? { ...prev, [field]: value } : null);
+    // If changing level, manage complement cards automatically
+    if (field === 'nivel' && typeof value === 'number') {
+      setCharacter(prev => {
+        if (!prev) return null;
+        
+        const newLevel = value;
+        const oldLevel = prev.nivel;
+        let newSelectedCards = [...prev.selectedCards];
+        
+        // Get complement cards that should be available at the new level
+        const availableComplements = magicCardsData.complementos
+          .filter(card => !card.requiredLevel || card.requiredLevel <= newLevel)
+          .map(card => card.id);
+        
+        // Get complement cards that were available at the old level
+        const oldAvailableComplements = magicCardsData.complementos
+          .filter(card => !card.requiredLevel || card.requiredLevel <= oldLevel)
+          .map(card => card.id);
+        
+        if (newLevel > oldLevel) {
+          // Level up: automatically add new complement cards
+          const newComplements = availableComplements.filter(id => !oldAvailableComplements.includes(id));
+          newSelectedCards = [...newSelectedCards, ...newComplements];
+        } else if (newLevel < oldLevel) {
+          // Level down: remove complement cards that are no longer available
+          newSelectedCards = newSelectedCards.filter(cardId => {
+            const card = magicCardsData.complementos.find(c => c.id === cardId);
+            return !card || !card.requiredLevel || card.requiredLevel <= newLevel;
+          });
+        }
+        
+        return { 
+          ...prev, 
+          [field]: value,
+          selectedCards: newSelectedCards
+        };
+      });
+    } else {
+      setCharacter(prev => prev ? { ...prev, [field]: value } : null);
+    }
   };
 
   const handleConceptChange = (field: keyof Character['conceito'], value: string) => {
@@ -706,6 +780,44 @@ export default function NewCharacterSheet() {
       });
     }
   }, [character?.atributos.corpo, character?.atributos.alma, character?.ferimentos.modifier, character?.fadiga.modifier]);
+
+  // Auto-manage complement cards based on character level when first loaded
+  useEffect(() => {
+    if (character && character.nivel) {
+      const availableComplements = magicCardsData.complementos
+        .filter(card => !card.requiredLevel || card.requiredLevel <= character.nivel)
+        .map(card => card.id);
+      
+      // Check if character has all available complement cards
+      const missingComplements = availableComplements.filter(id => !character.selectedCards.includes(id));
+      
+      // Check if character has any complement cards they shouldn't have
+      const invalidComplements = character.selectedCards.filter(cardId => {
+        const card = magicCardsData.complementos.find(c => c.id === cardId);
+        return card && card.requiredLevel && card.requiredLevel > character.nivel;
+      });
+      
+      // Update if there are missing or invalid complement cards
+      if (missingComplements.length > 0 || invalidComplements.length > 0) {
+        setCharacter(prev => {
+          if (!prev) return null;
+          
+          let newSelectedCards = [...prev.selectedCards];
+          
+          // Add missing complement cards
+          newSelectedCards = [...newSelectedCards, ...missingComplements];
+          
+          // Remove invalid complement cards
+          newSelectedCards = newSelectedCards.filter(cardId => !invalidComplements.includes(cardId));
+          
+          return {
+            ...prev,
+            selectedCards: newSelectedCards
+          };
+        });
+      }
+    }
+  }, [character?.nivel]); // Only run when character level changes or is first loaded
 
   if (loading) return <div className="min-h-screen bg-[#0D0B14] text-center p-24">Carregando ficha de personagem...</div>;
   if (error) return <div className="min-h-screen bg-[#0D0B14] text-center p-24 text-red-400">{error}</div>;
@@ -906,6 +1018,8 @@ export default function NewCharacterSheet() {
                   cards={magicCardsData.complementos}
                   selectedCards={character.selectedCards}
                   onToggle={handleCardToggle}
+                  characterLevel={character.nivel}
+                  isComplements={true}
                 />
               </CollapsibleSectionCard>
             </div>

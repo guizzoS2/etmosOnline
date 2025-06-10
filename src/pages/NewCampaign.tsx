@@ -879,9 +879,12 @@ export default function NewCampaign() {
                                   {!isCurrentUser && <p className="text-sm text-gray-400 ml-2 mb-1">{msg.userName}</p>}
                                   {msg.type === 'dice' || msg.type === 'private-dice' ? (
                                     <div className="w-full">
-                                      <div className="text-sm text-gray-200 mb-1">{msg.message}</div>
                                       {msg.diceResult && (
                                         <div className="bg-black/40 rounded-lg p-3 border border-gold/30">
+                                          <div className="text-yellow-400 font-bold text-xs mb-1">
+                                            {msg.userName === 'Mestre' || msg.userName.includes('Mestre') ? 'MJ' : 
+                                             campaignCharacters.find(char => char.userId === msg.userId)?.nome || msg.userName}
+                                          </div>
                                           <div className="text-gold font-bold text-lg">
                                             🎲 {msg.diceResult.dice1} + {msg.diceResult.dice2} + {msg.diceResult.bonus} = {msg.diceResult.total}
                                           </div>

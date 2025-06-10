@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FiMenu, FiX, FiUser, FiLogOut, FiChevronLeft, FiSettings } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
+import { migrateAvatarPath } from '../utils/avatarUtils';
 
 interface HeaderProps {
   title?: string;
@@ -169,9 +170,9 @@ export default function Header({
                   to="/profile"
                   className="flex items-center p-1 text-etmos-gold hover:text-etmos-gold/80 transition"
                 >
-                  {user.photoURL ? (
+                  {migrateAvatarPath(user.photoURL) ? (
                     <img 
-                      src={user.photoURL} 
+                      src={migrateAvatarPath(user.photoURL)} 
                       alt="Profile" 
                       className="w-10 h-10 rounded-full border-2 border-etmos-gold hover:border-etmos-gold/80 transition"
                     />
@@ -255,9 +256,9 @@ export default function Header({
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="flex items-center gap-3 text-lg text-etmos-gold px-4 py-3 rounded-lg hover:bg-etmos-gold/15 transition-all duration-200 hover:scale-[1.02] hover:shadow-md w-full border-2 border-transparent hover:border-etmos-gold/30"
                     >
-                      {user.photoURL ? (
+                      {migrateAvatarPath(user.photoURL) ? (
                         <img 
-                          src={user.photoURL} 
+                          src={migrateAvatarPath(user.photoURL)} 
                           alt="Profile" 
                           className="w-10 h-10 rounded-full border-2 border-etmos-gold"
                         />
