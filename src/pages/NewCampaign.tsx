@@ -337,7 +337,7 @@ const MagicDrawer: React.FC<{
                   transform transition-transform duration-500 ease-in-out
                   ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
     >
-      <div className="bg-gradient-to-t from-[#100C19] to-[#1A1625]/90 backdrop-blur-md border-t-2 border-gold/50 pt-3 pb-4 rounded-t-lg">
+      <div className="bg-gradient-to-t from-[#100C19] to-[#1A1625]/90 backdrop-blur-md border-t-2 border-gold/50 pt-3 rounded-t-lg drawer-bottom-safe">
         {/* Drawer Header */}
         <div className="flex justify-between items-center mb-2 px-4">
           <div className="flex items-center gap-4 flex-wrap">
@@ -749,47 +749,45 @@ export default function NewCampaign() {
         }
       `}</style>
       <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
-              <Link to="/dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors flex-shrink-0" title="Voltar ao Dashboard">
-                <FiChevronLeft size={20} />
+        <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center">
+          <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+            <Link to="/dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors flex-shrink-0" title="Voltar ao Dashboard">
+              <FiChevronLeft size={20} />
+            </Link>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg sm:text-xl font-bold text-white truncate">{campaign.name}</h1>
+              <p className="text-xs sm:text-sm text-gray-400 truncate hidden sm:block">{campaign.description}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 sm:gap-2 lg:gap-4">
+            <button 
+              onClick={() => setIsChatVisible(!isChatVisible)}
+              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
+            >
+              <FiMessageSquare size={16} />
+              <span className="hidden sm:inline">Chat</span>
+            </button>
+            <button 
+              onClick={() => setMagicDrawerOpen(!isMagicDrawerOpen)} 
+              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
+            >
+              <FiBookOpen size={16} />
+              <span className="hidden sm:inline">Partículas</span>
+            </button>
+            {isOwner && (
+               <Link 
+                 to={`/campaigns/${campaignId}/manage`} 
+                 className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
+               >
+                <FiSettings size={16} />
+                <span className="hidden lg:inline">Gerenciar</span>
               </Link>
-              <div className="min-w-0 flex-1">
-                <h1 className="text-lg sm:text-xl font-bold text-white truncate">{campaign.name}</h1>
-                <p className="text-xs sm:text-sm text-gray-400 truncate hidden sm:block">{campaign.description}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2 lg:gap-4">
-              <button 
-                onClick={() => setIsChatVisible(!isChatVisible)}
-                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
-              >
-                <FiMessageSquare size={16} />
-                <span className="hidden sm:inline">Chat</span>
-              </button>
-              <button 
-                onClick={() => setMagicDrawerOpen(!isMagicDrawerOpen)} 
-                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
-              >
-                <FiBookOpen size={16} />
-                <span className="hidden sm:inline">Partículas</span>
-              </button>
-              {isOwner && (
-                 <Link 
-                   to={`/campaigns/${campaignId}/manage`} 
-                   className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
-                 >
-                  <FiSettings size={16} />
-                  <span className="hidden lg:inline">Gerenciar</span>
-                </Link>
-              )}
-            </div>
+            )}
           </div>
         </div>
       </nav>
 
-      <main className={`pt-20 transition-all duration-500 ${isMagicDrawerOpen ? 'pb-[20rem] min-h-screen' : 'pb-4 h-screen'}`}>
+      <main className={`content-safe transition-all duration-500 ${isMagicDrawerOpen ? 'pb-[20rem] min-h-screen' : 'pb-4 h-screen'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
             <div className={`grid gap-4 lg:gap-6 h-full ${isChatVisible ? 'grid-cols-1 lg:grid-cols-4' : 'grid-cols-1'}`}>
                 {/* Main Content - Player Stats & Boards */}
@@ -918,8 +916,8 @@ export default function NewCampaign() {
 
       {/* Add Character Modal */}
       {showAddCharacterModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#1A1625] rounded-xl p-6 w-full max-w-md shadow-lg border border-white/10">
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 modal-safe">
+          <div className="bg-[#1A1625] rounded-xl p-6 w-full max-w-md shadow-lg border border-white/10 mx-4">
             <h3 className="text-xl font-bold text-gold mb-4">Adicionar Personagem à Campanha</h3>
             
             {getAvailableCharacters().length > 0 ? (

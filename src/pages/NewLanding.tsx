@@ -17,49 +17,47 @@ export default function NewLanding() {
     return (
         <div className="min-h-screen bg-[#0D0B14] text-gray-200 inter">
             <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex justify-between items-center h-16">
-                        <div className="flex-shrink-0">
-                            <Link to="/" className="text-xl font-bold text-white playfair-display">
-                                Etmos RPG
+                <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center">
+                    <div className="flex-shrink-0">
+                        <Link to="/" className="text-xl font-bold text-white playfair-display">
+                            Etmos RPG
+                        </Link>
+                    </div>
+                    <div className="flex items-center space-x-4">
+                        {user ? (
+                            <Link to="/dashboard" className="px-4 py-2 rounded-md bg-lilac text-white text-sm font-bold hover:bg-[#7B58BC] transition-colors">
+                                Dashboard
                             </Link>
-                        </div>
-                        <div className="flex items-center space-x-4">
-                            {user ? (
-                                <Link to="/dashboard" className="px-4 py-2 rounded-md bg-lilac text-white text-sm font-bold hover:bg-[#7B58BC] transition-colors">
-                                    Dashboard
+                        ) : (
+                            <>
+                                <Link to="/login" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">
+                                    Entrar
                                 </Link>
-                            ) : (
-                                <>
-                                    <Link to="/login" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">
-                                        Entrar
-                                    </Link>
-                                    <Link to="/register" className="px-4 py-2 rounded-md bg-lilac text-white text-sm font-bold hover:bg-[#7B58BC] transition-colors">
-                                        Criar Conta
-                                    </Link>
-                                </>
-                            )}
-                        </div>
+                                <Link to="/register" className="px-4 py-2 rounded-md bg-lilac text-white text-sm font-bold hover:bg-[#7B58BC] transition-colors">
+                                    Criar Conta
+                                </Link>
+                            </>
+                        )}
                     </div>
                 </div>
             </nav>
 
             <main className="overflow-hidden">
                 {/* Hero Section */}
-                <section className="relative h-screen flex items-center justify-center text-center px-4 pt-16">
+                <section className="relative min-h-screen flex items-center justify-center text-center px-4 pt-navbar-safe">
                     <div 
                         className="absolute inset-0 bg-cover bg-center opacity-10"
                         style={{ backgroundImage: `url(${chibamba})` }}
                     ></div>
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B14] via-transparent to-[#0D0B14]/50"></div>
-                    <div className="relative z-10">
+                    <div className="relative z-10 py-16">
                         <h1 className="text-5xl md:text-7xl font-bold text-white playfair-display">
                             Bem-vindo a <span className="text-gold">Etmos</span>
                         </h1>
                         <p className="mt-4 text-lg md:text-xl max-w-2xl mx-auto text-gray-300">
                             Sua plataforma definitiva para organizar e jogar RPG de mesa com um toque de magia.
                         </p>
-                        <div className="mt-8 flex justify-center gap-4">
+                        <div className="mt-8 flex flex-col sm:flex-row justify-center gap-4">
                             {user ? (
                                 <Link to="/dashboard" className="px-8 py-3 rounded-md bg-lilac text-white font-bold hover:bg-[#7B58BC] transition-colors">
                                     Acessar Dashboard

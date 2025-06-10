@@ -308,33 +308,31 @@ export default function NewAdminDashboard() {
     <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans">
       {/* Admin-only Navigation */}
       <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            {/* Logo */}
-            <div className="flex-shrink-0">
-              <h1 className="text-xl font-bold text-gold playfair-display">Etmos RPG</h1>
-            </div>
+        <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center">
+          {/* Logo */}
+          <div className="flex-shrink-0">
+            <h1 className="text-xl font-bold text-gold playfair-display">Etmos RPG</h1>
+          </div>
 
-            {/* Center Title */}
-            <div className="flex-1 text-center">
-              <h2 className="text-lg font-semibold text-white">Painel Administrativo</h2>
-            </div>
+          {/* Center Title */}
+          <div className="flex-1 text-center">
+            <h2 className="text-lg font-semibold text-white">Painel Administrativo</h2>
+          </div>
 
-            {/* Logout Button */}
-            <div className="flex items-center">
-              <button
-                onClick={handleLogout}
-                className="flex items-center gap-2 px-4 py-2 rounded-md bg-red-600/20 text-red-400 hover:bg-red-600/30 transition-colors text-sm font-medium"
-              >
-                <FiLogOut size={16} />
-                <span className="hidden sm:inline">Sair</span>
-              </button>
-            </div>
+          {/* Logout Button */}
+          <div className="flex items-center">
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-4 py-2 rounded-md bg-red-600/20 text-red-400 hover:bg-red-600/30 transition-colors text-sm font-medium"
+            >
+              <FiLogOut size={16} />
+              <span className="hidden sm:inline">Sair</span>
+            </button>
           </div>
         </div>
       </nav>
 
-      <main className="pt-20 pb-12">
+      <main className="content-safe pb-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Page Header */}
           <div className="mb-8">

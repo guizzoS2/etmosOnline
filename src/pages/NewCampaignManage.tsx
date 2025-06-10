@@ -326,36 +326,35 @@ export default function NewCampaignManage() {
   return (
     <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans">
       <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
-                <Link to={`/campaigns/${campaignId}`} className="text-white p-2 rounded-full hover:bg-white/10 transition-colors flex-shrink-0" title="Voltar para a Campanha">
-                    <FiChevronLeft size={20} />
-                </Link>
-                <div className="min-w-0 flex-1">
-                    <h1 className="text-lg sm:text-xl font-bold text-white truncate">Gerenciar Campanha</h1>
-                    <p className="text-xs sm:text-sm text-gray-400 truncate hidden sm:block">{campaign?.name}</p>
-                </div>
-            </div>
-            {/* Action buttons can be added here if needed */}
+        <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center">
+          <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+              <Link to={`/campaigns/${campaignId}`} className="text-white p-2 rounded-full hover:bg-white/10 transition-colors flex-shrink-0" title="Voltar para a Campanha">
+                  <FiChevronLeft size={20} />
+              </Link>
+              <div className="min-w-0 flex-1">
+                  <h1 className="text-lg sm:text-xl font-bold text-white truncate">Gerenciar Campanha</h1>
+                  <p className="text-xs sm:text-sm text-gray-400 truncate hidden sm:block">{campaign?.name}</p>
+              </div>
           </div>
+          {/* Action buttons can be added here if needed */}
         </div>
       </nav>
       
-      <main className="max-w-7xl mx-auto py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
-        <header className="mb-6 sm:mb-10">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-etmos-gold playfair-display">Gerenciamento Avançado</h1>
-          <p className="text-gray-400 mt-2 text-sm sm:text-base">Editando as configurações de "{campaign?.name}"</p>
-        </header>
+      <main className="content-safe pb-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <header className="mb-6 sm:mb-10">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-etmos-gold playfair-display">Gerenciamento Avançado</h1>
+            <p className="text-gray-400 mt-2 text-sm sm:text-base">Editando as configurações de "{campaign?.name}"</p>
+          </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
-          {/* Left Column */}
-          <div className="lg:col-span-2 space-y-6 lg:space-y-8">
-            {/* Detailed Player Info */}
-            <SectionCard title="Jogadores na Campanha">
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
-                {campaignCharacters.map((character) => (
-                                      <div key={character.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+            {/* Left Column */}
+            <div className="lg:col-span-2 space-y-6 lg:space-y-8">
+              {/* Detailed Player Info */}
+              <SectionCard title="Jogadores na Campanha">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
+                  {campaignCharacters.map((character) => (
+                    <div key={character.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
                       <div className="flex justify-between items-start mb-3">
                         <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{character.nome}</h4>
                         <div className="flex items-center gap-1">
@@ -367,165 +366,166 @@ export default function NewCampaignManage() {
                           </button>
                         </div>
                       </div>
-                    {/* Simplified Stats */}
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
-                      <div><span className="text-gray-400">Nível:</span> {character.nivel}</div>
-                      <div><span className="text-gray-400">Idade:</span> {character.idade}</div>
-                      <div className="flex items-center gap-2"><FiHeart className="text-red-400" size={14} /> {character.ferimentos.current}/{character.ferimentos.max}</div>
-                      <div className="flex items-center gap-2"><FiZap className="text-yellow-400" size={14} /> {character.fadiga.current}/{character.fadiga.max}</div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 p-2 bg-black/20 rounded-md">
-                      <div className="text-center"><div className="text-xs text-red-400/80">Alma</div><div className="font-bold">{character.atributos.alma}</div></div>
-                      <div className="text-center"><div className="text-xs text-yellow-400/80">Corpo</div><div className="font-bold">{character.atributos.corpo}</div></div>
-                      <div className="text-center"><div className="text-xs text-blue-400/80">Mente</div><div className="font-bold">{character.atributos.mente}</div></div>
-                    </div>
-                  </div>
-                ))}
-                {campaignCharacters.length === 0 && <p className="text-gray-400 col-span-full">Nenhum jogador nesta campanha.</p>}
-              </div>
-            </SectionCard>
-
-            {/* NPC Management */}
-            <SectionCard title="Gerenciar NPCs">
-               <div className="flex flex-col sm:flex-row sm:justify-end gap-2 mb-4">
-                 <button onClick={() => setShowAddNpcModal(true)} className="px-3 lg:px-4 py-2 rounded-md bg-white/5 text-white font-semibold hover:bg-white/10 flex items-center justify-center gap-2 text-sm"><FiPlus /> Adicionar Existente</button>
-                 <Link to={`/characters/new?redirect=campaign-owner&campaignId=${campaignId}&addAsNpc=true`} className="px-3 lg:px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2 text-sm"><FiPlus /> Criar Novo NPC</Link>
-               </div>
-               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
-                  {campaignNpcs.map((npc) => (
-                    <div key={npc.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
-                      <div className="flex justify-between items-start mb-3">
-                        <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{npc.nome}</h4>
-                        <div className="flex items-center gap-1">
-                          <Link to={`/characters/${npc.id}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
-                            <FiExternalLink size={14} />
-                          </Link>
-                          <button onClick={() => removeCharacterAsNpc(npc.id!)} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover NPC">
-                            <FiTrash2 size={14} />
-                          </button>
-                        </div>
-                      </div>
                       {/* Simplified Stats */}
                       <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
-                        <div><span className="text-gray-400">Nível:</span> {npc.nivel}</div>
-                        <div><span className="text-gray-400">Idade:</span> {npc.idade}</div>
-                        <div className="flex items-center gap-2"><FiHeart className="text-red-400" size={14} /> {npc.ferimentos.current}/{npc.ferimentos.max}</div>
-                        <div className="flex items-center gap-2"><FiZap className="text-yellow-400" size={14} /> {npc.fadiga.current}/{npc.fadiga.max}</div>
+                        <div><span className="text-gray-400">Nível:</span> {character.nivel}</div>
+                        <div><span className="text-gray-400">Idade:</span> {character.idade}</div>
+                        <div className="flex items-center gap-2"><FiHeart className="text-red-400" size={14} /> {character.ferimentos.current}/{character.ferimentos.max}</div>
+                        <div className="flex items-center gap-2"><FiZap className="text-yellow-400" size={14} /> {character.fadiga.current}/{character.fadiga.max}</div>
                       </div>
                       <div className="grid grid-cols-3 gap-2 p-2 bg-black/20 rounded-md">
-                        <div className="text-center"><div className="text-xs text-red-400/80">Alma</div><div className="font-bold">{npc.atributos.alma}</div></div>
-                        <div className="text-center"><div className="text-xs text-yellow-400/80">Corpo</div><div className="font-bold">{npc.atributos.corpo}</div></div>
-                        <div className="text-center"><div className="text-xs text-blue-400/80">Mente</div><div className="font-bold">{npc.atributos.mente}</div></div>
+                        <div className="text-center"><div className="text-xs text-red-400/80">Alma</div><div className="font-bold">{character.atributos.alma}</div></div>
+                        <div className="text-center"><div className="text-xs text-yellow-400/80">Corpo</div><div className="font-bold">{character.atributos.corpo}</div></div>
+                        <div className="text-center"><div className="text-xs text-blue-400/80">Mente</div><div className="font-bold">{character.atributos.mente}</div></div>
                       </div>
                     </div>
                   ))}
-                  {campaignNpcs.length === 0 && <p className="text-gray-400 col-span-full">Nenhum NPC adicionado.</p>}
-               </div>
-            </SectionCard>
-            
-            {/* User Management */}
-            <SectionCard title="Gerenciar Usuários">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {campaignUsers.map((u) => (
-                  <div key={u.userId} className="flex justify-between items-center bg-[#231F32]/70 p-3 rounded-lg border border-white/10">
-                    <div className="flex items-center gap-3">
-                      <FiUser className="text-etmos-gold"/>
-                      <div>
-                        <p className="font-semibold">{u.userName} {u.userId === campaign?.gmId && <span className="text-xs bg-etmos-gold text-black px-1.5 py-0.5 rounded-full ml-1">GM</span>}</p>
-                        <p className="text-xs text-gray-400">{u.characterCount} personagem(s)</p>
+                  {campaignCharacters.length === 0 && <p className="text-gray-400 col-span-full">Nenhum jogador nesta campanha.</p>}
+                </div>
+              </SectionCard>
+
+              {/* NPC Management */}
+              <SectionCard title="Gerenciar NPCs">
+                 <div className="flex flex-col sm:flex-row sm:justify-end gap-2 mb-4">
+                   <button onClick={() => setShowAddNpcModal(true)} className="px-3 lg:px-4 py-2 rounded-md bg-white/5 text-white font-semibold hover:bg-white/10 flex items-center justify-center gap-2 text-sm"><FiPlus /> Adicionar Existente</button>
+                   <Link to={`/characters/new?redirect=campaign-owner&campaignId=${campaignId}&addAsNpc=true`} className="px-3 lg:px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2 text-sm"><FiPlus /> Criar Novo NPC</Link>
+                 </div>
+                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
+                    {campaignNpcs.map((npc) => (
+                      <div key={npc.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
+                        <div className="flex justify-between items-start mb-3">
+                          <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{npc.nome}</h4>
+                          <div className="flex items-center gap-1">
+                            <Link to={`/characters/${npc.id}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
+                              <FiExternalLink size={14} />
+                            </Link>
+                            <button onClick={() => removeCharacterAsNpc(npc.id!)} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover NPC">
+                              <FiTrash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                        {/* Simplified Stats */}
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
+                          <div><span className="text-gray-400">Nível:</span> {npc.nivel}</div>
+                          <div><span className="text-gray-400">Idade:</span> {npc.idade}</div>
+                          <div className="flex items-center gap-2"><FiHeart className="text-red-400" size={14} /> {npc.ferimentos.current}/{npc.ferimentos.max}</div>
+                          <div className="flex items-center gap-2"><FiZap className="text-yellow-400" size={14} /> {npc.fadiga.current}/{npc.fadiga.max}</div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 p-2 bg-black/20 rounded-md">
+                          <div className="text-center"><div className="text-xs text-red-400/80">Alma</div><div className="font-bold">{npc.atributos.alma}</div></div>
+                          <div className="text-center"><div className="text-xs text-yellow-400/80">Corpo</div><div className="font-bold">{npc.atributos.corpo}</div></div>
+                          <div className="text-center"><div className="text-xs text-blue-400/80">Mente</div><div className="font-bold">{npc.atributos.mente}</div></div>
+                        </div>
                       </div>
+                    ))}
+                    {campaignNpcs.length === 0 && <p className="text-gray-400 col-span-full">Nenhum NPC adicionado.</p>}
+                 </div>
+              </SectionCard>
+              
+              {/* User Management */}
+              <SectionCard title="Gerenciar Usuários">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {campaignUsers.map((u) => (
+                    <div key={u.userId} className="flex justify-between items-center bg-[#231F32]/70 p-3 rounded-lg border border-white/10">
+                      <div className="flex items-center gap-3">
+                        <FiUser className="text-etmos-gold"/>
+                        <div>
+                          <p className="font-semibold">{u.userName} {u.userId === campaign?.gmId && <span className="text-xs bg-etmos-gold text-black px-1.5 py-0.5 rounded-full ml-1">GM</span>}</p>
+                          <p className="text-xs text-gray-400">{u.characterCount} personagem(s)</p>
+                        </div>
+                      </div>
+                      {u.userId !== campaign?.gmId && (
+                        <button onClick={() => {if(confirm('Remover este usuário e todos os seus personagens?')) removeUserFromCampaign(u.userId)}} className="p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10" title="Remover usuário"><FiUserMinus size={14} /></button>
+                      )}
                     </div>
-                    {u.userId !== campaign?.gmId && (
-                      <button onClick={() => {if(confirm('Remover este usuário e todos os seus personagens?')) removeUserFromCampaign(u.userId)}} className="p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10" title="Remover usuário"><FiUserMinus size={14} /></button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </SectionCard>
-          </div>
-
-          {/* Right Column */}
-          <div className="space-y-6 lg:space-y-8">
-            {/* General Settings */}
-            <SectionCard title="Configurações Gerais">
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Nome da Campanha</label>
-                <input type="text" value={campaignName} onChange={(e) => setCampaignName(e.target.value)} className="w-full p-2 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:border-etmos-gold focus:ring-0" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Descrição</label>
-                <textarea value={campaignDescription} onChange={(e) => setCampaignDescription(e.target.value)} rows={5} className="w-full p-2 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:border-etmos-gold focus:ring-0" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Status</label>
-                <select value={newStatus} onChange={(e) => setNewStatus(e.target.value as any)} className="w-full p-2 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:border-etmos-gold focus:ring-0">
-                  <option value="planning">Planejamento</option>
-                  <option value="active">Ativa</option>
-                  <option value="completed">Concluída</option>
-                  <option value="paused">Pausada</option>
-                </select>
-              </div>
-              <button onClick={handleSaveChanges} className="w-full px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2">
-                <FiSave /> Salvar Alterações
-              </button>
-            </SectionCard>
-            
-            {/* Invite Link */}
-            <SectionCard title="Convidar Jogadores">
-              <p className="text-sm text-gray-400 -mt-2 mb-2">Compartilhe este link para que outros jogadores possam ver a campanha.</p>
-              <div className="flex gap-2">
-                <input type="text" readOnly value={inviteLink} className="w-full p-2 rounded-md bg-[#231F32] text-gray-400 border border-white/10" />
-                <button onClick={copyInviteLink} className="p-3 rounded-md bg-white/10 text-white font-semibold hover:bg-white/20 flex items-center gap-2"><FiCopy /></button>
-              </div>
-            </SectionCard>
-
-            {/* Dice Roller */}
-            <SectionCard title="Rolagem de Dados">
-              <div className="flex flex-col space-y-4">
-                <div className="flex items-center justify-between">
-                  <label className="font-semibold">Bônus</label>
-                  <input
-                    type="number"
-                    value={diceBonus}
-                    onChange={(e) => setDiceBonus(parseInt(e.target.value) || 0)}
-                    className="w-24 p-2 rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2]"
-                  />
+                  ))}
                 </div>
-                <div className="flex items-center justify-between">
-                  <label className="font-semibold">Visibilidade</label>
-                  <button onClick={() => setIsRollPublic(!isRollPublic)} className="flex items-center gap-2 text-sm px-3 py-2 rounded-md bg-white/10 hover:bg-white/20">
-                     {isRollPublic ? <FiEye/> : <FiEyeOff/>}
-                     <span>{isRollPublic ? 'Pública' : 'Privada'}</span>
-                  </button>
+              </SectionCard>
+            </div>
+
+            {/* Right Column */}
+            <div className="space-y-6 lg:space-y-8">
+              {/* General Settings */}
+              <SectionCard title="Configurações Gerais">
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-1">Nome da Campanha</label>
+                  <input type="text" value={campaignName} onChange={(e) => setCampaignName(e.target.value)} className="w-full p-2 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:border-etmos-gold focus:ring-0" />
                 </div>
-                <button
-                  onClick={rollDice}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-[#8A63D2] text-white font-bold hover:bg-[#7B58BC] transition"
-                >
-                  <FiDribbble /> Rolar 2d6 + Bônus
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-1">Descrição</label>
+                  <textarea value={campaignDescription} onChange={(e) => setCampaignDescription(e.target.value)} rows={5} className="w-full p-2 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:border-etmos-gold focus:ring-0" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-1">Status</label>
+                  <select value={newStatus} onChange={(e) => setNewStatus(e.target.value as any)} className="w-full p-2 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:border-etmos-gold focus:ring-0">
+                    <option value="planning">Planejamento</option>
+                    <option value="active">Ativa</option>
+                    <option value="completed">Concluída</option>
+                    <option value="paused">Pausada</option>
+                  </select>
+                </div>
+                <button onClick={handleSaveChanges} className="w-full px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2">
+                  <FiSave /> Salvar Alterações
                 </button>
-                 {lastRoll && (
-                  <div className="text-center p-4 bg-black/20 rounded-lg">
-                    <p className="text-sm text-gray-400">Última rolagem ({lastRoll.timestamp})</p>
-                    <p className="text-2xl font-bold text-gold">
-                      {lastRoll.total}
-                      <span className="text-base font-normal text-gray-300"> ({lastRoll.dice1} + {lastRoll.dice2} + {lastRoll.bonus})</span>
-                    </p>
+              </SectionCard>
+              
+              {/* Invite Link */}
+              <SectionCard title="Convidar Jogadores">
+                <p className="text-sm text-gray-400 -mt-2 mb-2">Compartilhe este link para que outros jogadores possam ver a campanha.</p>
+                <div className="flex gap-2">
+                  <input type="text" readOnly value={inviteLink} className="w-full p-2 rounded-md bg-[#231F32] text-gray-400 border border-white/10" />
+                  <button onClick={copyInviteLink} className="p-3 rounded-md bg-white/10 text-white font-semibold hover:bg-white/20 flex items-center gap-2"><FiCopy /></button>
+                </div>
+              </SectionCard>
+
+              {/* Dice Roller */}
+              <SectionCard title="Rolagem de Dados">
+                <div className="flex flex-col space-y-4">
+                  <div className="flex items-center justify-between">
+                    <label className="font-semibold">Bônus</label>
+                    <input
+                      type="number"
+                      value={diceBonus}
+                      onChange={(e) => setDiceBonus(parseInt(e.target.value) || 0)}
+                      className="w-24 p-2 rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2]"
+                    />
                   </div>
-                )}
-              </div>
-            </SectionCard>
-            
-            {/* Danger Zone */}
-            <SectionCard title="Zona de Perigo">
-              <p className="text-sm text-gray-400">Ações aqui não podem ser desfeitas. Tenha certeza do que está fazendo.</p>
-              <button
-                onClick={() => setIsDeleteModalOpen(true)}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-red-900/50 text-red-300 font-bold hover:bg-red-900/80 transition"
-              >
-                <FiTrash2 /> Deletar Campanha
-              </button>
-            </SectionCard>
+                  <div className="flex items-center justify-between">
+                    <label className="font-semibold">Visibilidade</label>
+                    <button onClick={() => setIsRollPublic(!isRollPublic)} className="flex items-center gap-2 text-sm px-3 py-2 rounded-md bg-white/10 hover:bg-white/20">
+                       {isRollPublic ? <FiEye/> : <FiEyeOff/>}
+                       <span>{isRollPublic ? 'Pública' : 'Privada'}</span>
+                    </button>
+                  </div>
+                  <button
+                    onClick={rollDice}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-[#8A63D2] text-white font-bold hover:bg-[#7B58BC] transition"
+                  >
+                    <FiDribbble /> Rolar 2d6 + Bônus
+                  </button>
+                   {lastRoll && (
+                    <div className="text-center p-4 bg-black/20 rounded-lg">
+                      <p className="text-sm text-gray-400">Última rolagem ({lastRoll.timestamp})</p>
+                      <p className="text-2xl font-bold text-gold">
+                        {lastRoll.total}
+                        <span className="text-base font-normal text-gray-300"> ({lastRoll.dice1} + {lastRoll.dice2} + {lastRoll.bonus})</span>
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </SectionCard>
+              
+              {/* Danger Zone */}
+              <SectionCard title="Zona de Perigo">
+                <p className="text-sm text-gray-400">Ações aqui não podem ser desfeitas. Tenha certeza do que está fazendo.</p>
+                <button
+                  onClick={() => setIsDeleteModalOpen(true)}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-red-900/50 text-red-300 font-bold hover:bg-red-900/80 transition"
+                >
+                  <FiTrash2 /> Deletar Campanha
+                </button>
+              </SectionCard>
+            </div>
           </div>
         </div>
       </main>

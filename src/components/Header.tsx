@@ -90,7 +90,7 @@ export default function Header({
   return (
     <>
       <header className="fixed w-full z-50 top-0 left-0 bg-etmos-dark/70 backdrop-blur border-b border-etmos-gold/30 shadow-sm">
-        <div className="max-w-7xl mx-auto flex justify-between items-center px-4 md:px-6 py-3">
+        <div className="max-w-7xl mx-auto flex justify-between items-center nav-safe">
           {/* Left section - Mobile Back Button or Logo */}
           <div className="flex items-center gap-4">
             {/* Mobile Back Button - shows on all pages except home/dashboard */}
@@ -224,9 +224,9 @@ export default function Header({
           />
           
           {/* Mobile Dropdown Menu - Highest z-index, always on top */}
-          <div className="md:hidden fixed inset-x-0 top-16 z-[9999]">
+          <div className="md:hidden fixed inset-x-0 z-[9999]" style={{ top: 'calc(4rem + var(--safe-area-inset-top))' }}>
             <nav className="bg-gradient-to-br from-etmos-dark/98 to-etmos-purple/95 backdrop-blur-xl shadow-2xl border-b border-etmos-gold/40 transform transition-all duration-300 ease-out font-cinzel">
-              <div className="flex flex-col p-6 space-y-4 border-t-2 border-etmos-gold/30">
+              <div className="flex flex-col p-6 space-y-4 border-t-2 border-etmos-gold/30 pl-safe pr-safe">
                 {/* Navigation Links */}
                 <div className="space-y-3">
                   {navigation.map((item) => {

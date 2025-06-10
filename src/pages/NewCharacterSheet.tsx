@@ -832,44 +832,42 @@ export default function NewCharacterSheet() {
   return (
     <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans">
       <nav className="fixed w-full z-30 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-4 flex-1 min-w-0">
-              <Link to="/dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
-                <FiChevronLeft size={20} />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <h1 className="text-xl font-bold text-white sm:truncate">{character.nome}</h1>
-                <p className="text-xs text-gray-400 hidden sm:block">
-                    {character.anoEscolar} • Nível {character.nivel}
-                </p>
-              </div>
+        <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center">
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            <Link to="/dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
+              <FiChevronLeft size={20} />
+            </Link>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-xl font-bold text-white sm:truncate">{character.nome}</h1>
+              <p className="text-xs text-gray-400 hidden sm:block">
+                  {character.anoEscolar} • Nível {character.nivel}
+              </p>
             </div>
-            <div className="flex items-center gap-2 sm:gap-4">
+          </div>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <button 
+              onClick={() => setIsRollPublic(!isRollPublic)} 
+              className="flex items-center gap-1 sm:gap-2 text-sm px-2 sm:px-3 py-2 rounded-md bg-white/10 hover:bg-white/20 transition-colors"
+              title={isRollPublic ? 'Rolagens Públicas' : 'Rolagens Privadas'}
+            >
+              {isRollPublic ? <FiEye size={16}/> : <FiEyeOff size={16}/>}
+              <span className="hidden sm:inline">{isRollPublic ? 'Público' : 'Privado'}</span>
+            </button>
+            {isOwner && (
               <button 
-                onClick={() => setIsRollPublic(!isRollPublic)} 
-                className="flex items-center gap-1 sm:gap-2 text-sm px-2 sm:px-3 py-2 rounded-md bg-white/10 hover:bg-white/20 transition-colors"
-                title={isRollPublic ? 'Rolagens Públicas' : 'Rolagens Privadas'}
+                onClick={handleUpdate} 
+                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-md bg-[#8A63D2] text-white text-sm font-semibold hover:bg-[#7B58BC] transition-colors"
+                title="Salvar Alterações"
               >
-                {isRollPublic ? <FiEye size={16}/> : <FiEyeOff size={16}/>}
-                <span className="hidden sm:inline">{isRollPublic ? 'Público' : 'Privado'}</span>
+                <FiSave size={16}/>
+                <span className="hidden sm:inline">Salvar</span>
               </button>
-              {isOwner && (
-                <button 
-                  onClick={handleUpdate} 
-                  className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-md bg-[#8A63D2] text-white text-sm font-semibold hover:bg-[#7B58BC] transition-colors"
-                  title="Salvar Alterações"
-                >
-                  <FiSave size={16}/>
-                  <span className="hidden sm:inline">Salvar</span>
-                </button>
-              )}
-            </div>
+            )}
           </div>
         </div>
       </nav>
 
-      <main className="pt-20 pb-4">
+      <main className="content-safe pb-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8">
             

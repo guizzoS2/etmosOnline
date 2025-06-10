@@ -402,42 +402,40 @@ export default function NewDashboard() {
       <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans">
         {/* Navbar */}
         <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center h-16">
-              {/* Left side */}
-              <div className="flex-shrink-0">
-                <Link to="/dashboard" className="text-xl font-bold text-white">
-                  Etmos RPG
-                </Link>
-              </div>
+          <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center">
+            {/* Left side */}
+            <div className="flex-shrink-0">
+              <Link to="/dashboard" className="text-xl font-bold text-white">
+                Etmos RPG
+              </Link>
+            </div>
 
-              {/* Right side */}
-              <div className="flex items-center space-x-6">
-                <div className="hidden md:flex items-center space-x-6">
-                  <Link to="/" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">Home</Link>
-                  <Link to="/dashboard" className="text-white text-sm font-medium">Dashboard</Link>
-                </div>
-                {user && (
-                  <Link to="/profile">
-                    {migrateAvatarPath(user.photoURL) ? (
-                      <img 
-                        src={migrateAvatarPath(user.photoURL)} 
-                        alt="User Avatar"
-                        className="w-8 h-8 rounded-full cursor-pointer"
-                      />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-[#8A63D2] flex items-center justify-center cursor-pointer hover:bg-[#7B58BC] transition-colors">
-                        <FiUser className="text-white" size={16} />
-                      </div>
-                    )}
-                  </Link>
-                )}
+            {/* Right side */}
+            <div className="flex items-center space-x-6">
+              <div className="hidden md:flex items-center space-x-6">
+                <Link to="/" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">Home</Link>
+                <Link to="/dashboard" className="text-white text-sm font-medium">Dashboard</Link>
               </div>
+              {user && (
+                <Link to="/profile">
+                  {migrateAvatarPath(user.photoURL) ? (
+                    <img 
+                      src={migrateAvatarPath(user.photoURL)} 
+                      alt="User Avatar"
+                      className="w-8 h-8 rounded-full cursor-pointer"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-[#8A63D2] flex items-center justify-center cursor-pointer hover:bg-[#7B58BC] transition-colors">
+                      <FiUser className="text-white" size={16} />
+                    </div>
+                  )}
+                </Link>
+              )}
             </div>
           </div>
         </nav>
         
-        <main className="pt-24 pb-12">
+        <main className="content-safe pb-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* Welcome Section */}
             <section className="mb-12 md:mb-16">

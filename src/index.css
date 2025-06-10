@@ -4,6 +4,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Safe Area Support for PWA */
+:root {
+  --safe-area-inset-top: env(safe-area-inset-top, 0px);
+  --safe-area-inset-right: env(safe-area-inset-right, 0px);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-inset-left: env(safe-area-inset-left, 0px);
+  --navbar-height: 4rem; /* 64px - matches h-16 */
+}
+
 @layer base {
   body {
     @apply bg-etmos-dark text-white min-h-screen m-0 font-sans;
@@ -21,6 +30,37 @@
 }
 
 @layer components {
+  /* Safe Area Navigation */
+  .nav-safe {
+    padding-top: var(--safe-area-inset-top);
+    padding-left: calc(var(--safe-area-inset-left) + 1rem);
+    padding-right: calc(var(--safe-area-inset-right) + 1rem);
+    height: calc(4rem + var(--safe-area-inset-top)); /* 64px + safe area */
+  }
+
+  /* Safe Area Full Screen Content - accounts for fixed navbar + safe areas */
+  .content-safe {
+    padding-top: calc(var(--safe-area-inset-top) + var(--navbar-height) + 1rem);
+    padding-left: calc(var(--safe-area-inset-left) + 1rem);
+    padding-right: calc(var(--safe-area-inset-right) + 1rem);
+    padding-bottom: calc(var(--safe-area-inset-bottom) + 1rem);
+  }
+
+  /* Safe Area Modal */
+  .modal-safe {
+    padding-top: var(--safe-area-inset-top);
+    padding-left: var(--safe-area-inset-left);
+    padding-right: var(--safe-area-inset-right);
+    padding-bottom: var(--safe-area-inset-bottom);
+  }
+
+  /* Safe Area Bottom Drawer */
+  .drawer-bottom-safe {
+    padding-bottom: calc(var(--safe-area-inset-bottom) + 1rem);
+    padding-left: var(--safe-area-inset-left);
+    padding-right: var(--safe-area-inset-right);
+  }
+
   .btn-primary {
     @apply bg-etmos-gold text-etmos-dark font-semibold px-4 py-2 rounded-md hover:bg-opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed;
   }
@@ -58,6 +98,56 @@
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(12px);}
     to { opacity: 1; transform: translateY(0);}
+  }
+
+  /* Safe Area Utilities */
+  .pt-safe {
+    padding-top: var(--safe-area-inset-top);
+  }
+  
+  .pb-safe {
+    padding-bottom: var(--safe-area-inset-bottom);
+  }
+  
+  .pl-safe {
+    padding-left: var(--safe-area-inset-left);
+  }
+  
+  .pr-safe {
+    padding-right: var(--safe-area-inset-right);
+  }
+  
+  .p-safe {
+    padding: var(--safe-area-inset-top) var(--safe-area-inset-right) var(--safe-area-inset-bottom) var(--safe-area-inset-left);
+  }
+
+  .top-safe {
+    top: var(--safe-area-inset-top);
+  }
+  
+  .bottom-safe {
+    bottom: var(--safe-area-inset-bottom);
+  }
+  
+  .left-safe {
+    left: var(--safe-area-inset-left);
+  }
+  
+  .right-safe {
+    right: var(--safe-area-inset-right);
+  }
+
+  /* Additional navbar spacing utilities for specific cases */
+  .pt-navbar {
+    padding-top: var(--navbar-height);
+  }
+  
+  .mt-navbar {
+    margin-top: var(--navbar-height);
+  }
+  
+  .pt-navbar-safe {
+    padding-top: calc(var(--navbar-height) + var(--safe-area-inset-top));
   }
 }
 
