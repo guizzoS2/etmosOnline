@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService, chatService } from '../services/firestore';
 import type { Character, Campaign } from '../types';
-import { FiSave, FiPlus, FiMinus, FiChevronDown, FiChevronUp, FiDribbble, FiChevronLeft, FiSettings, FiEye, FiEyeOff, FiHeart, FiZap } from 'react-icons/fi';
+import { FiSave, FiPlus, FiMinus, FiChevronDown, FiChevronUp, FiDribbble, FiChevronLeft, FiSettings, FiEye, FiEyeOff, FiHeart, FiZap, FiX, FiEdit2 } from 'react-icons/fi';
 
 // Helper to hide number input spinners
 const numberInputStyle = `w-24 p-2 text-center rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`;
@@ -463,6 +463,9 @@ export default function NewCharacterSheet() {
     timestamp: Date;
   }>>([]);
   const [campaignInfo, setCampaignInfo] = useState<Campaign | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [tempName, setTempName] = useState('');
   
   // Threshold modal state
   const [showThresholdModal, setShowThresholdModal] = useState(false);
@@ -498,9 +501,44 @@ export default function NewCharacterSheet() {
   }, [characterId]);
 
   const handleUpdate = async () => {
-    if (!character || !character.id) return;
-    await characterService.update(character.id, character);
-    // Maybe add a "saved" toast/notification here
+    if (!character || !character.id || isSaving) return;
+    
+    setIsSaving(true);
+    try {
+      await characterService.update(character.id, character);
+      // Maybe add a "saved" toast/notification here
+    } catch (error) {
+      console.error('Error saving character:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleNameEdit = () => {
+    if (!character) return;
+    setTempName(character.nome);
+    setIsEditingName(true);
+  };
+
+  const handleNameSave = async () => {
+    if (!character || !tempName.trim()) return;
+    
+    setCharacter(prev => prev ? { ...prev, nome: tempName.trim() } : null);
+    setIsEditingName(false);
+    
+    // Auto-save the name change
+    if (character.id) {
+      try {
+        await characterService.update(character.id, { nome: tempName.trim() });
+      } catch (error) {
+        console.error('Error saving character name:', error);
+      }
+    }
+  };
+
+  const handleNameCancel = () => {
+    setIsEditingName(false);
+    setTempName('');
   };
 
   const handleAttributeRoll = async (attributeValue: number, attributeName: string) => {
@@ -831,6 +869,9 @@ export default function NewCharacterSheet() {
 
   return (
     <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans">
+      {/* Prevent zoom on mobile */}
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+      
       <nav className="fixed w-full z-30 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
         <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center">
           <div className="flex items-center gap-4 flex-1 min-w-0">
@@ -838,7 +879,21 @@ export default function NewCharacterSheet() {
               <FiChevronLeft size={20} />
             </Link>
             <div className="min-w-0 flex-1">
-              <h1 className="text-xl font-bold text-white sm:truncate">{character.nome}</h1>
+              {isEditingName ? (
+                <input
+                  type="text"
+                  value={tempName}
+                  onChange={(e) => setTempName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleNameSave();
+                    if (e.key === 'Escape') handleNameCancel();
+                  }}
+                  className="text-lg sm:text-xl font-bold bg-transparent border-b-2 border-etmos-gold text-white focus:outline-none focus:border-etmos-gold/80 min-w-0 flex-1 font-cinzel"
+                  autoFocus
+                />
+              ) : (
+                <h1 className="text-lg sm:text-xl font-bold text-white truncate flex-1 min-w-0 font-cinzel">{character.nome}</h1>
+              )}
               <p className="text-xs text-gray-400 hidden sm:block">
                   {character.anoEscolar} • Nível {character.nivel}
               </p>
@@ -853,14 +908,54 @@ export default function NewCharacterSheet() {
               {isRollPublic ? <FiEye size={16}/> : <FiEyeOff size={16}/>}
               <span className="hidden sm:inline">{isRollPublic ? 'Público' : 'Privado'}</span>
             </button>
+            {isOwner && !isEditingName && (
+              <button 
+                onClick={handleNameEdit} 
+                className="flex items-center gap-1 sm:gap-2 text-sm px-2 sm:px-3 py-2 rounded-md bg-white/10 hover:bg-white/20 transition-colors"
+                title="Editar nome"
+              >
+                <FiEdit2 size={16}/>
+                <span className="hidden sm:inline">Editar</span>
+              </button>
+            )}
+            {isOwner && isEditingName && (
+              <>
+                <button 
+                  onClick={handleNameSave} 
+                  className="flex items-center gap-1 sm:gap-2 text-sm px-2 sm:px-3 py-2 rounded-md bg-green-600 hover:bg-green-700 text-white transition-colors"
+                  title="Salvar nome"
+                >
+                  <FiSave size={16}/>
+                  <span className="hidden sm:inline">Salvar</span>
+                </button>
+                <button 
+                  onClick={handleNameCancel} 
+                  className="flex items-center gap-1 sm:gap-2 text-sm px-2 sm:px-3 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white transition-colors"
+                  title="Cancelar edição"
+                >
+                  <FiX size={16}/>
+                  <span className="hidden sm:inline">Cancelar</span>
+                </button>
+              </>
+            )}
             {isOwner && (
               <button 
                 onClick={handleUpdate} 
-                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-md bg-[#8A63D2] text-white text-sm font-semibold hover:bg-[#7B58BC] transition-colors"
+                disabled={isSaving}
+                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-md bg-[#8A63D2] text-white text-sm font-semibold hover:bg-[#7B58BC] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Salvar Alterações"
               >
-                <FiSave size={16}/>
-                <span className="hidden sm:inline">Salvar</span>
+                {isSaving ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                    <span className="hidden sm:inline">Salvando...</span>
+                  </>
+                ) : (
+                  <>
+                    <FiSave size={16}/>
+                    <span className="hidden sm:inline">Salvar</span>
+                  </>
+                )}
               </button>
             )}
           </div>
