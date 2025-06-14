@@ -173,7 +173,10 @@ export default function NewRegister() {
         </div>
 
         <div className="mt-8 text-center text-xs text-gray-500">
-          © 2024 Etmos Online. Todos os direitos reservados.
+        <p>
+          Etmos é um produto da editora Balde Galáctico e seus respectivos criadores. Todos os direitos reservados.<br />
+          EtmosOnline is unofficial Fan Content. &copy; {new Date().getFullYear()}
+        </p>
         </div>
       </div>
     </div>

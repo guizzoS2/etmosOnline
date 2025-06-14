@@ -132,7 +132,11 @@ export default function NewLanding() {
 
             {/* Footer */}
             <footer className="py-8 bg-[#110E1B] border-t border-white/10 text-center text-gray-400">
-                <p>&copy; {new Date().getFullYear()} Etmos RPG. Todos os direitos reservados.</p>
+            <p>
+                Etmos é um produto da editora Balde Galáctico e seus respectivos criadores. Todos os direitos reservados.<br />
+                EtmosOnline is unofficial Fan Content. &copy; {new Date().getFullYear()}
+            </p>
+
             </footer>
         </div>
     );
