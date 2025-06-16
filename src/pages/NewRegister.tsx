@@ -164,7 +164,7 @@ export default function NewRegister() {
 
           <div className="mt-6 text-center">
             <Link
-              to="/new-login"
+              to="/login"
               className="text-gold hover:text-gold/80 text-sm font-medium transition-colors"
             >
               Já tem uma conta? <span className="underline">Fazer login</span>

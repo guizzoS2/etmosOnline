@@ -55,6 +55,8 @@ export default function NewCampaignManage() {
   const [gmCharacters, setGmCharacters] = useState<Character[]>([]);
   const [campaignNpcs, setCampaignNpcs] = useState<Character[]>([]);
   const [showAddNpcModal, setShowAddNpcModal] = useState(false);
+  const [isCreateNpcModalOpen, setIsCreateNpcModalOpen] = useState(false);
+  const [newNpcName, setNewNpcName] = useState('');
   
   const [diceBonus, setDiceBonus] = useState(0);
   const [isRollPublic, setIsRollPublic] = useState(false);
@@ -199,6 +201,21 @@ export default function NewCampaignManage() {
     const npcCharacters = gmCharacters.filter(char => updatedNpcIds.includes(char.id!));
     setCampaignNpcs(npcCharacters);
     setShowAddNpcModal(false);
+  };
+
+  const handleCreateNpc = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !newNpcName || !campaignId) return;
+
+    try {
+      const newNpcId = await characterService.createDefault(user.id, newNpcName);
+      setIsCreateNpcModalOpen(false);
+      setNewNpcName('');
+      navigate(`/characters/${newNpcId}?redirect=campaign-manage&campaignId=${campaignId}&addAsNpc=true`);
+    } catch (error) {
+      console.error("Failed to create NPC:", error);
+      alert("Ocorreu um erro ao criar o NPC.");
+    }
   };
 
   const removeCharacterAsNpc = async (characterId: string) => {
@@ -388,7 +405,7 @@ export default function NewCampaignManage() {
               <SectionCard title="Gerenciar NPCs">
                  <div className="flex flex-col sm:flex-row sm:justify-end gap-2 mb-4">
                    <button onClick={() => setShowAddNpcModal(true)} className="px-3 lg:px-4 py-2 rounded-md bg-white/5 text-white font-semibold hover:bg-white/10 flex items-center justify-center gap-2 text-sm"><FiPlus /> Adicionar Existente</button>
-                   <Link to={`/characters/new?redirect=campaign-owner&campaignId=${campaignId}&addAsNpc=true`} className="px-3 lg:px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2 text-sm"><FiPlus /> Criar Novo NPC</Link>
+                   <button onClick={() => setIsCreateNpcModalOpen(true)} className="px-3 lg:px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2 text-sm"><FiPlus /> Criar Novo NPC</button>
                  </div>
                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
                     {campaignNpcs.map((npc) => (
@@ -557,6 +574,36 @@ export default function NewCampaignManage() {
         </div>
       </Modal>
 
+      {/* Create NPC Modal */}
+      <Modal
+        isOpen={isCreateNpcModalOpen}
+        onClose={() => setIsCreateNpcModalOpen(false)}
+        title="Criar Novo NPC"
+      >
+        <form onSubmit={handleCreateNpc} className="space-y-4">
+          <div>
+            <label htmlFor="npcName" className="block text-sm font-medium text-gray-300 mb-2">Nome do NPC</label>
+            <input
+              id="npcName"
+              type="text"
+              value={newNpcName}
+              onChange={(e) => setNewNpcName(e.target.value)}
+              className="w-full p-3 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:outline-none focus:ring-2 focus:ring-[#8A63D2]"
+              placeholder="Nome do personagem"
+              required
+            />
+          </div>
+          <div className="flex justify-end gap-4 pt-4">
+            <button type="button" onClick={() => setIsCreateNpcModalOpen(false)} className="px-4 py-2 rounded-md bg-white/10 text-white font-bold hover:bg-white/20">
+              Cancelar
+            </button>
+            <button type="submit" className="px-4 py-2 rounded-md bg-lilac text-white font-bold hover:bg-[#7B58BC]">
+              Criar NPC
+            </button>
+          </div>
+        </form>
+      </Modal>
+
       {showAddNpcModal && (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowAddNpcModal(false)}>
             <div className="bg-[#1A1625] rounded-xl p-6 w-full max-w-lg shadow-lg border border-white/10 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
@@ -566,7 +613,7 @@ export default function NewCampaignManage() {
               {getAvailableCharactersForNpc().length === 0 ? (
                 <div className="text-center py-6">
                   <p className="text-gray-400 mb-4">Você não tem personagens disponíveis para usar como NPCs.</p>
-                  <Link to={`/characters/new?redirect=campaign-owner&campaignId=${campaignId}&addAsNpc=true`} className="px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center gap-2 text-sm"><FiPlus /> Criar Novo Personagem</Link>
+                  <button onClick={() => setIsCreateNpcModalOpen(true)} className="px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center gap-2 text-sm"><FiPlus /> Criar Novo Personagem</button>
                 </div>
               ) : (
                 <div className="space-y-3 mb-6 max-h-60 overflow-y-auto pr-2">

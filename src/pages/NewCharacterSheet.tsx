@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService, chatService } from '../services/firestore';
 import type { Character, Campaign } from '../types';
 import { FiSave, FiPlus, FiMinus, FiChevronDown, FiChevronUp, FiDribbble, FiChevronLeft, FiSettings, FiEye, FiEyeOff, FiHeart, FiZap, FiX, FiEdit2 } from 'react-icons/fi';
+import Modal from '../components/Modal';
 
 // Helper to hide number input spinners
 const numberInputStyle = `w-24 p-2 text-center rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`;
@@ -449,10 +450,27 @@ const MagicCardSelector: React.FC<{
 export default function NewCharacterSheet() {
   const { characterId } = useParams<{ characterId: string }>();
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  
+  // Extract URL search parameters
+  const searchParams = new URLSearchParams(location.search);
+  const redirectParam = searchParams.get('redirect');
+  const campaignIdParam = searchParams.get('campaignId');
+  const addAsNpcParam = searchParams.get('addAsNpc');
+  const nameParam = searchParams.get('name');
+  const returnToParam = searchParams.get('returnTo');
+
   const [character, setCharacter] = useState<Character | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isRollPublic, setIsRollPublic] = useState(true);
+  
+  // Character creation state
+  const [isCreating, setIsCreating] = useState(false);
+  const [newCharacterName, setNewCharacterName] = useState(nameParam || '');
+  const [showNameModal, setShowNameModal] = useState(false);
+  
   const [diceResults, setDiceResults] = useState<Array<{
     id: number;
     attribute: string;
@@ -472,7 +490,17 @@ export default function NewCharacterSheet() {
   const [thresholdType, setThresholdType] = useState<'ferimentos' | 'estresse'>('ferimentos');
   const [thresholdModifier, setThresholdModifier] = useState(0);
 
+  // Check if this is a new character creation
+  const isNewCharacter = characterId === 'new';
+
   useEffect(() => {
+    if (isNewCharacter) {
+      // This is a new character creation - always show modal first
+      setShowNameModal(true);
+      setLoading(false);
+      return;
+    }
+
     if (!characterId) {
       setError("ID do personagem não encontrado.");
       setLoading(false);
@@ -498,7 +526,50 @@ export default function NewCharacterSheet() {
     });
 
     return () => unsubscribe();
-  }, [characterId]);
+  }, [characterId, isNewCharacter]);
+
+  const handleCreateCharacter = async (name: string) => {
+    if (!user || !name.trim()) return;
+    
+    try {
+      setIsCreating(true);
+      setLoading(true);
+      
+      const newCharacterId = await characterService.createDefault(user.id, name.trim());
+      
+      // If this is for NPC creation, add to campaign and set as NPC
+      if (addAsNpcParam === 'true' && campaignIdParam) {
+        await characterService.update(newCharacterId, { campaignId: '' }); // Don't add as player character
+        
+        // Add to campaign's NPC list
+        const campaign = await campaignService.getById(campaignIdParam);
+        if (campaign) {
+          const updatedNpcIds = [...(campaign.npcIds || []), newCharacterId];
+          await campaignService.update(campaignIdParam, { npcIds: updatedNpcIds });
+        }
+      } else if (campaignIdParam) {
+        // Regular character added to campaign
+        await characterService.update(newCharacterId, { campaignId: campaignIdParam });
+      }
+      
+      // Navigate to the character sheet with the new ID
+      navigate(`/characters/${newCharacterId}${location.search}`, { replace: true });
+    } catch (error) {
+      console.error('Error creating character:', error);
+      setError('Erro ao criar personagem');
+      setLoading(false);
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleNameSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newCharacterName.trim()) {
+      setShowNameModal(false);
+      handleCreateCharacter(newCharacterName.trim());
+    }
+  };
 
   const handleUpdate = async () => {
     if (!character || !character.id || isSaving) return;
@@ -856,10 +927,65 @@ export default function NewCharacterSheet() {
       }
     }
   }, [character?.nivel]); // Only run when character level changes or is first loaded
+  
+  // Determine the correct back link based on redirect parameters
+  const getBackLink = () => {
+    if (redirectParam === 'campaign-manage' && campaignIdParam) {
+      return `/campaigns/${campaignIdParam}/manage`;
+    } else if (returnToParam === 'campaign' && campaignInfo?.id) {
+      return `/campaigns/${campaignInfo.id}`;
+    } else if (campaignInfo?.id) {
+      return `/campaigns/${campaignInfo.id}`;
+    }
+    return '/dashboard';
+  };
 
-  if (loading) return <div className="min-h-screen bg-[#0D0B14] text-center p-24">Carregando ficha de personagem...</div>;
-  if (error) return <div className="min-h-screen bg-[#0D0B14] text-center p-24 text-red-400">{error}</div>;
-  if (!character) return <div className="min-h-screen bg-[#0D0B14] text-center p-24">Personagem não encontrado.</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gold mx-auto mb-4"></div>
+          <p className="text-lg">
+            {isCreating ? 'Criando personagem...' : 'Carregando personagem...'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || (!character && !isNewCharacter)) {
+    return (
+      <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-red-400 mb-4">Erro</h1>
+          <p className="text-lg mb-4">{error || "Personagem não encontrado"}</p>
+          <Link 
+            to="/dashboard" 
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[#8A63D2] text-white rounded-lg hover:bg-[#7B58BC] transition-colors"
+          >
+            <FiChevronLeft /> Voltar ao Dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Don't render the character sheet if we're still in character creation mode
+  if (isNewCharacter && !character) {
+    return (
+      <div className="min-h-screen bg-[#0D0B14] text-gray-200 font-sans flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gold mx-auto mb-4"></div>
+          <p className="text-lg">Preparando criação de personagem...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // At this point, character should not be null due to our early returns above
+  if (!character) {
+    throw new Error('Character should not be null at this point');
+  }
 
   const isOwner = user?.id === character.userId;
 
@@ -875,7 +1001,7 @@ export default function NewCharacterSheet() {
       <nav className="fixed w-full z-30 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
         <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center">
           <div className="flex items-center gap-4 flex-1 min-w-0">
-            <Link to="/dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
+            <Link to={getBackLink()} className="text-white p-2 rounded-full hover:bg-white/10 transition-colors" title="Voltar ao Dashboard">
               <FiChevronLeft size={20} />
             </Link>
             <div className="min-w-0 flex-1">
@@ -1184,6 +1310,47 @@ export default function NewCharacterSheet() {
           </div>
         </div>
       )}
+
+      {/* Character Name Modal */}
+      <Modal
+        isOpen={showNameModal}
+        onClose={() => setShowNameModal(false)}
+        title="Criar Novo Personagem"
+      >
+        <form onSubmit={handleNameSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="characterName" className="block text-sm font-medium text-gray-300 mb-2">
+              Nome do Personagem
+            </label>
+            <input
+              id="characterName"
+              type="text"
+              value={newCharacterName}
+              onChange={(e) => setNewCharacterName(e.target.value)}
+              className="w-full p-3 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:outline-none focus:ring-2 focus:ring-[#8A63D2]"
+              placeholder="Digite o nome do personagem"
+              required
+              autoFocus
+            />
+          </div>
+          <div className="flex justify-end gap-4 pt-4">
+            <button 
+              type="button" 
+              onClick={() => setShowNameModal(false)} 
+              className="px-4 py-2 rounded-md bg-white/10 text-white font-bold hover:bg-white/20"
+            >
+              Cancelar
+            </button>
+            <button 
+              type="submit" 
+              className="px-4 py-2 rounded-md bg-lilac text-white font-bold hover:bg-[#7B58BC]"
+              disabled={isCreating}
+            >
+              {isCreating ? 'Criando...' : 'Criar Personagem'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 } 

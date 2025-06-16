@@ -136,14 +136,14 @@ export default function NewLogin() {
 
           <div className="mt-6 space-y-4 text-center">
             <Link
-              to="/new-register"
+              to="/register"
               className="block text-gold hover:text-gold/80 text-sm font-medium transition-colors"
             >
               Não tem uma conta? <span className="underline">Registre-se</span>
             </Link>
             
             <Link 
-              to="/new-forgot-password" 
+              to="/forgot-password" 
               className="block text-gray-400 hover:text-gold text-sm transition-colors"
             >
               Esqueci minha senha

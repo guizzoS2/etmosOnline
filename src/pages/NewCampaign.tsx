@@ -20,6 +20,12 @@ const PlayerStatsList: React.FC<{
 }> = ({ characters, isOwner, onAddCharacter, onRemoveCharacter, user }) => {
   const navigate = useNavigate();
 
+  const handleRemoveOwnCharacter = async (characterId: string) => {
+    if (confirm('Remover seu personagem desta campanha?')) {
+      onRemoveCharacter(characterId);
+    }
+  };
+
   return (
     <div className="bg-[#1A1625] rounded-lg p-3 lg:p-4">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-4">
@@ -47,18 +53,30 @@ const PlayerStatsList: React.FC<{
           return (
             <div 
               key={character.id} 
-              className={`bg-[#231F32] rounded-lg p-3 border border-white/10 ${
-                (isUserCharacter || isOwner) ? 'cursor-pointer hover:bg-[#2A1F3A] transition-colors' : ''
-              }`}
-              onClick={handleCharacterClick}
+              className={`bg-[#231F32] rounded-lg p-3 border border-white/10 relative group`}
             >
               <div className="flex justify-between items-start mb-2">
-                <h4 className="font-bold text-gold">{character.nome}</h4>
-                {(isUserCharacter || isOwner) && (
-                  <div className="text-xs text-gray-400">
-                    Toque para ver ficha
-                  </div>
-                )}
+                <h4 className="font-bold text-gold pr-16">{character.nome}</h4>
+                <div className="absolute top-3 right-3 flex items-center gap-1">
+                  {(isUserCharacter || isOwner) && (
+                    <button 
+                      onClick={handleCharacterClick}
+                      className="p-1 text-gray-400 hover:text-gold transition-colors rounded-full hover:bg-white/10"
+                      title="Ver ficha"
+                    >
+                      <FiEye size={14} />
+                    </button>
+                  )}
+                  {(isOwner || isUserCharacter) && (
+                    <button 
+                      onClick={() => isOwner ? onRemoveCharacter(character.id!) : handleRemoveOwnCharacter(character.id!)}
+                      className="p-1 text-red-400 hover:text-red-300 transition-colors rounded-full hover:bg-red-500/10"
+                      title={isOwner ? `Remover ${character.nome} da campanha` : 'Remover meu personagem da campanha'}
+                    >
+                      <FiUserMinus size={14} />
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-gray-300">
                 <div><span className="text-gray-400">Ano:</span> {character.anoEscolar}º</div>
@@ -84,41 +102,47 @@ const PlayerStatsList: React.FC<{
                 <th className="p-3 text-sm font-semibold uppercase text-gray-400">Ferim.</th>
                 <th className="p-3 text-sm font-semibold uppercase text-gray-400">Fadiga</th>
                 <th className="p-3 text-sm font-semibold uppercase text-gray-400">Idade</th>
-                {isOwner && <th className="p-3 text-sm font-semibold uppercase text-gray-400"></th>}
+                <th className="p-3 text-sm font-semibold uppercase text-gray-400">Ações</th>
               </tr>
             </thead>
             <tbody>
-              {characters.map((character) => (
-                <tr key={character.id} className="border-b border-white/5 last:border-b-0">
-                  <td className="p-3 font-medium text-white">
-                    {character.nome}
-                  </td>
-                  <td className="p-3 text-gray-300">{character.anoEscolar}º</td>
-                  <td className="p-3 text-gray-300">{`${character.ferimentos.current} / ${character.ferimentos.max}`}</td>
-                  <td className="p-3 text-gray-300">{`${character.fadiga.current} / ${character.fadiga.max}`}</td>
-                  <td className="p-3 text-gray-300">{character.idade}</td>
-                  {isOwner && (
+              {characters.map((character) => {
+                const isUserCharacter = character.userId === user?.id;
+                
+                return (
+                  <tr key={character.id} className="border-b border-white/5 last:border-b-0 group hover:bg-white/5">
+                    <td className="p-3 font-medium text-white">
+                      {character.nome}
+                    </td>
+                    <td className="p-3 text-gray-300">{character.anoEscolar}º</td>
+                    <td className="p-3 text-gray-300">{`${character.ferimentos.current} / ${character.ferimentos.max}`}</td>
+                    <td className="p-3 text-gray-300">{`${character.fadiga.current} / ${character.fadiga.max}`}</td>
+                    <td className="p-3 text-gray-300">{character.idade}</td>
                     <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        <button 
-                          onClick={() => navigate(`/characters/${character.id}`)}
-                          className="text-gray-400 hover:text-gold transition-colors"
-                          title={`Ver ficha de ${character.nome}`}
-                        >
-                          <FiEye />
-                        </button>
-                        <button 
-                          onClick={() => onRemoveCharacter(character.id!)}
-                          className="text-gray-400 hover:text-red-400 transition-colors"
-                          title={`Remover ${character.nome} da campanha`}
-                        >
-                          <FiUserMinus />
-                        </button>
+                      <div className="flex items-center gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+                        {(isUserCharacter || isOwner) && (
+                          <button 
+                            onClick={() => navigate(`/characters/${character.id}`)}
+                            className="text-gray-400 hover:text-gold transition-colors p-1 rounded-full hover:bg-white/10"
+                            title={`Ver ficha de ${character.nome}`}
+                          >
+                            <FiEye size={16} />
+                          </button>
+                        )}
+                        {(isOwner || isUserCharacter) && (
+                          <button 
+                            onClick={() => isOwner ? onRemoveCharacter(character.id!) : handleRemoveOwnCharacter(character.id!)}
+                            className="text-red-400 hover:text-red-300 transition-colors p-1 rounded-full hover:bg-red-500/10"
+                            title={isOwner ? `Remover ${character.nome} da campanha` : 'Remover meu personagem da campanha'}
+                          >
+                            <FiUserMinus size={16} />
+                          </button>
+                        )}
                       </div>
                     </td>
-                  )}
-                </tr>
-              ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -137,7 +161,11 @@ const ParticleCard: React.FC<{
   style?: React.CSSProperties;
   isSelected?: boolean;
   onTap?: (card: any) => void;
-}> = ({ card, onDragStart, isTableau = false, style, isSelected = false, onTap }) => {
+  index?: number;
+  boardId?: string;
+  onReorder?: (boardId: string, fromIndex: number, toIndex: number) => void;
+  canReorder?: boolean;
+}> = ({ card, onDragStart, isTableau = false, style, isSelected = false, onTap, index, boardId, onReorder, canReorder = false }) => {
   const [isMobile, setIsMobile] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const dragPreviewRef = useRef<HTMLDivElement>(null);
@@ -159,9 +187,26 @@ const ParticleCard: React.FC<{
     }
   };
 
-  // Touch drag and drop implementation
+  // Enhanced drag start for reordering
+  const handleDragStart = (e: React.DragEvent) => {
+    if (isTableau && canReorder && index !== undefined && boardId) {
+      // This is a reorder operation within a board
+      e.dataTransfer.setData('application/json', JSON.stringify({
+        ...card,
+        sourceIndex: index,
+        sourceBoardId: boardId,
+        isReorder: true
+      }));
+    } else if (onDragStart) {
+      // This is a regular drag from the drawer
+      onDragStart(e, card);
+    }
+  };
+
+  // Touch drag and drop implementation for both placing and reordering
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (!onDragStart || isTableau) return;
+    if (isMobile && isTableau && !canReorder) return; // Don't allow touch drag for view-only boards
+    if (!onDragStart && !canReorder) return;
     
     e.preventDefault();
     setIsDragging(true);
@@ -170,8 +215,8 @@ const ParticleCard: React.FC<{
     const touch = e.touches[0];
     const preview = document.createElement('div');
     preview.className = 'fixed pointer-events-none z-[70] opacity-80 transform -translate-x-1/2 -translate-y-1/2';
-    preview.style.width = '128px';
-    preview.style.height = '176px';
+    preview.style.width = isTableau ? '96px' : '128px';
+    preview.style.height = isTableau ? '144px' : '176px';
     preview.style.backgroundImage = `url(${particleImageMap[card.id]})`;
     preview.style.backgroundSize = 'cover';
     preview.style.backgroundPosition = 'center';
@@ -240,13 +285,53 @@ const ParticleCard: React.FC<{
     const dropZone = elementUnder?.closest('[data-drop-zone]');
     
     if (dropZone) {
-      const boardId = dropZone.getAttribute('data-board-id');
-      if (boardId) {
-        // Trigger the drop logic
-        const dropEvent = new Event('touchDrop') as any;
-        dropEvent.card = card;
-        dropEvent.boardId = boardId;
-        dropZone.dispatchEvent(dropEvent);
+      const targetBoardId = dropZone.getAttribute('data-board-id');
+      const targetIndex = dropZone.getAttribute('data-card-index');
+      
+      if (targetBoardId) {
+        if (isTableau && canReorder && index !== undefined && boardId && targetIndex !== null) {
+          // This is a reorder operation
+          const toIndex = parseInt(targetIndex);
+          if (targetBoardId === boardId && toIndex !== index && onReorder) {
+            onReorder(boardId, index, toIndex);
+          }
+        } else {
+          // This is a placement operation
+          const dropEvent = new Event('touchDrop') as any;
+          dropEvent.card = card;
+          dropEvent.boardId = targetBoardId;
+          dropZone.dispatchEvent(dropEvent);
+        }
+      }
+    }
+  };
+
+  // Enhanced drag handlers for desktop reordering
+  const handleCardDragOver = (e: React.DragEvent) => {
+    if (isTableau && canReorder) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  const handleCardDrop = (e: React.DragEvent) => {
+    if (isTableau && canReorder && index !== undefined && boardId && onReorder) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      try {
+        const dragData = JSON.parse(e.dataTransfer.getData('application/json'));
+        
+        if (dragData.isReorder && dragData.sourceBoardId === boardId) {
+          const sourceIndex = dragData.sourceIndex;
+          const targetIndex = index;
+          
+          if (sourceIndex !== targetIndex) {
+            onReorder(boardId, sourceIndex, targetIndex);
+          }
+        }
+      } catch (error) {
+        console.error('Error handling card drop:', error);
       }
     }
   };
@@ -254,8 +339,10 @@ const ParticleCard: React.FC<{
   return (
     <div 
       ref={cardRef}
-      draggable={!!onDragStart && !isMobile}
-      onDragStart={(e) => !isMobile && onDragStart && onDragStart(e, card)}
+      draggable={!isMobile && (!!onDragStart || (isTableau && canReorder))}
+      onDragStart={!isMobile ? handleDragStart : undefined}
+      onDragOver={!isMobile && isTableau && canReorder ? handleCardDragOver : undefined}
+      onDrop={!isMobile && isTableau && canReorder ? handleCardDrop : undefined}
       onTouchStart={isMobile ? (onTap ? handleTap : handleTouchStart) : undefined}
       onTouchMove={isMobile && !onTap ? handleTouchMove : undefined}
       onTouchEnd={isMobile && !onTap ? handleTouchEnd : undefined}
@@ -264,7 +351,7 @@ const ParticleCard: React.FC<{
         flex-shrink-0 bg-cover bg-center rounded-lg shadow-lg relative
         origin-bottom transition-all duration-300 ease-out
         ${isTableau 
-          ? 'w-24 h-36' 
+          ? `w-24 h-36 ${canReorder ? (isMobile ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing') : ''}`
           : `w-32 h-44 ${isMobile ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'} ${!isMobile ? 'hover:z-20 hover:scale-105 hover:-translate-y-2' : ''}`
         }
         ${isDragging ? 'opacity-50' : ''}
@@ -275,6 +362,9 @@ const ParticleCard: React.FC<{
         ...style 
       }}
       title={card.name}
+      data-drop-zone={isTableau && canReorder ? "true" : undefined}
+      data-board-id={isTableau && canReorder ? boardId : undefined}
+      data-card-index={isTableau && canReorder ? index : undefined}
     />
   );
 };
@@ -491,11 +581,13 @@ const MagicCardBoard: React.FC<{
   title: string;
   onRemoveCard: (boardId: string, cardIndex: number) => void;
   onDropCard: (boardId: string, card: any) => void;
+  onReorderCard?: (boardId: string, fromIndex: number, toIndex: number) => void;
   canRemove: boolean;
   canDrop: boolean;
+  canReorder?: boolean;
   selectedCard?: any;
   onTapBoard?: (boardId: string) => void;
-}> = ({ boardId, cards, title, onRemoveCard, onDropCard, canRemove, canDrop, selectedCard, onTapBoard }) => {
+}> = ({ boardId, cards, title, onRemoveCard, onDropCard, onReorderCard, canRemove, canDrop, canReorder = false, selectedCard, onTapBoard }) => {
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
@@ -526,6 +618,59 @@ const MagicCardBoard: React.FC<{
     }
   };
 
+  const handleDragOver = (e: React.DragEvent) => {
+    if (canDrop || canReorder) {
+      e.preventDefault();
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    
+    try {
+      const dragData = JSON.parse(e.dataTransfer.getData('application/json'));
+      
+      if (dragData.isReorder && dragData.sourceBoardId === boardId && onReorderCard) {
+        // This is a reorder operation within the same board
+        // Calculate the drop position based on the mouse position
+        const boardElement = e.currentTarget as HTMLElement;
+        const cardElements = Array.from(boardElement.querySelectorAll('[data-card-index]'));
+        
+        let targetIndex = cards.length; // Default to end of list
+        
+        // Find the closest card element to determine drop position
+        const mouseX = e.clientX;
+        const mouseY = e.clientY;
+        
+        for (let i = 0; i < cardElements.length; i++) {
+          const cardElement = cardElements[i] as HTMLElement;
+          const rect = cardElement.getBoundingClientRect();
+          const cardCenterX = rect.left + rect.width / 2;
+          const cardCenterY = rect.top + rect.height / 2;
+          
+          // Check if mouse is to the left of card center (for horizontal layout)
+          // or above card center (for vertical layout)
+          if (mouseX < cardCenterX || mouseY < cardCenterY) {
+            targetIndex = parseInt(cardElement.getAttribute('data-card-index') || '0');
+            break;
+          }
+        }
+        
+        // Perform the reorder if it's a valid move
+        const sourceIndex = dragData.sourceIndex;
+        if (sourceIndex !== targetIndex && sourceIndex !== targetIndex - 1) {
+          onReorderCard(boardId, sourceIndex, targetIndex);
+        }
+        
+      } else if (!dragData.isReorder && canDrop) {
+        // This is a regular card placement from the drawer
+        onDropCard(boardId, dragData);
+      }
+    } catch (error) {
+      console.error('Error parsing drag data:', error);
+    }
+  };
+
   return (
     <div 
       className={`bg-black/20 rounded-lg p-4 transition-all duration-200 ${canDrop ? 'touch-drag-zone' : ''} ${
@@ -534,23 +679,21 @@ const MagicCardBoard: React.FC<{
       data-drop-zone="true"
       data-board-id={boardId}
       onClick={handleTapBoard}
-      onDragOver={(e) => {
-        if (canDrop) {
-          e.preventDefault();
-        }
-      }}
-      onDrop={(e) => {
-        if (!canDrop) return;
-        e.preventDefault();
-        const card = JSON.parse(e.dataTransfer.getData('application/json'));
-        onDropCard(boardId, card);
-      }}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
     >
     <h4 className="font-bold text-gold mb-3">{title}</h4>
     <div className="min-h-[10rem] border-2 border-dashed border-gray-600 rounded-lg p-2 flex flex-wrap gap-3 items-center justify-center">
       {cards.map((card, index) => (
-         <div key={index} className="relative">
-           <ParticleCard card={card} isTableau={true} />
+         <div key={`${card.id}-${index}`} className="relative">
+           <ParticleCard 
+             card={card} 
+             isTableau={true} 
+             index={index}
+             boardId={boardId}
+             onReorder={onReorderCard}
+             canReorder={canReorder}
+           />
            {canRemove && (
             <button
               onClick={() => onRemoveCard(boardId, index)}
@@ -769,6 +912,27 @@ export default function NewCampaign() {
     }
   };
 
+  const handleReorderCard = async (boardId: string, fromIndex: number, toIndex: number) => {
+    const board = playerBoards[boardId] || [];
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= board.length || toIndex >= board.length) {
+      return;
+    }
+    
+    const newCards = [...board];
+    const [movedCard] = newCards.splice(fromIndex, 1);
+    newCards.splice(toIndex, 0, movedCard);
+    
+    const newBoards = { ...playerBoards, [boardId]: newCards };
+    setPlayerBoards(newBoards);
+
+    // Persist change to Firestore
+    if (boardId === 'gm' && campaign?.id) {
+        await campaignService.update(campaign.id, { gmCards: newCards });
+    } else {
+        await characterService.update(boardId, { activeCards: newCards });
+    }
+  };
+
   // Handle mobile tap-to-place interaction
   const handleCardSelect = (card: any) => {
     setSelectedCard(selectedCard?.id === card.id ? null : card);
@@ -927,8 +1091,10 @@ export default function NewCampaign() {
                             title="Tabuleiro do Mestre"
                             onRemoveCard={handleRemoveCard}
                             onDropCard={handleDropCard}
+                            onReorderCard={handleReorderCard}
                             canRemove={isOwner}
                             canDrop={isOwner}
+                            canReorder={isOwner}
                             selectedCard={selectedCard}
                             onTapBoard={handleBoardTap}
                           />
@@ -943,8 +1109,10 @@ export default function NewCampaign() {
                             title={`Tabuleiro de ${char.nome}`}
                             onRemoveCard={handleRemoveCard}
                             onDropCard={handleDropCard}
+                            onReorderCard={handleReorderCard}
                             canRemove={true}
                             canDrop={true}
+                            canReorder={true}
                             selectedCard={selectedCard}
                             onTapBoard={handleBoardTap}
                           />
@@ -961,8 +1129,10 @@ export default function NewCampaign() {
                               title={`Tabuleiro de ${char.nome}`}
                               onRemoveCard={handleRemoveCard}
                               onDropCard={handleDropCard}
+                              onReorderCard={handleReorderCard}
                               canRemove={isOwner}
                               canDrop={false}
+                              canReorder={isOwner}
                               selectedCard={selectedCard}
                               onTapBoard={handleBoardTap}
                             />
