@@ -21,6 +21,12 @@ import NewCampaignManage from '../pages/NewCampaignManage';
 // Character Pages
 import NewCharacterSheet from '../pages/NewCharacterSheet';
 
+// Bestiary Pages
+import NewBestiary from '../pages/NewBestiary';
+import NewCreatureSheet from '../pages/NewCreatureSheet';
+import NewCreatureForm from '../pages/NewCreatureForm';
+import CampaignCreatureSheet from '../pages/CampaignCreatureSheet';
+
 // Admin Pages
 import NewAdminDashboard from '../pages/NewAdminDashboard';
 
@@ -112,6 +118,15 @@ const AppRoutes = () => {
         <Route path="/campaigns/:campaignId" element={<RegularUserRoute><NewCampaign /></RegularUserRoute>} />
         <Route path="/campaigns/:campaignId/manage" element={<RegularUserRoute><NewCampaignManage /></RegularUserRoute>} />
         
+        {/* Bestiary Routes */}
+        <Route path="/bestiary" element={<RegularUserRoute><NewBestiary /></RegularUserRoute>} />
+        <Route path="/bestiary/new" element={<RegularUserRoute><NewCreatureForm /></RegularUserRoute>} />
+        <Route path="/bestiary/:id" element={<RegularUserRoute><NewCreatureSheet /></RegularUserRoute>} />
+        <Route path="/bestiary/:id/edit" element={<RegularUserRoute><NewCreatureForm /></RegularUserRoute>} />
+
+        {/* Campaign Creature Sheet */}
+        <Route path="/campaigns/:campaignId/creatures/:creatureId" element={<RegularUserRoute><CampaignCreatureSheet /></RegularUserRoute>} />
+
         {/* Catch-all redirects based on user type */}
         <Route path="*" element={<SmartRedirect />} />
       </Routes>

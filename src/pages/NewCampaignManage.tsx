@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { campaignService, characterService, userService, chatService } from '../services/firestore';
-import type { Campaign, Character } from '../types';
+import type { Campaign, Character, Creature } from '../types';
 import {
   FiUser,
   FiHeart,
@@ -16,9 +16,11 @@ import {
   FiSave,
   FiEye,
   FiEyeOff,
-  FiDribbble
+  FiDribbble,
+  FiPlusCircle,
 } from 'react-icons/fi';
 import Modal from '../components/Modal';
+import { creatureService } from '../services/firestore/creatureService';
 
 interface PrivateRollResult {
   dice1: number;
@@ -62,6 +64,14 @@ export default function NewCampaignManage() {
   const [isRollPublic, setIsRollPublic] = useState(false);
   const [lastRoll, setLastRoll] = useState<PrivateRollResult | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  // Creature-related state
+  const [isCreatureModalOpen, setIsCreatureModalOpen] = useState(false);
+  const [creatureModalTab, setCreatureModalTab] = useState<'my' | 'favorites'>('my');
+  const [allCreatures, setAllCreatures] = useState<Creature[]>([]);
+  const [campaignCreatures, setCampaignCreatures] = useState<Creature[]>([]);
+  const [myCreatures, setMyCreatures] = useState<Creature[]>([]);
+  const [favoritedCreatures, setFavoritedCreatures] = useState<Creature[]>([]);
 
   const isOwner = campaign?.gmId === user?.id;
       const inviteLink = `${window.location.origin}/campaigns/${campaignId}`;
@@ -114,6 +124,26 @@ export default function NewCampaignManage() {
 
     loadCampaign();
   }, [campaignId, user]);
+
+  useEffect(() => {
+    if (!user) return;
+    // Listen for all creatures for the modal
+    const unsubscribe = creatureService.onAllCreaturesChange((creatures) => {
+      setAllCreatures(creatures);
+      setMyCreatures(creatures.filter(c => c.createdBy === user.id));
+      setFavoritedCreatures(creatures.filter(c => c.favoritedBy.includes(user.id)));
+    });
+    return () => unsubscribe();
+  }, [user]);
+
+  useEffect(() => {
+    if (campaign?.creatureIds && allCreatures.length > 0) {
+      const creatures = allCreatures.filter(c => campaign.creatureIds!.includes(c.id!));
+      setCampaignCreatures(creatures);
+    } else {
+      setCampaignCreatures([]);
+    }
+  }, [campaign?.creatureIds, allCreatures]);
 
   const handleSaveChanges = async () => {
     if (!campaignId) return;
@@ -205,13 +235,31 @@ export default function NewCampaignManage() {
 
   const handleCreateNpc = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !newNpcName || !campaignId) return;
+    if (!user || !newNpcName || !campaignId || !campaign) return;
 
     try {
+      // Create the new character
       const newNpcId = await characterService.createDefault(user.id, newNpcName);
+      
+      // Add the character to the campaign's NPC list
+      const currentNpcIds = campaign.npcIds || [];
+      const updatedNpcIds = [...currentNpcIds, newNpcId];
+      await campaignService.update(campaignId, { npcIds: updatedNpcIds });
+      
+      // Update local state
+      const updatedCampaign = await campaignService.getById(campaignId);
+      setCampaign(updatedCampaign);
+      
+      const npcCharacters = gmCharacters.filter(char => updatedNpcIds.includes(char.id!));
+      // Add the newly created character to the local NPC list
+      const newCharacter = await characterService.getById(newNpcId);
+      if (newCharacter) {
+        setCampaignNpcs([...npcCharacters, newCharacter]);
+      }
+      
       setIsCreateNpcModalOpen(false);
       setNewNpcName('');
-      navigate(`/characters/${newNpcId}?redirect=campaign-manage&campaignId=${campaignId}&addAsNpc=true`);
+      navigate(`/characters/${newNpcId}?redirect=campaign-manage&campaignId=${campaignId}`);
     } catch (error) {
       console.error("Failed to create NPC:", error);
       alert("Ocorreu um erro ao criar o NPC.");
@@ -310,6 +358,31 @@ export default function NewCampaignManage() {
       console.error("Failed to delete campaign:", error);
       alert("Houve um erro ao deletar a campanha.");
     }
+  };
+
+  const addCreatureToCampaign = async (creatureId: string) => {
+    if (!campaignId || !campaign) return;
+
+    const currentCreatureIds = campaign.creatureIds || [];
+    if (currentCreatureIds.includes(creatureId)) {
+      alert("Esta criatura já foi adicionada.");
+      return;
+    }
+
+    const updatedCreatureIds = [...currentCreatureIds, creatureId];
+    await campaignService.update(campaignId, { creatureIds: updatedCreatureIds });
+
+    setCampaign(prev => prev ? { ...prev, creatureIds: updatedCreatureIds } : null);
+  };
+
+  const removeCreatureFromCampaign = async (creatureId: string) => {
+    if (!campaignId || !campaign) return;
+
+    const currentCreatureIds = campaign.creatureIds || [];
+    const updatedCreatureIds = currentCreatureIds.filter(id => id !== creatureId);
+
+    await campaignService.update(campaignId, { creatureIds: updatedCreatureIds });
+    setCampaign(prev => prev ? { ...prev, creatureIds: updatedCreatureIds } : null);
   };
 
   if (loading) {
@@ -413,7 +486,7 @@ export default function NewCampaignManage() {
                         <div className="flex justify-between items-start mb-3">
                           <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{npc.nome}</h4>
                           <div className="flex items-center gap-1">
-                            <Link to={`/characters/${npc.id}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
+                            <Link to={`/characters/${npc.id}?campaignId=${campaignId}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
                               <FiExternalLink size={14} />
                             </Link>
                             <button onClick={() => removeCharacterAsNpc(npc.id!)} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover NPC">
@@ -439,6 +512,32 @@ export default function NewCampaignManage() {
                  </div>
               </SectionCard>
               
+              {/* Creature Management */}
+              <SectionCard title="Gerenciar Criaturas">
+                 <div className="flex flex-col sm:flex-row sm:justify-end gap-2 mb-4">
+                   <button onClick={() => setIsCreatureModalOpen(true)} className="px-3 lg:px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2 text-sm"><FiPlus /> Adicionar Criatura</button>
+                 </div>
+                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
+                    {campaignCreatures.map((creature) => (
+                      <div key={creature.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
+                        <div className="flex justify-between items-start mb-1">
+                          <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{creature.nome}</h4>
+                          <div className="flex items-center gap-1">
+                            <Link to={`/campaigns/${campaignId}/creatures/${creature.id}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
+                              <FiExternalLink size={14} />
+                            </Link>
+                            <button onClick={() => removeCreatureFromCampaign(creature.id!)} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover Criatura">
+                              <FiTrash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                         <div className="text-xs text-gray-400">Nível {creature.nivel} • {creature.complexidade}</div>
+                      </div>
+                    ))}
+                    {campaignCreatures.length === 0 && <p className="text-gray-400 col-span-full">Nenhuma criatura adicionada.</p>}
+                 </div>
+              </SectionCard>
+
               {/* User Management */}
               <SectionCard title="Gerenciar Usuários">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -574,6 +673,49 @@ export default function NewCampaignManage() {
         </div>
       </Modal>
 
+      {/* Add Creature Modal */}
+      <Modal
+        isOpen={isCreatureModalOpen}
+        onClose={() => setIsCreatureModalOpen(false)}
+        title="Adicionar Criatura à Campanha"
+      >
+        <div className="w-full">
+          <div className="border-b border-white/10">
+            <nav className="-mb-px flex space-x-6" aria-label="Tabs">
+              <button
+                onClick={() => setCreatureModalTab('my')}
+                className={`${
+                  creatureModalTab === 'my'
+                    ? 'border-gold text-gold'
+                    : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-300'
+                } whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors`}
+              >
+                Minhas Criaturas
+              </button>
+              <button
+                onClick={() => setCreatureModalTab('favorites')}
+                className={`${
+                  creatureModalTab === 'favorites'
+                    ? 'border-gold text-gold'
+                    : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-300'
+                } whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors`}
+              >
+                Favoritadas
+              </button>
+            </nav>
+          </div>
+
+          <div className="mt-4 space-y-3 max-h-96 overflow-y-auto">
+            {creatureModalTab === 'my' && myCreatures.map(creature => (
+              <CreatureListItem key={creature.id} creature={creature} onAdd={() => addCreatureToCampaign(creature.id!)} campaignCreatureIds={campaign?.creatureIds || []} />
+            ))}
+            {creatureModalTab === 'favorites' && favoritedCreatures.map(creature => (
+              <CreatureListItem key={creature.id} creature={creature} onAdd={() => addCreatureToCampaign(creature.id!)} campaignCreatureIds={campaign?.creatureIds || []} />
+            ))}
+          </div>
+        </div>
+      </Modal>
+
       {/* Create NPC Modal */}
       <Modal
         isOpen={isCreateNpcModalOpen}
@@ -636,4 +778,24 @@ export default function NewCampaignManage() {
         )}
     </div>
   );
-} 
+}
+
+const CreatureListItem: React.FC<{ creature: Creature, onAdd: () => void, campaignCreatureIds: string[] }> = ({ creature, onAdd, campaignCreatureIds }) => {
+  const isAdded = campaignCreatureIds.includes(creature.id!);
+
+  return (
+    <div className="flex justify-between items-center bg-[#231F32]/70 p-3 rounded-lg border border-white/10">
+      <div>
+        <p className="font-semibold text-gold">{creature.nome}</p>
+        <p className="text-xs text-gray-400">Nível {creature.nivel}</p>
+      </div>
+      <button
+        onClick={onAdd}
+        disabled={isAdded}
+        className="px-3 py-1 text-sm rounded-md bg-lilac text-white font-bold hover:bg-[#7B58BC] disabled:bg-gray-600 disabled:cursor-not-allowed"
+      >
+        {isAdded ? 'Adicionado' : 'Adicionar'}
+      </button>
+    </div>
+  );
+}; 

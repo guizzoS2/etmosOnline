@@ -19,6 +19,12 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import type { Character, Campaign, Enemy, ChatMessage, AdminUser } from '../types';
 
+// Import the new creature service
+import { creatureService } from './firestore/creatureService';
+
+// Re-export it for easy access
+export { creatureService };
+
 // Character CRUD Operations
 export const characterService = {
   // Create a new character
@@ -525,8 +531,6 @@ export const userService = {
     return users;
   }
 };
-
-
 
 // Chat service for temporary real-time messages
 export const chatService = {

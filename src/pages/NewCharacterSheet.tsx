@@ -511,9 +511,10 @@ export default function NewCharacterSheet() {
       if (char) {
         setCharacter(char);
         
-        // Load campaign info if character is in a campaign
-        if (char.campaignId) {
-          campaignService.getById(char.campaignId).then((campaign) => {
+        // Load campaign info if character is in a campaign or if campaignId is in URL
+        const effectiveCampaignId = char.campaignId || campaignIdParam;
+        if (effectiveCampaignId) {
+          campaignService.getById(effectiveCampaignId).then((campaign) => {
             setCampaignInfo(campaign);
           });
         } else {
@@ -526,7 +527,7 @@ export default function NewCharacterSheet() {
     });
 
     return () => unsubscribe();
-  }, [characterId, isNewCharacter]);
+  }, [characterId, isNewCharacter, campaignIdParam]);
 
   const handleCreateCharacter = async (name: string) => {
     if (!user || !name.trim()) return;
@@ -633,14 +634,17 @@ export default function NewCharacterSheet() {
     // Send to campaign chat if character is in a campaign
     if (campaignInfo && character) {
       try {
-        const playerName = user!.displayName || 'Jogador';
+        let rollerDisplayName = user!.displayName || 'Jogador';
+        if (campaignInfo && user!.id === campaignInfo.gmId) {
+            rollerDisplayName = 'GM';
+        }
         const characterName = character.nome || 'Personagem';
-        const messageText = `${playerName} (${characterName}) rolou ${attributeName}`;
+        const formattedAuthor = `${characterName} (${rollerDisplayName})`;
         
         const messageData: any = {
           userId: user!.id,
-          userName: playerName,
-          message: messageText,
+          userName: formattedAuthor,
+          message: `rolou ${attributeName}`,
           type: isRollPublic ? 'dice' : 'private-dice',
           diceResult: {
             dice1,
@@ -681,14 +685,17 @@ export default function NewCharacterSheet() {
     // Send to campaign chat if character is in a campaign
     if (campaignInfo && character) {
       try {
-        const playerName = user!.displayName || 'Jogador';
+        let rollerDisplayName = user!.displayName || 'Jogador';
+        if (campaignInfo && user!.id === campaignInfo.gmId) {
+            rollerDisplayName = 'GM';
+        }
         const characterName = character.nome || 'Personagem';
-        const messageText = `${playerName} (${characterName}) rolou dados customizados (2d6+${modifier})`;
+        const formattedAuthor = `${characterName} (${rollerDisplayName})`;
         
         const messageData: any = {
           userId: user!.id,
-          userName: playerName,
-          message: messageText,
+          userName: formattedAuthor,
+          message: `rolou dados customizados`,
           type: isPublic ? 'dice' : 'private-dice',
           diceResult: {
             dice1,

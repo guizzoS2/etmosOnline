@@ -2,13 +2,17 @@
 
 Uma plataforma web interativa para o sistema de RPG brasileiro Etmos, oferecendo ferramentas digitais para jogadores e mestres organizarem suas mesas de forma imersiva e intuitiva.
 
-## 🚀 Funcionalidades
+## �� Funcionalidades
 
-- Autenticação de usuários (jogadores e mestres)
-- Criação e gerenciamento de fichas de personagem
-- Sistema de campanhas e sessões
-- Dashboard personalizada
-- Armazenamento em tempo real
+- **Autenticação de Usuários:** Sistema seguro de login e registro para jogadores e mestres.
+- **Fichas de Personagem Dinâmicas:** Criação e gerenciamento de fichas de personagem (jogadores e NPCs) com salvamento automático.
+- **Bestiário Comunitário:** Uma biblioteca de criaturas criadas pela comunidade, com sistema de votação e favoritos.
+- **Privacidade de Criaturas:** Mestres podem criar criaturas privadas para suas campanhas, visíveis apenas para eles.
+- **Gerenciamento de Campanhas:** Ferramentas para o mestre gerenciar jogadores, NPCs e criaturas em suas campanhas.
+- **Rolagem de Dados Integrada:** Rolagens de dados diretamente na ficha do personagem, criatura ou painel do mestre, com resultados exibidos em um pop-up e enviados para o chat da campanha.
+- **Formatação de Rolagens no Chat:** As rolagens no chat são claramente identificadas, mostrando o nome do personagem/criatura e o nome do jogador (ou "GM").
+- **Componentes de UI Reativos:** Elementos como caixas de texto que crescem automaticamente e modais de confirmação para ações destrutivas, melhorando a experiência do usuário.
+- **Armazenamento em Tempo Real:** Todas as informações são salvas e atualizadas em tempo real usando Firebase.
 
 ## 🛠️ Tecnologias
 
@@ -49,7 +53,7 @@ npm run dev
 
 ## 🎨 Design
 
-O projeto utiliza uma paleta de cores inspirada no universo místico e mágico do Etmos:
+O projeto utiliza uma paleta de cores inspirada no mágico do Etmos:
 - Roxo Etmos: #2D1B4D
 - Dourado Etmos: #D4AF37
 - Fundo Escuro: #1A1A1A

@@ -55,9 +55,10 @@ export interface Campaign {
   description: string;
   gmId: string;
   playerIds: string[];
+  npcIds?: string[];
+  creatureIds?: string[];
   status: 'planning' | 'active' | 'completed' | 'paused';
   gmCards?: any[];
-  npcIds?: string[];
   magicCardBoards?: Record<string, any[]>;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -119,4 +120,39 @@ export interface AdminUser {
   role: 'admin';
   createdAt: Date;
   updatedAt: Date;
-} 
+}
+
+export interface Creature {
+  id?: string;
+  nome: string;
+  description: string;
+  comportamento: string;
+  complexidade: string;
+  nivel: number;
+  tags: string[];
+  isPrivate: boolean;
+  atributos: {
+    alma: number;
+    corpo: number;
+    mente: number;
+  };
+  limite_ferimento: number;
+  limite_estresse: number;
+  movimentacao: string;
+  comunicacao: string;
+  aptidoes: string;
+  ataques: string;
+  particulas: string[];
+  favoritedBy: string[];
+  upvotes: number;
+  downvotes: number;
+  upvotedBy: string[];
+  downvotedBy: string[];
+  createdBy: string;
+  createdAt: Timestamp;
+}
+
+export const tagSuggestions = [
+  "Boss", "Minion", "Folclore", "Terror", "Fantasia", "Hostil", "Amigável",
+  "Mágico", "Animal", "Humanoide", "Etéreo", "Ancestral"
+]; 
