@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { creatureService, campaignService, chatService } from '../services/firestore';
 import type { Creature, Campaign } from '../types';
 import { FiChevronLeft, FiList, FiDribbble } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 import { BsStars } from 'react-icons/bs';
 import { magicCardsData } from '../lib/magicCardsData';
-import { FaCircleInfo, FaChartBar } from 'react-icons/fa6';
+import { FaChartBar } from 'react-icons/fa6';
 
 function getTimeAgo(date: Date) {
   const diff = Math.floor((Date.now() - date.getTime()) / 1000);
@@ -212,7 +212,7 @@ export default function CampaignCreatureSheet() {
                     </section>
 
                     <section>
-                        <SectionTitle icon={<FaCircleInfo />} title="Informações Básicas" />
+                        <SectionTitle icon={<FiList />} title="Informações Básicas" />
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-6 mt-4">
                             <InfoItem label="Comportamento" value={creature.comportamento} />
                             <InfoItem label="Complexidade" value={creature.complexidade} />
