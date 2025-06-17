@@ -16,14 +16,10 @@ import {
   FiSave,
   FiEye,
   FiEyeOff,
-  FiDribbble,
+  FiDribbble
 } from 'react-icons/fi';
 import Modal from '../components/Modal';
 import { creatureService } from '../services/firestore/creatureService';
-import { db } from '../config/firebase';
-import { useAdmin } from '../contexts/AdminContext';
-import { FaCrown, FaUser, FaTrash, FaPlus, FaSignOutAlt, FaEye } from 'react-icons/fa';
-import { FiUsers, FiMessageSquare, FiSettings, FiShare2, FiEdit, FiClipboard } from 'react-icons/fi';
 
 interface PrivateRollResult {
   dice1: number;
@@ -31,10 +27,6 @@ interface PrivateRollResult {
   bonus: number;
   total: number;
   timestamp: string;
-}
-
-interface CampaignWithId extends Campaign {
-  // ... existing code ...
 }
 
 const SectionCard: React.FC<{ title: string; children: React.ReactNode; className?: string }> = ({ title, children, className = '' }) => (
