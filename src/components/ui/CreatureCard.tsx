@@ -15,15 +15,71 @@ interface CreatureCardProps {
 const CreatureCard: React.FC<CreatureCardProps> = ({ creature, userId, creatorName, onDelete }) => {
     const { user } = useAuth();
     const navigate = useNavigate();
+
+    // Local state for optimistic updates
+    const [voteState, setVoteState] = useState({
+        upvotes: creature.upvotes,
+        downvotes: creature.downvotes,
+        upvotedBy: [...(creature.upvotedBy || [])],
+        downvotedBy: [...(creature.downvotedBy || [])],
+    });
     const [isFavorited, setIsFavorited] = useState(userId && creature.favoritedBy?.includes(userId));
     
-    const handleVote = (e: React.MouseEvent, voteType: 'up' | 'down') => {
+    const handleVote = async (e: React.MouseEvent, voteType: 'up' | 'down') => {
         e.stopPropagation();
         if (!userId) {
             alert("Você precisa estar logado para votar.");
             return;
         }
-        creatureService.vote(creature.id!, userId, voteType);
+
+        const originalState = { ...voteState };
+        
+        // Optimistic UI update
+        setVoteState(prevState => {
+            const isCurrentlyUpvoted = prevState.upvotedBy.includes(userId);
+            const isCurrentlyDownvoted = prevState.downvotedBy.includes(userId);
+            
+            let newUpvotes = prevState.upvotes;
+            let newDownvotes = prevState.downvotes;
+            let newUpvotedBy = [...prevState.upvotedBy];
+            let newDownvotedBy = [...prevState.downvotedBy];
+
+            if (voteType === 'up') {
+                if (isCurrentlyUpvoted) { // Un-upvote
+                    newUpvotes--;
+                    newUpvotedBy = newUpvotedBy.filter(id => id !== userId);
+                } else { // Upvote
+                    newUpvotes++;
+                    newUpvotedBy.push(userId);
+                    if (isCurrentlyDownvoted) { // Remove downvote if exists
+                        newDownvotes--;
+                        newDownvotedBy = newDownvotedBy.filter(id => id !== userId);
+                    }
+                }
+            } else { // voteType === 'down'
+                if (isCurrentlyDownvoted) { // Un-downvote
+                    newDownvotes--;
+                    newDownvotedBy = newDownvotedBy.filter(id => id !== userId);
+                } else { // Downvote
+                    newDownvotes++;
+                    newDownvotedBy.push(userId);
+                    if (isCurrentlyUpvoted) { // Remove upvote if exists
+                        newUpvotes--;
+                        newUpvotedBy = newUpvotedBy.filter(id => id !== userId);
+                    }
+                }
+            }
+            return { upvotes: newUpvotes, downvotes: newDownvotes, upvotedBy: newUpvotedBy, downvotedBy: newDownvotedBy };
+        });
+
+        try {
+            await creatureService.vote(creature.id!, userId, voteType);
+        } catch (error) {
+            console.error("Failed to vote:", error);
+            alert("Ocorreu um erro ao registrar seu voto. Tente novamente.");
+            // Revert on failure
+            setVoteState(originalState);
+        }
     };
 
     const handleFavorite = (e: React.MouseEvent) => {
@@ -33,12 +89,20 @@ const CreatureCard: React.FC<CreatureCardProps> = ({ creature, userId, creatorNa
             return;
         }
 
-        if (isFavorited) {
-            creatureService.unfavorite(creature.id!, userId);
-            setIsFavorited(false);
-        } else {
-            creatureService.favorite(creature.id!, userId);
-            setIsFavorited(true);
+        // Optimistic update
+        const originalFavorited = isFavorited;
+        setIsFavorited(!originalFavorited);
+
+        try {
+            if (originalFavorited) {
+                creatureService.unfavorite(creature.id!, userId);
+            } else {
+                creatureService.favorite(creature.id!, userId);
+            }
+        } catch (error) {
+            console.error("Failed to update favorite:", error);
+            alert("Erro ao favoritar. Tente novamente.");
+            setIsFavorited(originalFavorited); // Revert on failure
         }
     };
 
@@ -47,8 +111,8 @@ const CreatureCard: React.FC<CreatureCardProps> = ({ creature, userId, creatorNa
         onDelete();
     };
     
-    const score = creature.upvotes - creature.downvotes;
-    const userVote = userId ? (creature.upvotedBy?.includes(userId) ? 'up' : creature.downvotedBy?.includes(userId) ? 'down' : null) : null;
+    const score = voteState.upvotes - voteState.downvotes;
+    const userVote = userId ? (voteState.upvotedBy?.includes(userId) ? 'up' : voteState.downvotedBy?.includes(userId) ? 'down' : null) : null;
 
     const tagColorClasses: { [key: string]: string } = {
         'Boss': 'bg-red-500/20 text-red-300',

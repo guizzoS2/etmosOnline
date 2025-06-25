@@ -124,6 +124,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
 
       const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
+
+      // Fetch system default limits *after* user is created
+      const limitsDoc = await getDoc(doc(db, 'systemConfig', 'limits'));
+      const defaultLimits = limitsDoc.exists()
+        ? limitsDoc.data()
+        : { defaultCharacterLimit: 5, defaultCampaignLimit: 3 };
+
       await firebaseUpdateProfile(firebaseUser, { displayName });
 
       const newUser: User = {
@@ -139,7 +146,17 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         newUser.photoURL = firebaseUser.photoURL;
       }
 
-      await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
+      // Set user document and their limits
+      await Promise.all([
+        setDoc(doc(db, 'users', firebaseUser.uid), newUser),
+        setDoc(doc(db, 'userLimits', firebaseUser.uid), {
+          characterLimit: defaultLimits.defaultCharacterLimit,
+          campaignLimit: defaultLimits.defaultCampaignLimit,
+          createdAt: new Date(),
+          createdBy: 'system'
+        })
+      ]);
+
       setUser(newUser);
     } catch (error: any) {
       console.error('Error signing up:', error);

@@ -98,51 +98,54 @@ export default function NewAdminDashboard() {
 
   const loadUserStats = async () => {
     try {
-      const usersQuery = query(collection(db, 'users'));
-      const usersSnapshot = await getDocs(usersQuery);
-      
-      const stats: UserStats[] = [];
-      
-      for (const userDoc of usersSnapshot.docs) {
-        const userData = userDoc.data();
-        
-        // Skip admin users
-        if (userData.email === 'admin@etmos.com') {
-          continue;
+      // Optimized to fetch all data in parallel to improve performance
+      const [usersSnapshot, charactersSnapshot, campaignsSnapshot, userLimitsSnapshot] = await Promise.all([
+        getDocs(query(collection(db, 'users'), where('email', '!=', 'admin@etmos.com'))),
+        getDocs(collection(db, 'characters')),
+        getDocs(collection(db, 'campaigns')),
+        getDocs(collection(db, 'userLimits'))
+      ]);
+
+      const characterCounts = new Map<string, number>();
+      charactersSnapshot.forEach(doc => {
+        const userId = doc.data().userId;
+        if (userId) {
+          characterCounts.set(userId, (characterCounts.get(userId) || 0) + 1);
         }
-        
-        // Count characters for this user
-        const charactersQuery = query(
-          collection(db, 'characters'),
-          where('userId', '==', userDoc.id)
-        );
-        const charactersSnapshot = await getDocs(charactersQuery);
-        
-        // Count campaigns owned by this user
-        const campaignsQuery = query(
-          collection(db, 'campaigns'),
-          where('gmId', '==', userDoc.id)
-        );
-        const campaignsSnapshot = await getDocs(campaignsQuery);
-        
-        // Get user limits
-        const limitsDoc = await getDoc(doc(db, 'userLimits', userDoc.id));
-        const limits = limitsDoc.exists() ? limitsDoc.data() : {
+      });
+
+      const campaignCounts = new Map<string, number>();
+      campaignsSnapshot.forEach(doc => {
+        const gmId = doc.data().gmId;
+        if (gmId) {
+          campaignCounts.set(gmId, (campaignCounts.get(gmId) || 0) + 1);
+        }
+      });
+
+      const userLimitsMap = new Map<string, { characterLimit: number; campaignLimit: number }>();
+      userLimitsSnapshot.forEach(doc => {
+        userLimitsMap.set(doc.id, doc.data() as { characterLimit: number; campaignLimit: number });
+      });
+
+      const stats: UserStats[] = usersSnapshot.docs.map(userDoc => {
+        const userId = userDoc.id;
+        const userData = userDoc.data();
+        const limits = userLimitsMap.get(userId) || {
           characterLimit: systemLimits.defaultCharacterLimit,
           campaignLimit: systemLimits.defaultCampaignLimit
         };
-        
-        stats.push({
-          id: userDoc.id,
+
+        return {
+          id: userId,
           email: userData.email,
           displayName: userData.displayName || 'Usuário',
-          characterCount: charactersSnapshot.size,
-          campaignCount: campaignsSnapshot.size,
+          characterCount: characterCounts.get(userId) || 0,
+          campaignCount: campaignCounts.get(userId) || 0,
           characterLimit: limits.characterLimit,
           campaignLimit: limits.campaignLimit
-        });
-      }
-      
+        };
+      });
+
       setUserStats(stats);
     } catch (error) {
       console.error('Error loading user stats:', error);
