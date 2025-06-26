@@ -3,8 +3,9 @@ import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService, chatService } from '../services/firestore';
 import type { Character, Campaign } from '../types';
-import { FiSave, FiPlus, FiMinus, FiChevronDown, FiChevronUp, FiDribbble, FiChevronLeft, FiSettings, FiEye, FiEyeOff, FiHeart, FiZap, FiX, FiEdit2 } from 'react-icons/fi';
+import { FiSave, FiPlus, FiMinus, FiChevronDown, FiChevronUp, FiDribbble, FiChevronLeft, FiSettings, FiEye, FiEyeOff, FiHeart, FiZap, FiX, FiEdit2, FiLoader, FiCheck } from 'react-icons/fi';
 import Modal from '../components/Modal';
+import { useAutoSave } from '../hooks/useAutoSave';
 
 // Helper to hide number input spinners
 const numberInputStyle = `w-24 p-2 text-center rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`;
@@ -39,7 +40,7 @@ const AttributeInput: React.FC<{ label: string; value: number; onUpdate: (newVal
 );
 
 // Reusable component for text areas
-const TextAreaInput: React.FC<{ label: string; value: string; onUpdate: (newValue: string) => void; rows?: number }> = ({ label, value, onUpdate, rows = 3 }) => {
+const TextAreaInput: React.FC<{ label: string; value: string; onUpdate: (newValue: string) => void; rows?: number; onBlur?: () => void }> = ({ label, value, onUpdate, rows = 3, onBlur }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   
   const adjustHeight = useCallback(() => {
@@ -64,6 +65,7 @@ const TextAreaInput: React.FC<{ label: string; value: string; onUpdate: (newValu
           onUpdate(e.target.value);
           adjustHeight();
         }}
+        onBlur={onBlur}
         className="w-full p-3 rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2] resize-none overflow-hidden"
         style={{ minHeight: `${rows * 24}px` }}
       />
@@ -123,24 +125,26 @@ const TextAreaInput: React.FC<{ label: string; value: string; onUpdate: (newValu
 //   );
 // };
 
-const NumberInput: React.FC<{ label: string; value: number; onUpdate: (newValue: number) => void; }> = ({ label, value, onUpdate }) => (
+const NumberInput: React.FC<{ label: string; value: number; onUpdate: (newValue: number) => void; onBlur?: () => void; }> = ({ label, value, onUpdate, onBlur }) => (
     <div className="flex items-center justify-between">
         <label className="font-semibold">{label}</label>
         <input 
             type="number" 
             value={value}
             onChange={(e) => onUpdate(parseInt(e.target.value, 10))}
+            onBlur={onBlur}
             className={numberInputStyle}
         />
     </div>
 );
 
-const SelectInput: React.FC<{ label: string; value: string; options: string[]; onUpdate: (newValue: string) => void; }> = ({ label, value, options, onUpdate}) => (
+const SelectInput: React.FC<{ label: string; value: string; options: string[]; onUpdate: (newValue: string) => void; onBlur?: () => void; }> = ({ label, value, options, onUpdate, onBlur}) => (
   <div className="flex items-center justify-between">
     <label className="font-semibold">{label}</label>
     <select
       value={value}
       onChange={e => onUpdate(e.target.value)}
+      onBlur={onBlur}
       className="w-40 p-2 rounded-md bg-[#231F32] text-gray-200 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2]"
     >
       {options.map(option => <option key={option} value={option}>{option}</option>)}
@@ -383,14 +387,39 @@ const DiceResultsDisplay: React.FC<{
   );
 };
 
-const CollapsibleSectionCard: React.FC<{ title: string; children: React.ReactNode; className?: string; defaultOpen?: boolean }> = ({ title, children, className, defaultOpen = false }) => {
+const CollapsibleSectionCard: React.FC<{ 
+  title: React.ReactNode; 
+  children: React.ReactNode; 
+  className?: string; 
+  defaultOpen?: boolean;
+  rightIcon?: React.ReactNode;
+  onRightIconClick?: () => void;
+}> = ({ title, children, className, defaultOpen = false, rightIcon, onRightIconClick }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
     <div className={`bg-[#1A1625] rounded-lg ${className}`}>
-      <button onClick={() => setIsOpen(!isOpen)} className="w-full flex justify-between items-center p-5 text-left">
-        <h3 className="text-lg font-bold text-gold playfair-display">{title}</h3>
-        {isOpen ? <FiChevronUp /> : <FiChevronDown />}
+      <button 
+        onClick={() => setIsOpen(!isOpen)} 
+        className="w-full flex items-center justify-between p-5 text-left transition-colors"
+      >
+        <div className="flex items-center gap-2">
+          <h3 className="text-lg font-bold text-gold playfair-display">{title}</h3>
+          {rightIcon && onRightIconClick && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onRightIconClick();
+              }}
+              className="p-1 text-gold hover:text-gold/80 rounded-full hover:bg-gold/20 transition-colors"
+            >
+              {rightIcon}
+            </button>
+          )}
+        </div>
+        <div className="text-gold hover:text-gold/80">
+          {isOpen ? <FiChevronUp /> : <FiChevronDown />}
+        </div>
       </button>
       {isOpen && (
         <div className="px-5 pb-5 space-y-4">
@@ -408,9 +437,53 @@ const magicCardsData = {
   complementos: [ { id: 'maior', name: 'Maior', abbr: 'Mor', category: 'Complemento', requiredLevel: 1 }, { id: 'menor', name: 'Menor', abbr: 'Min', category: 'Complemento', requiredLevel: 1 }, { id: 'circulo', name: 'Círculo/Redoma/Esfera', abbr: 'San', category: 'Complemento', requiredLevel: 1 }, { id: 'parede', name: 'Parede/Barreira/Muralha', abbr: 'Sar', category: 'Complemento', requiredLevel: 1 }, { id: 'objeto_geral', name: 'Objeto em Geral', abbr: 'Sin', category: 'Complemento', requiredLevel: 1 }, { id: 'adicao', name: 'Adição', abbr: 'Ag', category: 'Complemento', requiredLevel: 2 }, { id: 'variacao', name: 'Variação', abbr: 'Ada-', category: 'Complemento', requiredLevel: 3 }, { id: 'negacao', name: 'Negação', abbr: 'No-', category: 'Complemento', requiredLevel: 3 }, { id: 'derivacao', name: 'Derivação', abbr: 'Mut-', category: 'Complemento', requiredLevel: 3 }, { id: 'inerte', name: 'Inerte', abbr: 'Itam', category: 'Complemento', requiredLevel: 4 } ]
 };
 
+// View mode component - shows only selected particles
+const MagicCardViewer: React.FC<{
+  title: string;
+  cards: { id: string; name: string; abbr: string; requiredLevel?: number }[];
+  selectedCards: string[];
+  characterLevel?: number;
+  isComplements?: boolean;
+}> = ({ title, cards, selectedCards, characterLevel, isComplements = false }) => {
+  
+  // Filter complements based on character level
+  const availableCards = isComplements && characterLevel 
+    ? cards.filter(card => !card.requiredLevel || card.requiredLevel <= characterLevel)
+    : cards;
+
+  // Get only selected cards from available cards
+  const selectedAvailableCards = availableCards.filter(card => selectedCards.includes(card.id));
+
+  return (
+    <div>
+      <h4 className="font-semibold text-white mb-3 text-md">{title}</h4>
+      {selectedAvailableCards.length > 0 ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {selectedAvailableCards.map(card => (
+            <div 
+              key={card.id} 
+              className="flex items-center space-x-2 bg-[#231F32] p-2 rounded-md border border-white/10"
+            >
+              <span className="text-sm text-gray-200">{card.name} ({card.abbr})</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-gray-500 text-sm">Nenhuma partícula selecionada</p>
+      )}
+      {isComplements && characterLevel && selectedAvailableCards.length > 0 && (
+        <div className="mt-2 text-xs text-gray-500">
+          {selectedAvailableCards.length} de {availableCards.length} complementos disponíveis
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Edit mode component - shows all particles with checkboxes
 const MagicCardSelector: React.FC<{
   title: string;
-  cards: { id: string; name: string; requiredLevel?: number }[];
+  cards: { id: string; name: string; abbr: string; requiredLevel?: number }[];
   selectedCards: string[];
   onToggle: (cardId: string) => void;
   characterLevel?: number;
@@ -434,7 +507,7 @@ const MagicCardSelector: React.FC<{
               onChange={() => onToggle(card.id)}
               className="h-4 w-4 rounded bg-white/20 text-[#8A63D2] border-gray-500 focus:ring-[#8A63D2]"
             />
-            <span className="text-sm">{card.name}</span>
+            <span className="text-sm">{card.name} ({card.abbr})</span>
           </label>
         ))}
       </div>
@@ -481,7 +554,6 @@ export default function NewCharacterSheet() {
     timestamp: Date;
   }>>([]);
   const [campaignInfo, setCampaignInfo] = useState<Campaign | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const [tempName, setTempName] = useState('');
   
@@ -489,9 +561,19 @@ export default function NewCharacterSheet() {
   const [showThresholdModal, setShowThresholdModal] = useState(false);
   const [thresholdType, setThresholdType] = useState<'ferimentos' | 'estresse'>('ferimentos');
   const [thresholdModifier, setThresholdModifier] = useState(0);
+  
+  // Magic particles section mode state
+  const [isParticlesEditMode, setIsParticlesEditMode] = useState(false);
 
   // Check if this is a new character creation
   const isNewCharacter = characterId === 'new';
+
+  // Auto-save hook - MUST be called before any conditional returns to maintain hook order
+  const { isSaving, isSuccess, error: autoSaveError, forceSave } = useAutoSave({
+    characterId: character?.id || null,
+    character,
+    isOwner: user?.id === character?.userId,
+  });
 
   useEffect(() => {
     if (isNewCharacter) {
@@ -507,7 +589,7 @@ export default function NewCharacterSheet() {
       return;
     }
 
-    const unsubscribe = characterService.onCharacterChange(characterId, (char: any) => {
+    const unsubscribe = characterService.onCharacterChange(characterId, (char: Character | null) => {
       if (char) {
         setCharacter(char);
         
@@ -572,19 +654,7 @@ export default function NewCharacterSheet() {
     }
   };
 
-  const handleUpdate = async () => {
-    if (!character || !character.id || isSaving) return;
-    
-    setIsSaving(true);
-    try {
-      await characterService.update(character.id, character);
-      // Maybe add a "saved" toast/notification here
-    } catch (error) {
-      console.error('Error saving character:', error);
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  // Remove old save function - now handled by auto-save
 
   const handleNameEdit = () => {
     if (!character) return;
@@ -598,14 +668,7 @@ export default function NewCharacterSheet() {
     setCharacter(prev => prev ? { ...prev, nome: tempName.trim() } : null);
     setIsEditingName(false);
     
-    // Auto-save the name change
-    if (character.id) {
-      try {
-        await characterService.update(character.id, { nome: tempName.trim() });
-      } catch (error) {
-        console.error('Error saving character name:', error);
-      }
-    }
+    // Auto-save will handle the name change automatically
   };
 
   const handleNameCancel = () => {
@@ -641,7 +704,21 @@ export default function NewCharacterSheet() {
         const characterName = character.nome || 'Personagem';
         const formattedAuthor = `${characterName} (${rollerDisplayName})`;
         
-        const messageData: any = {
+        const messageData: {
+          userId: string;
+          userName: string;
+          message: string;
+          type: 'dice' | 'private-dice';
+          diceResult: {
+            dice1: number;
+            dice2: number;
+            bonus: number;
+            total: number;
+            attribute: string;
+          };
+          isPrivate: boolean;
+          targetUserId?: string;
+        } = {
           userId: user!.id,
           userName: formattedAuthor,
           message: `rolou ${attributeName}`,
@@ -661,7 +738,7 @@ export default function NewCharacterSheet() {
           messageData.targetUserId = campaignInfo.gmId;
         }
         
-        await chatService.sendMessage(campaignInfo.id!, messageData);
+        await chatService.sendMessage(campaignInfo.id!, messageData as any);
       } catch (error) {
         console.error('Error sending dice roll to campaign chat:', error);
       }
@@ -692,7 +769,21 @@ export default function NewCharacterSheet() {
         const characterName = character.nome || 'Personagem';
         const formattedAuthor = `${characterName} (${rollerDisplayName})`;
         
-        const messageData: any = {
+        const messageData: {
+          userId: string;
+          userName: string;
+          message: string;
+          type: 'dice' | 'private-dice';
+          diceResult: {
+            dice1: number;
+            dice2: number;
+            bonus: number;
+            total: number;
+            attribute: string;
+          };
+          isPrivate: boolean;
+          targetUserId?: string;
+        } = {
           userId: user!.id,
           userName: formattedAuthor,
           message: `rolou dados customizados`,
@@ -712,7 +803,7 @@ export default function NewCharacterSheet() {
           messageData.targetUserId = campaignInfo.gmId;
         }
         
-        await chatService.sendMessage(campaignInfo.id!, messageData);
+        await chatService.sendMessage(campaignInfo.id!, messageData as any);
       } catch (error) {
         console.error('Error sending custom dice roll to campaign chat:', error);
       }
@@ -1072,24 +1163,29 @@ export default function NewCharacterSheet() {
               </>
             )}
             {isOwner && (
-              <button 
-                onClick={handleUpdate} 
-                disabled={isSaving}
-                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-md bg-[#8A63D2] text-white text-sm font-semibold hover:bg-[#7B58BC] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Salvar Alterações"
-              >
+              <div className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-md bg-[#1A1625] text-white text-sm font-semibold border border-white/10" title={isSaving ? "Salvando..." : isSuccess ? "Salvo com sucesso" : autoSaveError ? "Erro ao salvar" : "Auto-salvamento ativo"}>
                 {isSaving ? (
                   <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                    <FiLoader className="animate-spin" size={16}/>
                     <span className="hidden sm:inline">Salvando...</span>
+                  </>
+                ) : isSuccess ? (
+                  <>
+                    <FiCheck className="text-green-400" size={16}/>
+                    <span className="hidden sm:inline text-green-400">Salvo</span>
+                  </>
+                ) : autoSaveError ? (
+                  <>
+                    <FiX className="text-red-400" size={16}/>
+                    <span className="hidden sm:inline text-red-400">Erro</span>
                   </>
                 ) : (
                   <>
-                    <FiSave size={16}/>
-                    <span className="hidden sm:inline">Salvar</span>
+                    <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                    <span className="hidden sm:inline text-gray-400">Auto-save</span>
                   </>
                 )}
-              </button>
+              </div>
             )}
           </div>
         </div>
@@ -1104,12 +1200,12 @@ export default function NewCharacterSheet() {
                <div className="md:sticky md:top-20 space-y-4 md:space-y-8">
                 <SectionCard title="Informações Básicas">
                   {isOwner 
-                    ? <SelectInput label="Ano Escolar" value={String(character.anoEscolar)} options={anoEscolarOptions} onUpdate={(v) => handleInfoChange('anoEscolar', v)} /> 
+                    ? <SelectInput label="Ano Escolar" value={String(character.anoEscolar)} options={anoEscolarOptions} onUpdate={(v) => handleInfoChange('anoEscolar', v)} onBlur={forceSave} /> 
                     : <StatDisplay label="Ano Escolar" value={`${character.anoEscolar}º Ano`} />
                   }
-                  {isOwner ? <NumberInput label="Nível" value={character.nivel} onUpdate={(v) => handleInfoChange('nivel', v as number)} /> : <StatDisplay label="Nível" value={character.nivel} />}
-                  {isOwner ? <NumberInput label="Idade" value={character.idade} onUpdate={(v) => handleInfoChange('idade', v as number)} /> : <StatDisplay label="Idade" value={character.idade} />}
-                  {isOwner ? <NumberInput label="Dados de Empenho" value={character.dadosEmpenho} onUpdate={(v) => handleInfoChange('dadosEmpenho', v as number)} /> : <StatDisplay label="Dados de Empenho" value={character.dadosEmpenho} />}
+                  {isOwner ? <NumberInput label="Nível" value={character.nivel} onUpdate={(v) => handleInfoChange('nivel', v as number)} onBlur={forceSave} /> : <StatDisplay label="Nível" value={character.nivel} />}
+                  {isOwner ? <NumberInput label="Idade" value={character.idade} onUpdate={(v) => handleInfoChange('idade', v as number)} onBlur={forceSave} /> : <StatDisplay label="Idade" value={character.idade} />}
+                  {isOwner ? <NumberInput label="Dados de Empenho" value={character.dadosEmpenho} onUpdate={(v) => handleInfoChange('dadosEmpenho', v as number)} onBlur={forceSave} /> : <StatDisplay label="Dados de Empenho" value={character.dadosEmpenho} />}
                 </SectionCard>
 
                 <SectionCard title="Atributos">
@@ -1157,17 +1253,17 @@ export default function NewCharacterSheet() {
                </SectionCard>
 
                <CollapsibleSectionCard title="Conceito do Personagem">
-                <TextAreaInput label="Básicos" value={character.conceito.basicos} onUpdate={(v) => handleConceptChange('basicos', v)} />
-                <TextAreaInput label="Aparência" value={character.conceito.aparencia} onUpdate={(v) => handleConceptChange('aparencia', v)} />
-                <TextAreaInput label="Valores" value={character.conceito.valores} onUpdate={(v) => handleConceptChange('valores', v)} />
-                <TextAreaInput label="Futuro" value={character.conceito.futuro} onUpdate={(v) => handleConceptChange('futuro', v)} />
+                <TextAreaInput label="Básicos" value={character.conceito.basicos} onUpdate={(v) => handleConceptChange('basicos', v)} onBlur={forceSave} />
+                <TextAreaInput label="Aparência" value={character.conceito.aparencia} onUpdate={(v) => handleConceptChange('aparencia', v)} onBlur={forceSave} />
+                <TextAreaInput label="Valores" value={character.conceito.valores} onUpdate={(v) => handleConceptChange('valores', v)} onBlur={forceSave} />
+                <TextAreaInput label="Futuro" value={character.conceito.futuro} onUpdate={(v) => handleConceptChange('futuro', v)} onBlur={forceSave} />
               </CollapsibleSectionCard>
 
               <CollapsibleSectionCard title="Habilidades & Inventário">
-                <TextAreaInput label="Origens" value={character.habilidades.origens} onUpdate={(v) => handleHabilidadesChange('origens', v)} />
-                <TextAreaInput label="Práticas" value={character.habilidades.praticas} onUpdate={(v) => handleHabilidadesChange('praticas', v)} />
-                <TextAreaInput label="Teóricas" value={character.habilidades.teoricas} onUpdate={(v) => handleHabilidadesChange('teoricas', v)} />
-                <TextAreaInput label="Inventário" value={character.habilidades.inventario} onUpdate={(v) => handleHabilidadesChange('inventario', v)} rows={5} />
+                <TextAreaInput label="Origens" value={character.habilidades.origens} onUpdate={(v) => handleHabilidadesChange('origens', v)} onBlur={forceSave} />
+                <TextAreaInput label="Práticas" value={character.habilidades.praticas} onUpdate={(v) => handleHabilidadesChange('praticas', v)} onBlur={forceSave} />
+                <TextAreaInput label="Teóricas" value={character.habilidades.teoricas} onUpdate={(v) => handleHabilidadesChange('teoricas', v)} onBlur={forceSave} />
+                <TextAreaInput label="Inventário" value={character.habilidades.inventario} onUpdate={(v) => handleHabilidadesChange('inventario', v)} rows={5} onBlur={forceSave} />
               </CollapsibleSectionCard>
 
               <CollapsibleSectionCard title="Marcas de Crescimento">
@@ -1220,33 +1316,68 @@ export default function NewCharacterSheet() {
                 </div>
               </CollapsibleSectionCard>
 
-              <CollapsibleSectionCard title="Partículas Mágicas">
-                <MagicCardSelector 
-                  title="Funções"
-                  cards={magicCardsData.funcoes}
-                  selectedCards={character.selectedCards}
-                  onToggle={handleCardToggle}
-                />
-                <MagicCardSelector 
-                  title="Objetos"
-                  cards={magicCardsData.objetos}
-                  selectedCards={character.selectedCards}
-                  onToggle={handleCardToggle}
-                />
-                 <MagicCardSelector 
-                  title="Características"
-                  cards={magicCardsData.caracteristicas}
-                  selectedCards={character.selectedCards}
-                  onToggle={handleCardToggle}
-                />
-                 <MagicCardSelector 
-                  title="Complementos"
-                  cards={magicCardsData.complementos}
-                  selectedCards={character.selectedCards}
-                  onToggle={handleCardToggle}
-                  characterLevel={character.nivel}
-                  isComplements={true}
-                />
+              <CollapsibleSectionCard 
+                title="Partículas Mágicas"
+                rightIcon={isOwner ? <FiSettings size={16} /> : undefined}
+                onRightIconClick={isOwner ? () => setIsParticlesEditMode(!isParticlesEditMode) : undefined}
+              >
+                {isParticlesEditMode ? (
+                  // Edit mode - show full selector with checkboxes
+                  <>
+                    <MagicCardSelector 
+                      title="Funções"
+                      cards={magicCardsData.funcoes}
+                      selectedCards={character.selectedCards}
+                      onToggle={handleCardToggle}
+                    />
+                    <MagicCardSelector 
+                      title="Objetos"
+                      cards={magicCardsData.objetos}
+                      selectedCards={character.selectedCards}
+                      onToggle={handleCardToggle}
+                    />
+                    <MagicCardSelector 
+                      title="Características"
+                      cards={magicCardsData.caracteristicas}
+                      selectedCards={character.selectedCards}
+                      onToggle={handleCardToggle}
+                    />
+                    <MagicCardSelector 
+                      title="Complementos"
+                      cards={magicCardsData.complementos}
+                      selectedCards={character.selectedCards}
+                      onToggle={handleCardToggle}
+                      characterLevel={character.nivel}
+                      isComplements={true}
+                    />
+                  </>
+                ) : (
+                  // View mode - show only selected particles
+                  <>
+                    <MagicCardViewer 
+                      title="Funções"
+                      cards={magicCardsData.funcoes}
+                      selectedCards={character.selectedCards}
+                    />
+                    <MagicCardViewer 
+                      title="Objetos"
+                      cards={magicCardsData.objetos}
+                      selectedCards={character.selectedCards}
+                    />
+                    <MagicCardViewer 
+                      title="Características"
+                      cards={magicCardsData.caracteristicas}
+                      selectedCards={character.selectedCards}
+                    />
+                    <MagicCardViewer 
+                      title="Complementos"
+                      cards={magicCardsData.complementos}
+                      selectedCards={character.selectedCards}
+                      characterLevel={character.nivel}
+                      isComplements={true}
+                    />
+                  </>
+                )}
               </CollapsibleSectionCard>
             </div>
 

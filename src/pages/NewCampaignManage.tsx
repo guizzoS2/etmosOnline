@@ -187,7 +187,7 @@ export default function NewCampaignManage() {
       });
     } else {
       // Private roll - only stored locally for GM, not sent to chat
-      console.log('Private roll executed:', rollData);
+      
     }
   };
 
@@ -442,33 +442,51 @@ export default function NewCampaignManage() {
               {/* Detailed Player Info */}
               <SectionCard title="Jogadores na Campanha">
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
-                  {campaignCharacters.map((character) => (
-                    <div key={character.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
-                      <div className="flex justify-between items-start mb-3">
-                        <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{character.nome}</h4>
-                        <div className="flex items-center gap-1">
-                          <Link to={`/characters/${character.id}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
-                            <FiExternalLink size={14} />
-                          </Link>
-                          <button onClick={() => {if (confirm(`Remover ${character.nome} da campanha?`)) {removeCharacterFromCampaign(character.id!);}}} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover personagem">
-                            <FiUserMinus size={14} />
-                          </button>
+                  {campaignCharacters.map((character) => {
+                    const handleCharacterClick = () => {
+                      // Navigate to character sheet - GM can always view any character
+                      navigate(`/characters/${character.id}`);
+                    };
+
+                    const handleRemoveClick = (e: React.MouseEvent) => {
+                      e.stopPropagation();
+                      if (confirm(`Remover ${character.nome} da campanha?`)) {
+                        removeCharacterFromCampaign(character.id!);
+                      }
+                    };
+
+                    return (
+                      <div 
+                        key={character.id} 
+                        onClick={handleCharacterClick}
+                        className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group cursor-pointer hover:bg-[#2A2437] hover:border-gold/30 transition-colors"
+                      >
+                        <div className="flex justify-between items-start mb-3">
+                          <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{character.nome}</h4>
+                          <div className="flex items-center gap-1">
+                            <div className="p-1 lg:p-2 text-gray-400 group-hover:text-white transition rounded-full opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
+                              <FiExternalLink size={14} />
+                            </div>
+                            <button onClick={handleRemoveClick} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover personagem">
+                              <FiUserMinus size={14} />
+                            </button>
+                          </div>
+                        </div>
+                        {/* Simplified Stats */}
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
+                          <div><span className="text-gray-400">Nível:</span> {character.nivel}</div>
+                          <div><span className="text-gray-400">Idade:</span> {character.idade}</div>
+                          <div className="flex items-center gap-2"><FiHeart className="text-red-400" size={14} /> {character.ferimentos.current}/{character.ferimentos.max}</div>
+                          <div className="flex items-center gap-2"><FiZap className="text-yellow-400" size={14} /> {character.fadiga.current}/{character.fadiga.max}</div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 p-2 bg-black/20 rounded-md">
+                          <div className="text-center"><div className="text-xs text-red-400/80">Alma</div><div className="font-bold">{character.atributos.alma}</div></div>
+                          <div className="text-center"><div className="text-xs text-yellow-400/80">Corpo</div><div className="font-bold">{character.atributos.corpo}</div></div>
+                          <div className="text-center"><div className="text-xs text-blue-400/80">Mente</div><div className="font-bold">{character.atributos.mente}</div></div>
                         </div>
                       </div>
-                      {/* Simplified Stats */}
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
-                        <div><span className="text-gray-400">Nível:</span> {character.nivel}</div>
-                        <div><span className="text-gray-400">Idade:</span> {character.idade}</div>
-                        <div className="flex items-center gap-2"><FiHeart className="text-red-400" size={14} /> {character.ferimentos.current}/{character.ferimentos.max}</div>
-                        <div className="flex items-center gap-2"><FiZap className="text-yellow-400" size={14} /> {character.fadiga.current}/{character.fadiga.max}</div>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 p-2 bg-black/20 rounded-md">
-                        <div className="text-center"><div className="text-xs text-red-400/80">Alma</div><div className="font-bold">{character.atributos.alma}</div></div>
-                        <div className="text-center"><div className="text-xs text-yellow-400/80">Corpo</div><div className="font-bold">{character.atributos.corpo}</div></div>
-                        <div className="text-center"><div className="text-xs text-blue-400/80">Mente</div><div className="font-bold">{character.atributos.mente}</div></div>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {campaignCharacters.length === 0 && <p className="text-gray-400 col-span-full">Nenhum jogador nesta campanha.</p>}
                 </div>
               </SectionCard>
@@ -480,33 +498,48 @@ export default function NewCampaignManage() {
                    <button onClick={() => setIsCreateNpcModalOpen(true)} className="px-3 lg:px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2 text-sm"><FiPlus /> Criar Novo NPC</button>
                  </div>
                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
-                    {campaignNpcs.map((npc) => (
-                      <div key={npc.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
-                        <div className="flex justify-between items-start mb-3">
-                          <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{npc.nome}</h4>
-                          <div className="flex items-center gap-1">
-                            <Link to={`/characters/${npc.id}?campaignId=${campaignId}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
-                              <FiExternalLink size={14} />
-                            </Link>
-                            <button onClick={() => removeCharacterAsNpc(npc.id!)} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover NPC">
-                              <FiTrash2 size={14} />
-                            </button>
+                    {campaignNpcs.map((npc) => {
+                      const handleNpcClick = () => {
+                        navigate(`/characters/${npc.id}?campaignId=${campaignId}`);
+                      };
+
+                      const handleRemoveClick = (e: React.MouseEvent) => {
+                        e.stopPropagation();
+                        removeCharacterAsNpc(npc.id!);
+                      };
+
+                      return (
+                        <div 
+                          key={npc.id} 
+                          onClick={handleNpcClick}
+                          className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group cursor-pointer hover:bg-[#2A2437] hover:border-gold/30 transition-colors"
+                        >
+                          <div className="flex justify-between items-start mb-3">
+                            <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{npc.nome}</h4>
+                            <div className="flex items-center gap-1">
+                              <div className="p-1 lg:p-2 text-gray-400 group-hover:text-white transition rounded-full opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
+                                <FiExternalLink size={14} />
+                              </div>
+                              <button onClick={handleRemoveClick} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover NPC">
+                                <FiTrash2 size={14} />
+                              </button>
+                            </div>
+                          </div>
+                          {/* Simplified Stats */}
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
+                            <div><span className="text-gray-400">Nível:</span> {npc.nivel}</div>
+                            <div><span className="text-gray-400">Idade:</span> {npc.idade}</div>
+                            <div className="flex items-center gap-2"><FiHeart className="text-red-400" size={14} /> {npc.ferimentos.current}/{npc.ferimentos.max}</div>
+                            <div className="flex items-center gap-2"><FiZap className="text-yellow-400" size={14} /> {npc.fadiga.current}/{npc.fadiga.max}</div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 p-2 bg-black/20 rounded-md">
+                            <div className="text-center"><div className="text-xs text-red-400/80">Alma</div><div className="font-bold">{npc.atributos.alma}</div></div>
+                            <div className="text-center"><div className="text-xs text-yellow-400/80">Corpo</div><div className="font-bold">{npc.atributos.corpo}</div></div>
+                            <div className="text-center"><div className="text-xs text-blue-400/80">Mente</div><div className="font-bold">{npc.atributos.mente}</div></div>
                           </div>
                         </div>
-                        {/* Simplified Stats */}
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
-                          <div><span className="text-gray-400">Nível:</span> {npc.nivel}</div>
-                          <div><span className="text-gray-400">Idade:</span> {npc.idade}</div>
-                          <div className="flex items-center gap-2"><FiHeart className="text-red-400" size={14} /> {npc.ferimentos.current}/{npc.ferimentos.max}</div>
-                          <div className="flex items-center gap-2"><FiZap className="text-yellow-400" size={14} /> {npc.fadiga.current}/{npc.fadiga.max}</div>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 p-2 bg-black/20 rounded-md">
-                          <div className="text-center"><div className="text-xs text-red-400/80">Alma</div><div className="font-bold">{npc.atributos.alma}</div></div>
-                          <div className="text-center"><div className="text-xs text-yellow-400/80">Corpo</div><div className="font-bold">{npc.atributos.corpo}</div></div>
-                          <div className="text-center"><div className="text-xs text-blue-400/80">Mente</div><div className="font-bold">{npc.atributos.mente}</div></div>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                     {campaignNpcs.length === 0 && <p className="text-gray-400 col-span-full">Nenhum NPC adicionado.</p>}
                  </div>
               </SectionCard>
@@ -517,22 +550,37 @@ export default function NewCampaignManage() {
                    <button onClick={() => setIsCreatureModalOpen(true)} className="px-3 lg:px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] flex items-center justify-center gap-2 text-sm"><FiPlus /> Adicionar Criatura</button>
                  </div>
                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
-                    {campaignCreatures.map((creature) => (
-                      <div key={creature.id} className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group">
-                        <div className="flex justify-between items-start mb-1">
-                          <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{creature.nome}</h4>
-                          <div className="flex items-center gap-1">
-                            <Link to={`/campaigns/${campaignId}/creatures/${creature.id}`} target="_blank" rel="noopener noreferrer" className="p-1 lg:p-2 text-gray-400 hover:text-white transition rounded-full hover:bg-white/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
-                              <FiExternalLink size={14} />
-                            </Link>
-                            <button onClick={() => removeCreatureFromCampaign(creature.id!)} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover Criatura">
-                              <FiTrash2 size={14} />
-                            </button>
+                    {campaignCreatures.map((creature) => {
+                      const handleCreatureClick = () => {
+                        navigate(`/campaigns/${campaignId}/creatures/${creature.id}`);
+                      };
+
+                      const handleRemoveClick = (e: React.MouseEvent) => {
+                        e.stopPropagation();
+                        removeCreatureFromCampaign(creature.id!);
+                      };
+
+                      return (
+                        <div 
+                          key={creature.id} 
+                          onClick={handleCreatureClick}
+                          className="bg-[#231F32]/70 rounded-lg p-3 lg:p-4 border border-white/10 relative group cursor-pointer hover:bg-[#2A2437] hover:border-gold/30 transition-colors"
+                        >
+                          <div className="flex justify-between items-start mb-1">
+                            <h4 className="font-bold text-etmos-gold text-sm lg:text-base">{creature.nome}</h4>
+                            <div className="flex items-center gap-1">
+                              <div className="p-1 lg:p-2 text-gray-400 group-hover:text-white transition rounded-full opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Abrir ficha">
+                                <FiExternalLink size={14} />
+                              </div>
+                              <button onClick={handleRemoveClick} className="p-1 lg:p-2 text-red-500 hover:text-red-400 transition rounded-full hover:bg-red-500/10 opacity-100 lg:opacity-0 lg:group-hover:opacity-100" title="Remover Criatura">
+                                <FiTrash2 size={14} />
+                              </button>
+                            </div>
                           </div>
+                          <div className="text-xs text-gray-400">Nível {creature.nivel} • {creature.complexidade}</div>
                         </div>
-                         <div className="text-xs text-gray-400">Nível {creature.nivel} • {creature.complexidade}</div>
-                      </div>
-                    ))}
+                      );
+                    })}
                     {campaignCreatures.length === 0 && <p className="text-gray-400 col-span-full">Nenhuma criatura adicionada.</p>}
                  </div>
               </SectionCard>

@@ -43,33 +43,42 @@ const PlayerStatsList: React.FC<{
       <div className="block lg:hidden space-y-3">
         {characters.map((character) => {
           const isUserCharacter = character.userId === user?.id;
+          const canViewSheet = isUserCharacter || isOwner;
           
           const handleCharacterClick = () => {
-            if (isUserCharacter || isOwner) {
+            if (canViewSheet) {
               navigate(`/characters/${character.id}`);
+            }
+          };
+
+          const handleRemoveClick = (e: React.MouseEvent) => {
+            e.stopPropagation(); // Prevent row click when clicking remove button
+            if (isOwner) {
+              onRemoveCharacter(character.id!);
+            } else {
+              handleRemoveOwnCharacter(character.id!);
             }
           };
           
           return (
             <div 
               key={character.id} 
-              className={`bg-[#231F32] rounded-lg p-3 border border-white/10 relative group`}
+              onClick={handleCharacterClick}
+              className={`bg-[#231F32] rounded-lg p-3 border border-white/10 relative group transition-colors ${
+                canViewSheet ? 'cursor-pointer hover:bg-[#2A2437] hover:border-gold/30' : ''
+              }`}
             >
               <div className="flex justify-between items-start mb-2">
                 <h4 className="font-bold text-gold pr-16">{character.nome}</h4>
                 <div className="absolute top-3 right-3 flex items-center gap-1">
-                  {(isUserCharacter || isOwner) && (
-                    <button 
-                      onClick={handleCharacterClick}
-                      className="p-1 text-gray-400 hover:text-gold transition-colors rounded-full hover:bg-white/10"
-                      title="Ver ficha"
-                    >
+                  {canViewSheet && (
+                    <div className="p-1 text-gray-400 group-hover:text-gold transition-colors rounded-full">
                       <FiEye size={14} />
-                    </button>
+                    </div>
                   )}
                   {(isOwner || isUserCharacter) && (
                     <button 
-                      onClick={() => isOwner ? onRemoveCharacter(character.id!) : handleRemoveOwnCharacter(character.id!)}
+                      onClick={handleRemoveClick}
                       className="p-1 text-red-400 hover:text-red-300 transition-colors rounded-full hover:bg-red-500/10"
                       title={isOwner ? `Remover ${character.nome} da campanha` : 'Remover meu personagem da campanha'}
                     >
@@ -108,11 +117,36 @@ const PlayerStatsList: React.FC<{
             <tbody>
               {characters.map((character) => {
                 const isUserCharacter = character.userId === user?.id;
+                const canViewSheet = isUserCharacter || isOwner;
+                
+                const handleRowClick = () => {
+                  if (canViewSheet) {
+                    navigate(`/characters/${character.id}`);
+                  }
+                };
+
+                const handleRemoveClick = (e: React.MouseEvent) => {
+                  e.stopPropagation(); // Prevent row click when clicking remove button
+                  if (isOwner) {
+                    onRemoveCharacter(character.id!);
+                  } else {
+                    handleRemoveOwnCharacter(character.id!);
+                  }
+                };
                 
                 return (
-                  <tr key={character.id} className="border-b border-white/5 last:border-b-0 group hover:bg-white/5">
+                  <tr 
+                    key={character.id} 
+                    onClick={handleRowClick}
+                    className={`border-b border-white/5 last:border-b-0 group transition-colors ${
+                      canViewSheet ? 'cursor-pointer hover:bg-white/10' : 'hover:bg-white/5'
+                    }`}
+                  >
                     <td className="p-3 font-medium text-white">
                       {character.nome}
+                      {canViewSheet && (
+                        <FiEye className="inline-block ml-2 text-gray-400 group-hover:text-gold transition-colors" size={14} />
+                      )}
                     </td>
                     <td className="p-3 text-gray-300">{character.anoEscolar}º</td>
                     <td className="p-3 text-gray-300">{`${character.ferimentos.current} / ${character.ferimentos.max}`}</td>
@@ -120,18 +154,9 @@ const PlayerStatsList: React.FC<{
                     <td className="p-3 text-gray-300">{character.idade}</td>
                     <td className="p-3">
                       <div className="flex items-center gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
-                        {(isUserCharacter || isOwner) && (
-                          <button 
-                            onClick={() => navigate(`/characters/${character.id}`)}
-                            className="text-gray-400 hover:text-gold transition-colors p-1 rounded-full hover:bg-white/10"
-                            title={`Ver ficha de ${character.nome}`}
-                          >
-                            <FiEye size={16} />
-                          </button>
-                        )}
                         {(isOwner || isUserCharacter) && (
                           <button 
-                            onClick={() => isOwner ? onRemoveCharacter(character.id!) : handleRemoveOwnCharacter(character.id!)}
+                            onClick={handleRemoveClick}
                             className="text-red-400 hover:text-red-300 transition-colors p-1 rounded-full hover:bg-red-500/10"
                             title={isOwner ? `Remover ${character.nome} da campanha` : 'Remover meu personagem da campanha'}
                           >

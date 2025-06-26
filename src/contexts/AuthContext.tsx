@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { 
@@ -8,7 +8,9 @@ import {
   onAuthStateChanged,
   updateProfile as firebaseUpdateProfile,
   sendPasswordResetEmail,
-  updatePassword as firebaseUpdatePassword
+  updatePassword as firebaseUpdatePassword,
+  reauthenticateWithCredential,
+  EmailAuthProvider
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, collection, query, getDocs } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
@@ -23,6 +25,11 @@ interface AuthContextType {
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   updateProfile: (profile: { displayName?: string; photoURL?: string }) => Promise<void>;
+  reauthenticate: (password: string) => Promise<void>;
+  extendSession: () => void;
+  timeUntilLogout: number | null;
+  showWarning: boolean;
+  dismissWarning: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -42,6 +49,138 @@ interface AuthProviderProps {
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  
+  // Session timeout states
+  const [timeUntilLogout, setTimeUntilLogout] = useState<number | null>(null);
+  const [showWarning, setShowWarning] = useState(false);
+  
+  // Session timeout configuration (in milliseconds)
+  const INACTIVITY_TIMEOUT = 60 * 60 * 1000; // 1 hour
+  const ABSOLUTE_TIMEOUT = 24 * 60 * 60 * 1000; // 24 hours
+  const WARNING_TIME = 5 * 60 * 1000; // 5 minutes warning
+  
+  // Timer refs
+  const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const absoluteTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const warningTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const sessionStartTimeRef = useRef<number | null>(null);
+
+  // Clear all timers
+  const clearAllTimers = useCallback(() => {
+    if (inactivityTimerRef.current) {
+      clearTimeout(inactivityTimerRef.current);
+      inactivityTimerRef.current = null;
+    }
+    if (absoluteTimerRef.current) {
+      clearTimeout(absoluteTimerRef.current);
+      absoluteTimerRef.current = null;
+    }
+    if (warningTimerRef.current) {
+      clearTimeout(warningTimerRef.current);
+      warningTimerRef.current = null;
+    }
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+    setTimeUntilLogout(null);
+    setShowWarning(false);
+  }, []);
+
+  // Force logout with message
+  const forceLogout = useCallback(async (reason: string) => {
+    clearAllTimers();
+    try {
+      await signOut(auth);
+      setUser(null);
+      // Show logout message (you could use a toast library here)
+      alert(`Sessão encerrada: ${reason}`);
+    } catch (error) {
+      console.error('Error during forced logout:', error);
+    }
+  }, [clearAllTimers]);
+
+  // Start warning countdown
+  const startWarningCountdown = useCallback(() => {
+    setShowWarning(true);
+    setTimeUntilLogout(WARNING_TIME);
+    
+    countdownIntervalRef.current = setInterval(() => {
+      setTimeUntilLogout(prev => {
+        if (prev && prev <= 1000) {
+          forceLogout('Tempo de inatividade esgotado');
+          return null;
+        }
+        return prev ? prev - 1000 : null;
+      });
+    }, 1000);
+  }, [forceLogout, WARNING_TIME]);
+
+  // Reset inactivity timer
+  const resetInactivityTimer = useCallback(() => {
+    if (!user) return;
+    
+    // Clear existing timers
+    if (inactivityTimerRef.current) {
+      clearTimeout(inactivityTimerRef.current);
+    }
+    if (warningTimerRef.current) {
+      clearTimeout(warningTimerRef.current);
+    }
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+    }
+    
+    // Hide warning if shown
+    setShowWarning(false);
+    setTimeUntilLogout(null);
+    
+    // Set warning timer (5 minutes before logout)
+    warningTimerRef.current = setTimeout(() => {
+      startWarningCountdown();
+    }, INACTIVITY_TIMEOUT - WARNING_TIME);
+    
+    // Set inactivity timer (full timeout)
+    inactivityTimerRef.current = setTimeout(() => {
+      forceLogout('Tempo de inatividade esgotado');
+    }, INACTIVITY_TIMEOUT);
+  }, [user, INACTIVITY_TIMEOUT, WARNING_TIME, startWarningCountdown, forceLogout]);
+
+  // Handle user activity
+  const handleActivity = useCallback(() => {
+    if (user) {
+      resetInactivityTimer();
+    }
+  }, [user, resetInactivityTimer]);
+
+  // Setup activity listeners
+  useEffect(() => {
+    if (!user) return;
+
+    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'];
+    
+    events.forEach(event => {
+      document.addEventListener(event, handleActivity, { passive: true });
+    });
+
+    return () => {
+      events.forEach(event => {
+        document.removeEventListener(event, handleActivity);
+      });
+    };
+  }, [user, handleActivity]);
+
+  // Start session timers when user logs in
+  const startSessionTimers = useCallback(() => {
+    sessionStartTimeRef.current = Date.now();
+    resetInactivityTimer();
+    
+    // Set absolute timeout (24 hours)
+    absoluteTimerRef.current = setTimeout(() => {
+      forceLogout('Sessão expirou após 24 horas');
+    }, ABSOLUTE_TIMEOUT);
+  }, [resetInactivityTimer, forceLogout, ABSOLUTE_TIMEOUT]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -184,6 +323,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           updatedAt: new Date(),
           isAdmin: true
         } as User & { isAdmin: boolean });
+        startSessionTimers();
         return;
       }
 
@@ -198,6 +338,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
       if (userDoc.exists()) {
         setUser(userDoc.data() as User);
+        startSessionTimers();
       }
     } catch (error: any) {
       console.error('Error signing in:', error);
@@ -211,6 +352,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const logout = async () => {
     try {
+      clearAllTimers();
       await signOut(auth);
       setUser(null);
     } catch (error) {
@@ -218,6 +360,30 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       throw error;
     }
   };
+
+  // Reauthenticate for sensitive operations
+  const reauthenticate = async (password: string) => {
+    if (!auth.currentUser || !auth.currentUser.email) {
+      throw new Error('No user logged in');
+    }
+    
+    const credential = EmailAuthProvider.credential(auth.currentUser.email, password);
+    await reauthenticateWithCredential(auth.currentUser, credential);
+  };
+
+  // Extend session (dismiss warning and reset timers)
+  const extendSession = useCallback(() => {
+    if (user) {
+      setShowWarning(false);
+      setTimeUntilLogout(null);
+      resetInactivityTimer();
+    }
+  }, [user, resetInactivityTimer]);
+
+  // Dismiss warning without extending session
+  const dismissWarning = useCallback(() => {
+    setShowWarning(false);
+  }, []);
 
   const resetPassword = async (email: string) => {
     await sendPasswordResetEmail(auth, email);
@@ -279,6 +445,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     resetPassword,
     updatePassword,
     updateProfile,
+    reauthenticate,
+    extendSession,
+    timeUntilLogout,
+    showWarning,
+    dismissWarning,
   };
 
   return (
