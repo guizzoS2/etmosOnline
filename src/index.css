@@ -100,6 +100,45 @@
     to { opacity: 1; transform: translateY(0);}
   }
 
+  /* Landing dice history — thin themed scrollbar */
+  .landing-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #2D1B4D #0D0B14;
+  }
+  .landing-scroll::-webkit-scrollbar {
+    width: 0.5rem;
+  }
+  .landing-scroll::-webkit-scrollbar-track {
+    background-color: #0D0B14;
+    border-radius: 9999px;
+  }
+  .landing-scroll::-webkit-scrollbar-thumb {
+    background-color: #2D1B4D;
+    border-radius: 9999px;
+  }
+  .landing-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: #B19CD9;
+  }
+
+  /* 3D Flip Cards (Landing) */
+  .flip-perspective {
+    perspective: 1000px;
+  }
+  .flip-inner {
+    transform-style: preserve-3d;
+    transition: transform 0.55s ease;
+  }
+  .flip-inner.is-flipped {
+    transform: rotateY(180deg);
+  }
+  .flip-face {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .flip-face-back {
+    transform: rotateY(180deg);
+  }
+
   /* Safe Area Utilities */
   .pt-safe {
     padding-top: var(--safe-area-inset-top);
