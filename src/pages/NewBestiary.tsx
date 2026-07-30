@@ -9,7 +9,6 @@ import {
   BestiaryToolbar,
   CreatureCard,
   bestiaryPageClass,
-  bestiaryPrimaryBtnClass,
   bestiarySecondaryBtnClass,
   BESTIARY_SORT_OPTIONS,
 } from '../components/bestiary';
