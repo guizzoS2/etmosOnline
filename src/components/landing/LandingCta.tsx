@@ -27,10 +27,12 @@ export default function LandingCta({ user }: LandingCtaProps) {
           <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             {user ? (
               <Link
-                to="/dashboard"
+                to={(user as { isAdmin?: boolean }).isAdmin ? '/admin/overview' : '/dashboard'}
                 className="inter rounded-md bg-gold px-8 py-3 font-bold text-deep-purple transition-colors hover:bg-lilac"
               >
-                Acessar Dashboard
+                {(user as { isAdmin?: boolean }).isAdmin
+                  ? 'Acessar Painel'
+                  : 'Acessar Dashboard'}
               </Link>
             ) : (
               <Link

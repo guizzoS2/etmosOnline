@@ -12,7 +12,8 @@ import {
   orderBy,
   Timestamp,
   deleteField,
-  setDoc
+  setDoc,
+  limit
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
@@ -21,9 +22,11 @@ import type { Character, Campaign, Enemy, ChatMessage, AdminUser } from '../type
 
 // Import the new creature service
 import { creatureService } from './firestore/creatureService';
+import { campaignRequestService } from './firestore/campaignRequestService';
+import { directMessageService } from './firestore/directMessageService';
 
 // Re-export it for easy access
-export { creatureService };
+export { creatureService, campaignRequestService, directMessageService };
 
 // Character CRUD Operations
 export const characterService = {
@@ -233,12 +236,52 @@ export const campaignService = {
   // Create a new campaign
   async create(campaignData: Omit<Campaign, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
     const now = Timestamp.now();
+    const playerIds = campaignData.playerIds || [];
     const docRef = await addDoc(collection(db, 'campaigns'), {
+      isPublic: false,
+      maxPlayers: 4,
+      requirements: '',
       ...campaignData,
+      playerIds,
+      currentPlayersCount: campaignData.currentPlayersCount ?? playerIds.length,
       createdAt: now,
       updatedAt: now,
     });
     return docRef.id;
+  },
+
+  async getPublicCampaigns(): Promise<Campaign[]> {
+    const q = query(
+      collection(db, 'campaigns'),
+      where('isPublic', '==', true),
+      where('status', 'in', ['planning', 'active']),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    const campaigns = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Campaign);
+    return campaigns.sort((a, b) => {
+      const aTime = a.updatedAt?.toMillis?.() || 0;
+      const bTime = b.updatedAt?.toMillis?.() || 0;
+      return bTime - aTime;
+    });
+  },
+
+  onPublicCampaigns(callback: (campaigns: Campaign[]) => void) {
+    const q = query(
+      collection(db, 'campaigns'),
+      where('isPublic', '==', true),
+      where('status', 'in', ['planning', 'active']),
+      limit(50)
+    );
+    return onSnapshot(q, (snap) => {
+      const campaigns = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Campaign);
+      campaigns.sort((a, b) => {
+        const aTime = a.updatedAt?.toMillis?.() || 0;
+        const bTime = b.updatedAt?.toMillis?.() || 0;
+        return bTime - aTime;
+      });
+      callback(campaigns);
+    });
   },
 
   // Get campaign by ID
@@ -290,24 +333,20 @@ export const campaignService = {
   },
 
   async addPlayer(campaignId: string, playerId: string): Promise<void> {
-    console.log('🔥 Adding player to campaign:', { campaignId, playerId });
-    
     const campaign = await this.getById(campaignId);
     if (!campaign) {
       throw new Error('Campaign not found');
     }
     
-    // Check if player is already in the campaign
     if (campaign.playerIds.includes(playerId)) {
-      console.log('⚠️ Player already in campaign');
       return;
     }
     
-    // Add player to campaign
     const updatedPlayerIds = [...campaign.playerIds, playerId];
-    await this.update(campaignId, { playerIds: updatedPlayerIds });
-    
-    console.log('✅ Player added to campaign successfully');
+    await this.update(campaignId, {
+      playerIds: updatedPlayerIds,
+      currentPlayersCount: updatedPlayerIds.length,
+    });
   },
 
   // Delete campaign

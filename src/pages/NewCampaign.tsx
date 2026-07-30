@@ -32,7 +32,7 @@ const PlayerStatsList: React.FC<{
         <h3 className="text-lg font-bold text-gold">Personagens na Campanha</h3>
         <button 
           onClick={onAddCharacter}
-          className="flex items-center justify-center sm:justify-start gap-2 px-3 py-1.5 text-sm rounded-md bg-[#8A63D2] text-white font-medium hover:bg-[#7B58BC] transition-colors"
+          className="inter flex items-center justify-center gap-2 rounded-lg bg-lilac px-3 py-1.5 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold sm:justify-start"
         >
           <FiPlus size={16} /> 
           <span className="sm:inline">Novo Personagem</span>
@@ -64,8 +64,8 @@ const PlayerStatsList: React.FC<{
             <div 
               key={character.id} 
               onClick={handleCharacterClick}
-              className={`bg-[#231F32] rounded-lg p-3 border border-white/10 relative group transition-colors ${
-                canViewSheet ? 'cursor-pointer hover:bg-[#2A2437] hover:border-gold/30' : ''
+              className={`relative group rounded-lg border border-lilac/15 bg-[#1A1625] p-3 transition-colors ${
+                canViewSheet ? 'cursor-pointer hover:border-gold/30' : ''
               }`}
             >
               <div className="flex justify-between items-start mb-2">
@@ -490,7 +490,7 @@ const MagicDrawer: React.FC<{
                   transform transition-transform duration-500 ease-in-out
                   ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
     >
-      <div className="bg-gradient-to-t from-[#100C19] to-[#1A1625]/90 backdrop-blur-md border-t-2 border-gold/50 pt-3 rounded-t-lg drawer-bottom-safe max-h-[50vh] lg:max-h-none overflow-hidden flex flex-col">
+      <div className="flex max-h-[50vh] flex-col overflow-hidden rounded-t-lg border-t-2 border-gold/50 bg-[#110E1B] pt-3 drawer-bottom-safe lg:max-h-none">
         {/* Drawer Header */}
         <div className="flex justify-between items-center mb-2 px-4">
           <div className="flex items-center gap-4 flex-wrap">
@@ -1056,41 +1056,62 @@ export default function NewCampaign() {
           box-shadow: 0 0 20px rgba(212, 175, 55, 0.6);
         }
       `}</style>
-      <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
-        <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center">
-          <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
-            <Link to="/dashboard" className="text-white p-2 rounded-full hover:bg-white/10 transition-colors flex-shrink-0" title="Voltar ao Dashboard">
+      <nav className="fixed left-0 top-0 z-50 w-full border-b border-lilac/20 bg-[#0D0B14] shadow-2xl">
+        <div className="nav-safe mx-auto flex max-w-7xl items-center justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
+            <Link
+              to="/dashboard"
+              className="flex-shrink-0 rounded-full border border-lilac/30 bg-[#1A1625] p-2 text-soft-white transition-colors hover:border-gold hover:text-gold"
+              title="Voltar ao Dashboard"
+            >
               <FiChevronLeft size={20} />
             </Link>
             <div className="min-w-0 flex-1">
-              <h1 className="text-lg sm:text-xl font-bold text-white truncate">{campaign.name}</h1>
-              <p className="text-xs sm:text-sm text-gray-400 truncate hidden sm:block">{campaign.description}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="playfair-display truncate text-lg font-bold text-soft-white sm:text-xl">
+                  {campaign.name}
+                </h1>
+                <span
+                  className={`inter shrink-0 rounded-lg border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                    isOwner
+                      ? 'border-gold/40 bg-[#1A1625] text-gold'
+                      : 'border-lilac/40 bg-[#1A1625] text-lilac'
+                  }`}
+                >
+                  {isOwner ? 'Mestre' : 'Jogador'}
+                </span>
+              </div>
+              <p className="inter hidden truncate text-xs text-gray-400 sm:block sm:text-sm">
+                {campaign.description}
+              </p>
             </div>
           </div>
-          <div className="flex items-center gap-1 sm:gap-2 lg:gap-4">
-            <button 
+          <div className="flex items-center gap-1 sm:gap-2 lg:gap-3">
+            <button
+              type="button"
               onClick={() => setIsChatVisible(!isChatVisible)}
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
+              className="inter inline-flex items-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
             >
               <FiMessageSquare size={16} />
               <span className="hidden sm:inline">Chat</span>
             </button>
-            <button 
-              onClick={() => setMagicDrawerOpen(!isMagicDrawerOpen)} 
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
+            <button
+              type="button"
+              onClick={() => setMagicDrawerOpen(!isMagicDrawerOpen)}
+              className="inter inline-flex items-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
             >
               <FiBookOpen size={16} />
               <span className="hidden sm:inline">Partículas</span>
             </button>
-            {isOwner && (
-               <Link 
-                 to={`/campaigns/${campaignId}/manage`} 
-                 className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 rounded-md bg-white/10 text-white text-sm font-medium hover:bg-[#8A63D2]/50 transition-colors"
-               >
+            {isOwner ? (
+              <Link
+                to={`/campaigns/${campaignId}/manage`}
+                className="inter inline-flex items-center gap-1 rounded-lg bg-lilac px-2 py-2 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold sm:gap-2 sm:px-3 lg:px-4"
+              >
                 <FiSettings size={16} />
                 <span className="hidden lg:inline">Gerenciar</span>
               </Link>
-            )}
+            ) : null}
           </div>
         </div>
       </nav>
@@ -1194,7 +1215,7 @@ export default function NewCampaign() {
                                       )}
                                     </div>
                                   ) : (
-                                    <div className={`px-3 py-2 rounded-lg max-w-xs lg:max-w-sm text-sm lg:text-base ${isCurrentUser ? 'bg-lilac text-deep-purple rounded-br-none' : 'bg-[#231F32] text-gray-200 rounded-bl-none'}`}>
+                                    <div className={`max-w-xs rounded-lg px-3 py-2 text-sm lg:max-w-sm lg:text-base ${isCurrentUser ? 'rounded-br-none bg-lilac text-deep-purple' : 'rounded-bl-none border border-lilac/15 bg-[#1A1625] text-gray-200'}`}>
                                         <p>{msg.message}</p>
                                     </div>
                                   )}
@@ -1213,9 +1234,9 @@ export default function NewCampaign() {
                                 value={newMessage}
                                 onChange={(e) => setNewMessage(e.target.value)}
                                 placeholder="Digite sua mensagem..."
-                                className="w-full px-3 lg:px-4 py-2 rounded-md bg-[#231F32] text-white placeholder-gray-400 border border-transparent focus:outline-none focus:ring-2 focus:ring-[#8A63D2] text-sm lg:text-base"
+                                className="inter w-full rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 py-2 text-sm text-soft-white placeholder-gray-500 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold lg:px-4 lg:text-base"
                               />
-                              <button type="submit" className="p-2 lg:p-3 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC]">
+                              <button type="submit" className="rounded-lg bg-lilac p-2 font-semibold text-deep-purple transition-colors hover:bg-gold lg:p-3">
                                   <FiSend size={16} />
                               </button>
                           </div>
@@ -1252,7 +1273,7 @@ export default function NewCampaign() {
                   <button
                     key={character.id}
                     onClick={() => addCharacterToCampaign(character.id!)}
-                    className="w-full p-3 bg-[#231F32]/70 rounded-lg border border-white/10 hover:border-gold hover:bg-[#231F32] transition text-left"
+                    className="w-full rounded-lg border border-lilac/15 bg-[#1A1625] p-3 text-left transition hover:border-gold"
                   >
                     <div className="font-bold text-gold">{character.nome}</div>
                     <div className="text-sm text-gray-400">Nível {character.nivel} • {character.anoEscolar}º Ano</div>
@@ -1269,12 +1290,12 @@ export default function NewCampaign() {
                     value={newCharacterName}
                     onChange={(e) => setNewCharacterName(e.target.value)}
                     placeholder="Nome do personagem"
-                    className="w-full p-3 rounded-md bg-[#231F32] text-gray-200 border border-white/10 focus:border-gold focus:outline-none"
+                    className="inter w-full rounded-lg border border-lilac/30 bg-[#0D0B14] p-3 text-soft-white focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold"
                   />
                   <button
                     onClick={createAndAddCharacter}
                     disabled={!newCharacterName.trim()}
-                    className="w-full px-4 py-2 rounded-md bg-[#8A63D2] text-white font-semibold hover:bg-[#7B58BC] disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inter w-full rounded-lg bg-lilac px-4 py-2 font-semibold text-deep-purple transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:bg-[#1A1625] disabled:text-gray-500"
                   >
                     Criar Personagem
                   </button>

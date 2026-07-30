@@ -205,7 +205,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           // For regular users, get user data from Firestore
           const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
           if (userDoc.exists()) {
-            setUser(userDoc.data() as User);
+            const userData = userDoc.data() as User & { isActive?: boolean };
+            if (userData.isActive === false) {
+              await signOut(auth);
+              setUser(null);
+            } else {
+              setUser(userData);
+            }
           } else {
             // If user document doesn't exist but Firebase auth user exists,
             // this might be a legacy user - handle gracefully
@@ -337,7 +343,17 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       // Get user data from Firestore
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
       if (userDoc.exists()) {
-        setUser(userDoc.data() as User);
+        const userData = userDoc.data() as User & { isActive?: boolean };
+        if (userData.isActive === false) {
+          await signOut(auth);
+          throw new Error('Esta conta foi desativada. Entre em contato com o administrador.');
+        }
+        await setDoc(
+          doc(db, 'users', firebaseUser.uid),
+          { lastLoginAt: new Date(), updatedAt: new Date() },
+          { merge: true }
+        );
+        setUser(userData);
         startSessionTimers();
       }
     } catch (error: any) {

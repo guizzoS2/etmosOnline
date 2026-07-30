@@ -60,9 +60,56 @@ export interface Campaign {
   status: 'planning' | 'active' | 'completed' | 'paused';
   gmCards?: any[];
   magicCardBoards?: Record<string, any[]>;
+  /** Mesa listada no mural público */
+  isPublic?: boolean;
+  /** Limite de jogadores (não inclui o GM) */
+  maxPlayers?: number;
+  /** Contagem sincronizada de playerIds.length */
+  currentPlayersCount?: number;
+  /** Requisitos para ingressar (nível, horário, etc.) */
+  requirements?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   imgUrl?: string;
+}
+
+export type CampaignRequestStatus = 'pending' | 'accepted' | 'rejected';
+
+export interface CampaignRequest {
+  id?: string;
+  campaignId: string;
+  applicantId: string;
+  status: CampaignRequestStatus;
+  message: string;
+  createdAt: Timestamp;
+  /** Denormalizado para listagens do mural / GM */
+  campaignName?: string;
+  applicantName?: string;
+}
+
+export type DirectMessageType =
+  | 'text'
+  | 'campaign_invite'
+  | 'character_share'
+  | 'creature_share';
+
+export interface DirectChat {
+  id?: string;
+  participants: string[];
+  lastMessage: string;
+  updatedAt: Timestamp;
+  createdAt: Timestamp;
+}
+
+export interface DirectMessage {
+  id?: string;
+  senderId: string;
+  text: string;
+  type: DirectMessageType;
+  refId?: string;
+  /** Rótulo denormalizado para cards de preview */
+  previewLabel?: string;
+  createdAt: Timestamp;
 }
 
 export interface Enemy {

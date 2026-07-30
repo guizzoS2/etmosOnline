@@ -14,6 +14,8 @@ import NewLanding from '../pages/NewLanding';
 import NewDashboard from '../pages/NewDashboard';
 import NewProfile from '../pages/NewProfile';
 
+import PublicCampaigns from '../pages/PublicCampaigns';
+
 // Campaign Pages
 import NewCampaign from '../pages/NewCampaign';
 import NewCampaignManage from '../pages/NewCampaignManage';
@@ -29,6 +31,13 @@ import CampaignCreatureSheet from '../pages/CampaignCreatureSheet';
 
 // Admin Pages
 import NewAdminDashboard from '../pages/NewAdminDashboard';
+import {
+  AdminOverviewPage,
+  AdminUsersPage,
+  WhitelistPanel,
+  SystemLimitsForm,
+  CreateAdminPanel,
+} from '../components/admin';
 
 // ---=== Helper Components ===---
 
@@ -70,7 +79,7 @@ const RegularUserRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   if ((user as any).isAdmin) {
-    return <Navigate to="/admin" replace />;
+    return <Navigate to="/admin/overview" replace />;
   }
 
   return children;
@@ -89,7 +98,7 @@ const SmartRedirect = () => {
 
   // Smart redirect based on user type
   if ((user as any).isAdmin) {
-    return <Navigate to="/admin" replace />;
+    return <Navigate to="/admin/overview" replace />;
   } else {
     return <Navigate to="/dashboard" replace />;
   }
@@ -108,10 +117,25 @@ const AppRoutes = () => {
         <Route path="/forgot-password" element={<NewForgotPassword />} />
 
         {/* Admin Routes (Admin Only) */}
-        <Route path="/admin" element={<AdminOnlyRoute><NewAdminDashboard /></AdminOnlyRoute>} />
+        <Route
+          path="/admin"
+          element={
+            <AdminOnlyRoute>
+              <NewAdminDashboard />
+            </AdminOnlyRoute>
+          }
+        >
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="overview" element={<AdminOverviewPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="whitelist" element={<WhitelistPanel />} />
+          <Route path="system" element={<SystemLimitsForm />} />
+          <Route path="create-admin" element={<CreateAdminPanel />} />
+        </Route>
 
         {/* Main App Routes (Regular Users Only) */}
         <Route path="/dashboard" element={<RegularUserRoute><NewDashboard /></RegularUserRoute>} />
+        <Route path="/mural" element={<RegularUserRoute><PublicCampaigns /></RegularUserRoute>} />
         <Route path="/profile" element={<RegularUserRoute><NewProfile /></RegularUserRoute>} />
         <Route path="/characters/:characterId" element={<RegularUserRoute><NewCharacterSheet /></RegularUserRoute>} />
         <Route path="/characters/new" element={<RegularUserRoute><NewCharacterSheet /></RegularUserRoute>} />

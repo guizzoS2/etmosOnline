@@ -32,10 +32,12 @@ export default function LandingHero({ user }: LandingHeroProps) {
           <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-start">
             {user ? (
               <Link
-                to="/dashboard"
+                to={(user as { isAdmin?: boolean }).isAdmin ? '/admin/overview' : '/dashboard'}
                 className="inter rounded-md bg-gold px-8 py-3 text-center font-bold text-deep-purple transition-colors hover:bg-lilac"
               >
-                Acessar Dashboard
+                {(user as { isAdmin?: boolean }).isAdmin
+                  ? 'Acessar Painel'
+                  : 'Acessar Dashboard'}
               </Link>
             ) : (
               <Link

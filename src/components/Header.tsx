@@ -2,107 +2,137 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { migrateAvatarPath } from '../utils/avatarUtils';
-import { FiUser, FiMenu, FiX } from 'react-icons/fi';
+import { FiMenu, FiUser, FiX } from 'react-icons/fi';
+
+const navLinks = [
+  { name: 'Dashboard', href: '/dashboard' },
+  { name: 'Mural', href: '/mural' },
+  { name: 'Bestiário', href: '/bestiary' },
+] as const;
 
 export default function Header() {
-    const { user } = useAuth();
-    const location = useLocation();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { user } = useAuth();
+  const location = useLocation();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-    const navLinks = [
-        { name: 'Dashboard', href: '/dashboard' },
-        { name: 'Bestiário', href: '/bestiary' },
-    ];
+  return (
+    <header className="fixed left-1/2 top-4 z-50 w-[90%] max-w-7xl -translate-x-1/2 rounded-full border border-lilac/20 bg-[#0D0B14] pt-[env(safe-area-inset-top,0px)] shadow-2xl">
+      <div className="nav-safe flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
+        <Link
+          to="/dashboard"
+          className="playfair-display shrink-0 text-lg font-bold tracking-wide text-soft-white sm:text-xl"
+        >
+          Etmos RPG
+        </Link>
 
-    return (
-        <nav className="fixed w-full z-50 top-0 left-0 bg-[#0D0B14]/80 backdrop-blur-lg border-b border-white/10">
-            <div className="max-w-7xl mx-auto nav-safe flex justify-between items-center px-4 sm:px-6 lg:px-8 h-16">
-                {/* Left side */}
-                <div className="flex-shrink-0">
-                    <Link to="/dashboard" className="text-xl font-bold text-white playfair-display">
-                        Etmos RPG
-                    </Link>
-                </div>
-
-                {/* Right side container */}
-                <div className="flex items-center">
-                    {/* Desktop Nav */}
-                    <div className="hidden md:flex items-center space-x-6">
-                        {navLinks.map(link => {
-                            const isActive = location.pathname === link.href;
-                            return (
-                                <Link 
-                                    key={link.name} 
-                                    to={link.href} 
-                                    className={`transition-colors text-sm font-medium ${isActive ? 'text-white' : 'text-gray-300 hover:text-white'}`}
-                                >
-                                    {link.name}
-                                </Link>
-                            )
-                        })}
-                        {user && (
-                            <Link to="/profile">
-                                {migrateAvatarPath(user.photoURL) ? (
-                                    <img
-                                        src={migrateAvatarPath(user.photoURL)}
-                                        alt="User Avatar"
-                                        className="w-8 h-8 rounded-full cursor-pointer"
-                                    />
-                                ) : (
-                                    <div className="w-8 h-8 rounded-full bg-[#8A63D2] flex items-center justify-center cursor-pointer hover:bg-[#7B58BC] transition-colors">
-                                        <FiUser className="text-white" size={16} />
-                                    </div>
-                                )}
-                            </Link>
-                        )}
-                    </div>
-                    
-                    {/* Mobile Menu Button */}
-                    <div className="md:hidden">
-                        <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-white p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white">
-                            <span className="sr-only">Open main menu</span>
-                            {isMenuOpen ? <FiX size={24} /> : <FiMenu size={24} />}
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            {/* Mobile Menu */}
-            {isMenuOpen && (
-                <div className="md:hidden bg-[#0D0B14]/95 backdrop-blur-xl absolute top-16 left-0 w-full">
-                    <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-                        {navLinks.map(link => {
-                            const isActive = location.pathname === link.href;
-                            return (
-                                <Link
-                                    key={link.name}
-                                    to={link.href}
-                                    onClick={() => setIsMenuOpen(false)}
-                                    className={`block px-3 py-2 rounded-md text-base font-medium transition-colors ${isActive ? 'bg-[#8A63D2] text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white'}`}
-                                >
-                                    {link.name}
-                                </Link>
-                            )
-                        })}
-                         {user && (
-                            <Link 
-                                to="/profile"
-                                onClick={() => setIsMenuOpen(false)}
-                                className="flex items-center gap-3 px-3 py-3 rounded-md text-base font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-colors border-t border-white/10 mt-2 pt-3"
-                            >
-                                {migrateAvatarPath(user.photoURL) ? (
-                                    <img src={migrateAvatarPath(user.photoURL)} alt="User Avatar" className="w-8 h-8 rounded-full"/>
-                                ) : (
-                                    <div className="w-8 h-8 rounded-full bg-[#8A63D2] flex items-center justify-center">
-                                        <FiUser className="text-white" size={16} />
-                                    </div>
-                                )}
-                                <span>Ver Perfil</span>
-                            </Link>
-                        )}
-                    </div>
-                </div>
-            )}
+        <nav
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 md:flex"
+          aria-label="Navegação do app"
+        >
+          {navLinks.map((link) => {
+            const isActive =
+              location.pathname === link.href ||
+              (link.href !== '/dashboard' && location.pathname.startsWith(link.href));
+            return (
+              <Link
+                key={link.name}
+                to={link.href}
+                className={`inter relative rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-[#1A1625] text-gold'
+                    : 'text-gray-300 hover:text-soft-white'
+                }`}
+              >
+                {link.name}
+                {isActive ? (
+                  <span
+                    className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-gold"
+                    aria-hidden
+                  />
+                ) : null}
+              </Link>
+            );
+          })}
         </nav>
-    );
-} 
+
+        <div className="flex shrink-0 items-center gap-2">
+          {user ? (
+            <Link
+              to="/profile"
+              className="hidden items-center gap-2 rounded-full border border-lilac/30 bg-[#1A1625] p-1 pr-3 transition-colors hover:border-gold md:inline-flex"
+            >
+              {migrateAvatarPath(user.photoURL) ? (
+                <img
+                  src={migrateAvatarPath(user.photoURL)}
+                  alt=""
+                  className="h-8 w-8 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-lilac text-deep-purple">
+                  <FiUser size={16} aria-hidden />
+                </span>
+              )}
+              <span className="inter max-w-[8rem] truncate text-xs font-semibold text-soft-white">
+                {user.displayName?.split(' ')[0] || 'Perfil'}
+              </span>
+            </Link>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen((open) => !open)}
+            className="rounded-full border border-lilac/30 bg-[#1A1625] p-2 text-soft-white transition-colors hover:border-gold hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold md:hidden"
+            aria-expanded={isMenuOpen}
+            aria-label="Abrir menu"
+          >
+            {isMenuOpen ? <FiX size={20} /> : <FiMenu size={20} />}
+          </button>
+        </div>
+      </div>
+
+      {isMenuOpen ? (
+        <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] overflow-hidden rounded-2xl border border-lilac/20 bg-[#110E1B] shadow-2xl md:hidden">
+          <div className="space-y-1 p-3">
+            {navLinks.map((link) => {
+              const isActive = location.pathname === link.href;
+              return (
+                <Link
+                  key={link.name}
+                  to={link.href}
+                  onClick={() => setIsMenuOpen(false)}
+                  className={`inter block rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
+                    isActive
+                      ? 'border border-gold/30 bg-[#1A1625] text-gold'
+                      : 'text-gray-300 hover:bg-[#1A1625] hover:text-soft-white'
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              );
+            })}
+            {user ? (
+              <Link
+                to="/profile"
+                onClick={() => setIsMenuOpen(false)}
+                className="inter mt-1 flex items-center gap-3 rounded-lg border-t border-lilac/20 px-3 py-3 text-sm font-semibold text-gray-300 transition-colors hover:bg-[#1A1625] hover:text-soft-white"
+              >
+                {migrateAvatarPath(user.photoURL) ? (
+                  <img
+                    src={migrateAvatarPath(user.photoURL)}
+                    alt=""
+                    className="h-8 w-8 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-lilac text-deep-purple">
+                    <FiUser size={16} aria-hidden />
+                  </span>
+                )}
+                Ver Perfil
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </header>
+  );
+}

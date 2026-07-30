@@ -14,7 +14,7 @@ export default function NewLanding() {
 
   return (
     <div className="inter min-h-screen bg-[#0D0B14] text-gray-200">
-      <LandingNav user={user} />
+      <LandingNav />
       <main>
         <LandingHero user={user} />
         <LandingFlipCards />

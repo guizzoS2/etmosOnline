@@ -10,7 +10,10 @@
   --safe-area-inset-right: env(safe-area-inset-right, 0px);
   --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-inset-left: env(safe-area-inset-left, 0px);
-  --navbar-height: 4rem; /* 64px - matches h-16 */
+  /* Pill header: top-4 (1rem) + bar (~3.5rem) ≈ clearance for floating nav */
+  --navbar-top-offset: 1rem;
+  --navbar-height: 3.5rem;
+  --navbar-clearance: calc(var(--navbar-top-offset) + var(--navbar-height) + 1.25rem);
 }
 
 @layer base {
@@ -30,17 +33,16 @@
 }
 
 @layer components {
-  /* Safe Area Navigation */
+  /* Safe Area Navigation (inner bar of floating pill header) */
   .nav-safe {
-    padding-top: var(--safe-area-inset-top);
     padding-left: calc(var(--safe-area-inset-left) + 1rem);
     padding-right: calc(var(--safe-area-inset-right) + 1rem);
-    height: calc(4rem + var(--safe-area-inset-top)); /* 64px + safe area */
+    min-height: var(--navbar-height);
   }
 
-  /* Safe Area Full Screen Content - accounts for fixed navbar + safe areas */
+  /* Safe Area Full Screen Content — clears fixed pill header (top-4 + bar) */
   .content-safe {
-    padding-top: calc(var(--safe-area-inset-top) + var(--navbar-height) + 1rem);
+    padding-top: calc(var(--safe-area-inset-top) + var(--navbar-clearance));
     padding-left: calc(var(--safe-area-inset-left) + 1rem);
     padding-right: calc(var(--safe-area-inset-right) + 1rem);
     padding-bottom: calc(var(--safe-area-inset-bottom) + 1rem);
@@ -178,15 +180,15 @@
 
   /* Additional navbar spacing utilities for specific cases */
   .pt-navbar {
-    padding-top: var(--navbar-height);
+    padding-top: var(--navbar-clearance);
   }
   
   .mt-navbar {
-    margin-top: var(--navbar-height);
+    margin-top: var(--navbar-clearance);
   }
   
   .pt-navbar-safe {
-    padding-top: calc(var(--navbar-height) + var(--safe-area-inset-top));
+    padding-top: calc(var(--safe-area-inset-top) + var(--navbar-clearance));
   }
 }
 

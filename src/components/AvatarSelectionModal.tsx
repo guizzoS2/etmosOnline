@@ -1,5 +1,4 @@
-
-import { FiX } from 'react-icons/fi';
+import { FiCheck, FiX } from 'react-icons/fi';
 
 const AVATAR_OPTIONS = [
   'curupira',
@@ -10,23 +9,23 @@ const AVATAR_OPTIONS = [
   'boitata',
   'caipora',
   'cuca',
-  'mapinguari'
+  'mapinguari',
 ] as const;
 
-type AvatarOption = typeof AVATAR_OPTIONS[number];
+type AvatarOption = (typeof AVATAR_OPTIONS)[number];
 
-interface AvatarSelectionModalProps {
+type AvatarSelectionModalProps = {
   isOpen: boolean;
   onClose: () => void;
   onSelect: (avatar: string) => void;
   currentAvatar?: string;
-}
+};
 
 export function AvatarSelectionModal({
   isOpen,
   onClose,
   onSelect,
-  currentAvatar
+  currentAvatar,
 }: AvatarSelectionModalProps) {
   if (!isOpen) return null;
 
@@ -36,45 +35,60 @@ export function AvatarSelectionModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-      <div className="bg-etmos-dark rounded-xl p-6 w-full max-w-md shadow-lg border-2 border-etmos-gold">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-bold text-etmos-gold font-cinzel">Selecione seu Avatar</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-etmos-gold transition-colors"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D0B14]/90 p-4"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="avatar-modal-title"
+        className="w-full max-w-md rounded-2xl border border-gold/20 bg-[#110E1B] p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h3
+            id="avatar-modal-title"
+            className="playfair-display text-xl font-bold text-gold"
           >
-            <FiX size={24} />
+            Selecione seu Avatar
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-lilac/30 bg-[#1A1625] p-2 text-gray-300 transition-colors hover:border-gold hover:text-gold"
+            aria-label="Fechar"
+          >
+            <FiX size={20} />
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-3">
           {AVATAR_OPTIONS.map((avatar) => {
-            const isSelected = currentAvatar === `/img/avatar/${avatar}.png`;
+            const path = `/img/avatar/${avatar}.png`;
+            const isSelected = currentAvatar === path;
             return (
               <button
                 key={avatar}
+                type="button"
                 onClick={() => handleSelect(avatar)}
-                className={`
-                  relative aspect-square rounded-lg overflow-hidden border-2 transition-all
-                  ${isSelected 
-                    ? 'border-etmos-gold scale-105' 
-                    : 'border-transparent hover:border-etmos-gold/50 hover:scale-105'
-                  }
-                `}
+                className={`relative aspect-square overflow-hidden rounded-xl border-2 transition-colors ${
+                  isSelected
+                    ? 'border-gold'
+                    : 'border-lilac/20 hover:border-gold/50'
+                }`}
               >
                 <img
-                  src={`/img/avatar/${avatar}.png`}
+                  src={path}
                   alt={avatar}
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover"
                 />
-                {isSelected && (
-                  <div className="absolute inset-0 bg-etmos-gold/20 flex items-center justify-center">
-                    <div className="w-6 h-6 rounded-full bg-etmos-gold flex items-center justify-center">
-                      <FiX className="text-etmos-dark" size={16} />
-                    </div>
-                  </div>
-                )}
+                {isSelected ? (
+                  <span className="absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full border border-gold/40 bg-gold text-deep-purple">
+                    <FiCheck size={14} />
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -82,4 +96,4 @@ export function AvatarSelectionModal({
       </div>
     </div>
   );
-} 
+}
