@@ -11,7 +11,6 @@ import {
   userService,
 } from '../../services/firestore';
 import type { DirectChat, DirectMessage } from '../../types';
-import { chatIdForParticipants } from '../../services/firestore/directMessageService';
 
 const panelClass =
   'flex h-full flex-col border border-lilac/20 bg-[#110E1B] shadow-2xl';
@@ -489,17 +488,6 @@ function SharePicker({
       </div>
     </div>
   );
-}
-
-/** Helper for external open-by-user */
-export async function openChatWithUser(
-  currentUserId: string,
-  peerId: string,
-  openMessenger: (chatId?: string | null) => void
-) {
-  const chatId = await directMessageService.getOrCreateChat(currentUserId, peerId);
-  openMessenger(chatId);
-  return chatIdForParticipants(currentUserId, peerId);
 }
 
 export function MessengerFab() {

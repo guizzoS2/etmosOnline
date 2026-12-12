@@ -1,7 +1,6 @@
 
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { AdminProvider } from './contexts/AdminContext';
 import { MessengerProvider } from './contexts/MessengerContext';
 import AppRoutes from './routes';
 import SessionWarningModal from './components/SessionWarningModal';
@@ -23,13 +22,11 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AdminProvider>
-          <MessengerProvider>
-            <AppRoutes />
-            <SessionWarningModal />
-            <MessengerShell />
-          </MessengerProvider>
-        </AdminProvider>
+        <MessengerProvider>
+          <AppRoutes />
+          <SessionWarningModal />
+          <MessengerShell />
+        </MessengerProvider>
       </AuthProvider>
     </BrowserRouter>
   );

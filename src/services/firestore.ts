@@ -9,16 +9,12 @@ import {
   query, 
   where, 
   onSnapshot,
-  orderBy,
   Timestamp,
   deleteField,
-  setDoc,
   limit
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../config/firebase';
-import type { Character, Campaign, Enemy, ChatMessage, AdminUser } from '../types';
+import type { Character, Campaign, ChatMessage } from '../types';
 
 // Import the new creature service
 import { creatureService } from './firestore/creatureService';
@@ -250,22 +246,6 @@ export const campaignService = {
     return docRef.id;
   },
 
-  async getPublicCampaigns(): Promise<Campaign[]> {
-    const q = query(
-      collection(db, 'campaigns'),
-      where('isPublic', '==', true),
-      where('status', 'in', ['planning', 'active']),
-      limit(50)
-    );
-    const snap = await getDocs(q);
-    const campaigns = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Campaign);
-    return campaigns.sort((a, b) => {
-      const aTime = a.updatedAt?.toMillis?.() || 0;
-      const bTime = b.updatedAt?.toMillis?.() || 0;
-      return bTime - aTime;
-    });
-  },
-
   onPublicCampaigns(callback: (campaigns: Campaign[]) => void) {
     const q = query(
       collection(db, 'campaigns'),
@@ -332,23 +312,6 @@ export const campaignService = {
     });
   },
 
-  async addPlayer(campaignId: string, playerId: string): Promise<void> {
-    const campaign = await this.getById(campaignId);
-    if (!campaign) {
-      throw new Error('Campaign not found');
-    }
-    
-    if (campaign.playerIds.includes(playerId)) {
-      return;
-    }
-    
-    const updatedPlayerIds = [...campaign.playerIds, playerId];
-    await this.update(campaignId, {
-      playerIds: updatedPlayerIds,
-      currentPlayersCount: updatedPlayerIds.length,
-    });
-  },
-
   // Delete campaign
   async delete(id: string): Promise<void> {
     const docRef = doc(db, 'campaigns', id);
@@ -367,173 +330,6 @@ export const campaignService = {
     });
   },
 
-  // Real-time listener for user's campaigns (as GM or player)
-  onUserCampaignsChange(userId: string, callback: (campaigns: Campaign[]) => void) {
-    // Get campaigns where user is GM
-    const gmQuery = query(
-      collection(db, 'campaigns'), 
-      where('gmId', '==', userId)
-    );
-    
-    // Get campaigns where user is player
-    const playerQuery = query(
-      collection(db, 'campaigns'), 
-      where('playerIds', 'array-contains', userId)
-    );
-
-    let gmCampaigns: Campaign[] = [];
-    let playerCampaigns: Campaign[] = [];
-
-    const updateCombinedCampaigns = () => {
-      // Combine and deduplicate
-      const allCampaigns = [...gmCampaigns];
-      playerCampaigns.forEach(campaign => {
-        if (!allCampaigns.find(c => c.id === campaign.id)) {
-          allCampaigns.push(campaign);
-        }
-      });
-
-      // Sort by updatedAt on client side
-      allCampaigns.sort((a, b) => {
-        const aTime = a.updatedAt?.toMillis() || 0;
-        const bTime = b.updatedAt?.toMillis() || 0;
-        return bTime - aTime;
-      });
-      
-      callback(allCampaigns);
-    };
-
-    // Set up GM campaigns listener
-    const unsubscribeGm = onSnapshot(gmQuery, (gmSnapshot) => {
-      gmCampaigns = gmSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as Campaign[];
-      updateCombinedCampaigns();
-    });
-    
-    // Set up player campaigns listener
-    const unsubscribePlayer = onSnapshot(playerQuery, (playerSnapshot) => {
-      playerCampaigns = playerSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as Campaign[];
-      updateCombinedCampaigns();
-    });
-
-    // Return cleanup function that unsubscribes both listeners
-    return () => {
-      unsubscribeGm();
-      unsubscribePlayer();
-    };
-  }
-};
-
-// Enemy CRUD Operations
-export const enemyService = {
-  // Create a new enemy
-  async create(enemyData: Omit<Enemy, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
-    console.log('🔥 FIREBASE WRITE - Creating enemy:', {
-      name: enemyData.name,
-      campaignId: enemyData.campaignId,
-      timestamp: new Date().toISOString()
-    });
-    
-    const now = Timestamp.now();
-    const docRef = await addDoc(collection(db, 'enemies'), {
-      ...enemyData,
-      createdAt: now,
-      updatedAt: now,
-    });
-    
-    console.log('✅ FIREBASE WRITE - Enemy created with ID:', docRef.id);
-    return docRef.id;
-  },
-
-  // Get enemy by ID
-  async getById(id: string): Promise<Enemy | null> {
-    console.log('📖 FIREBASE READ - Getting enemy by ID:', id);
-    const docRef = doc(db, 'enemies', id);
-    const docSnap = await getDoc(docRef);
-    
-    if (docSnap.exists()) {
-      console.log('✅ FIREBASE READ - Enemy found:', docSnap.data().name);
-      return { id: docSnap.id, ...docSnap.data() } as Enemy;
-    }
-    console.log('❌ FIREBASE READ - Enemy not found for ID:', id);
-    return null;
-  },
-
-  // Get enemies by campaign ID
-  async getByCampaignId(campaignId: string): Promise<Enemy[]> {
-    console.log('📖 FIREBASE READ - Getting enemies for campaign:', campaignId);
-    const q = query(
-      collection(db, 'enemies'), 
-      where('campaignId', '==', campaignId),
-      orderBy('updatedAt', 'desc')
-    );
-    const querySnapshot = await getDocs(q);
-    
-    const enemies = querySnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    })) as Enemy[];
-    
-    console.log('✅ FIREBASE READ - Found', enemies.length, 'enemies for campaign');
-    return enemies;
-  },
-
-  // Update enemy
-  async update(id: string, updates: Partial<Enemy>): Promise<void> {
-    console.log('🔥 FIREBASE WRITE - Updating enemy:', {
-      id,
-      enemyName: updates.name || 'Unknown',
-      fieldsUpdated: Object.keys(updates),
-      timestamp: new Date().toISOString()
-    });
-    
-    const docRef = doc(db, 'enemies', id);
-    
-    // Remove undefined values to prevent Firestore errors
-    const cleanUpdates = Object.fromEntries(
-      Object.entries(updates).filter(([_, value]) => value !== undefined)
-    );
-    
-    await updateDoc(docRef, {
-      ...cleanUpdates,
-      updatedAt: Timestamp.now(),
-    });
-    
-    console.log('✅ FIREBASE WRITE - Enemy updated successfully');
-  },
-
-  // Delete enemy
-  async delete(id: string): Promise<void> {
-    console.log('🔥 FIREBASE WRITE - Deleting enemy:', id);
-    const docRef = doc(db, 'enemies', id);
-    await deleteDoc(docRef);
-    console.log('✅ FIREBASE WRITE - Enemy deleted successfully');
-  },
-
-  // Real-time listener for campaign enemies
-  onCampaignEnemiesChange(campaignId: string, callback: (enemies: Enemy[]) => void) {
-    console.log('👂 FIREBASE LISTENER - Setting up real-time listener for campaign enemies:', campaignId);
-    const q = query(
-      collection(db, 'enemies'), 
-      where('campaignId', '==', campaignId),
-      orderBy('updatedAt', 'desc')
-    );
-    
-    return onSnapshot(q, (querySnapshot) => {
-      const enemies = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as Enemy[];
-      
-      console.log('📡 FIREBASE LISTENER - Campaign enemies data received:', enemies.length, 'enemies');
-      callback(enemies);
-    });
-  }
 };
 
 // User service for fetching user information
@@ -632,28 +428,6 @@ export const chatService = {
     });
   },
 
-  // Clean up old messages (call this periodically or on app startup)
-  async cleanupOldMessages(): Promise<void> {
-    // Get all chat messages and filter in JavaScript to avoid index requirements
-    const q = query(collection(db, 'chat_messages'));
-    
-    const snapshot = await getDocs(q);
-    const yesterday = Timestamp.fromDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
-    
-    const batch: Promise<void>[] = [];
-    
-    snapshot.docs.forEach(doc => {
-      const data = doc.data();
-      if (data.timestamp && data.timestamp.toMillis() < yesterday.toMillis()) {
-        batch.push(deleteDoc(doc.ref));
-      }
-    });
-    
-    if (batch.length > 0) {
-      await Promise.all(batch);
-      console.log(`🧹 Cleaned up ${batch.length} old chat messages`);
-    }
-  }
 };
 
 // User limits service
@@ -690,33 +464,3 @@ export const userLimitsService = {
     }
   }
 };
-
-// Admin service for managing admin accounts
-export const adminService = {
-  // Initialize admin account
-  async initializeAdmin(email: string, password: string): Promise<void> {
-    try {
-      // Create auth user
-      const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
-      
-      // Create admin document
-      const adminData: AdminUser = {
-        id: firebaseUser.uid,
-        email: firebaseUser.email!,
-        role: 'admin',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
-      
-      await setDoc(doc(db, 'admins', firebaseUser.uid), adminData);
-      console.log('✅ Admin account initialized successfully');
-    } catch (error: any) {
-      if (error.code === 'auth/email-already-in-use') {
-        console.log('Admin account already exists');
-      } else {
-        console.error('Error initializing admin account:', error);
-        throw error;
-      }
-    }
-  }
-}; 

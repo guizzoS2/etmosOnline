@@ -36,8 +36,6 @@ export const sheetIconBtnClass =
 export const sheetIconBtnGoldClass =
   'inline-flex h-8 w-8 items-center justify-center rounded-full bg-gold text-deep-purple transition-colors hover:bg-lilac disabled:cursor-not-allowed disabled:bg-[#1A1625] disabled:text-gray-500';
 
-export const sheetLinkClass = 'inter text-sm font-medium text-lilac transition-colors hover:text-gold';
-
 export const sheetTabActiveClass =
   'inter rounded-lg bg-[#1A1625] px-3 py-2 text-sm font-semibold text-gold border border-gold/30';
 

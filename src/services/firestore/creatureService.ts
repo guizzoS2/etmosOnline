@@ -1,7 +1,6 @@
 import {
   collection,
   addDoc,
-  getDocs,
   getDoc,
   doc,
   updateDoc,
@@ -34,12 +33,6 @@ const create = async (creatureData: Omit<Creature, 'id' | 'createdAt'>): Promise
     createdAt: serverTimestamp(),
   });
   return docRef.id;
-};
-
-// Read All
-const getAll = async (): Promise<Creature[]> => {
-  const snapshot = await getDocs(creaturesCollection);
-  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Creature));
 };
 
 // Read One
@@ -140,7 +133,6 @@ const unfavorite = async (id: string, userId: string): Promise<void> => {
 
 export const creatureService = {
   create,
-  getAll,
   getById,
   update,
   remove,

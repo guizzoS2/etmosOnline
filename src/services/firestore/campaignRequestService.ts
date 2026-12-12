@@ -145,16 +145,4 @@ export const campaignRequestService = {
       callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as CampaignRequest));
     });
   },
-
-  onApplicantRequests(applicantId: string, callback: (requests: CampaignRequest[]) => void) {
-    const q = query(
-      collection(db, REQUESTS),
-      where('applicantId', '==', applicantId),
-      orderBy('createdAt', 'desc'),
-      limit(50)
-    );
-    return onSnapshot(q, (snap) => {
-      callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as CampaignRequest));
-    });
-  },
 };

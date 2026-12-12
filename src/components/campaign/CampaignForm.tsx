@@ -21,7 +21,7 @@ export type CampaignFormValues = {
   requirements: string;
 };
 
-export const emptyCampaignForm: CampaignFormValues = {
+const emptyCampaignForm: CampaignFormValues = {
   name: '',
   description: '',
   status: 'planning',

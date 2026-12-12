@@ -19,8 +19,5 @@ export const profileInputClass =
 export const profilePrimaryBtnClass =
   'inter inline-flex w-full items-center justify-center gap-2 rounded-lg bg-lilac px-4 py-3 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:bg-[#1A1625] disabled:text-gray-500';
 
-export const profileSecondaryBtnClass =
-  'inter inline-flex items-center justify-center gap-2 rounded-lg border border-lilac/40 bg-[#1A1625] px-4 py-2.5 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold';
-
 export const profileDangerBtnClass =
   'inter inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-500/40 bg-[#1A1625] px-4 py-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/20';
