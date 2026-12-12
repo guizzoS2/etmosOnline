@@ -10,6 +10,7 @@ export { default as BiographyPanel } from './BiographyPanel';
 export { default as MagicPanel } from './MagicPanel';
 export { default as DiceResultsDisplay } from './DiceResultsDisplay';
 export { default as ThresholdModal } from './ThresholdModal';
+export { default as CreateNameModal } from './CreateNameModal';
 export { default as CustomDiceRoller } from './CustomDiceRoller';
 export { default as GrowthMarks } from './GrowthMarks';
 export { default as SheetTextArea } from './SheetTextArea';

@@ -1,3 +1,6 @@
+import type { Character } from '../../types';
+import { magicCardsData } from '../../lib/magicCardsData';
+
 export function calculateMaxFerimentos(corpoValue: number, modifier: number = 0) {
   return 4 + Math.floor(corpoValue / 2) + modifier;
 }
@@ -37,12 +40,7 @@ export const ANO_ESCOLAR_OPTIONS = [
   'Graduado',
 ] as const;
 
-export type SheetTabId =
-  | 'overview'
-  | 'skills'
-  | 'inventory'
-  | 'magic'
-  | 'biography';
+export type SheetTabId = 'overview' | 'skills' | 'inventory' | 'magic' | 'biography';
 
 export const SHEET_TABS: { id: SheetTabId; label: string }[] = [
   { id: 'overview', label: 'Visão Geral' },
@@ -61,3 +59,58 @@ export type DiceResult = {
   total: number;
   timestamp: Date;
 };
+
+// ---------------------------------------------------------------------------
+// Sheet rules. Each returns the same object when nothing changes, so it is
+// safe to apply inside a state setter on every update.
+
+type SheetStats = Pick<Character, 'atributos' | 'ferimentos' | 'fadiga'>;
+
+/** Recomputes the wound and stress maxima from Corpo, Alma and their modifiers. */
+export function withDerivedMaxima<T extends SheetStats>(character: T): T {
+  const maxFerimentos = calculateMaxFerimentos(
+    character.atributos.corpo,
+    character.ferimentos.modifier || 0
+  );
+  const maxEstresse = calculateMaxEstresse(
+    character.atributos.alma,
+    character.fadiga.modifier || 0
+  );
+  if (character.ferimentos.max === maxFerimentos && character.fadiga.max === maxEstresse) {
+    return character;
+  }
+  return {
+    ...character,
+    ferimentos: { ...character.ferimentos, max: maxFerimentos },
+    fadiga: { ...character.fadiga, max: maxEstresse },
+  };
+}
+
+/**
+ * Selects every complement the level unlocks and drops the ones above it.
+ * Other particle cards are left as they are.
+ */
+export function withComplementsForLevel<T extends Pick<Character, 'nivel' | 'selectedCards'>>(
+  character: T
+): T {
+  const level = character.nivel;
+  const unlocked = magicCardsData.complementos
+    .filter((card) => !card.requiredLevel || card.requiredLevel <= level)
+    .map((card) => card.id);
+  const missing = unlocked.filter((id) => !character.selectedCards.includes(id));
+  const locked = character.selectedCards.filter((id) => {
+    const card = magicCardsData.complementos.find((c) => c.id === id);
+    return card?.requiredLevel !== undefined && card.requiredLevel > level;
+  });
+  if (missing.length === 0 && locked.length === 0) return character;
+  return {
+    ...character,
+    selectedCards: [...character.selectedCards, ...missing].filter((id) => !locked.includes(id)),
+  };
+}
+
+export type ResourceKind = 'estresse' | 'ferimentos';
+
+/** Character field that stores a resource: stress lives in `fadiga`. */
+export const resourceField = (kind: ResourceKind) =>
+  kind === 'estresse' ? ('fadiga' as const) : ('ferimentos' as const);
