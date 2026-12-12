@@ -124,28 +124,6 @@ export interface DirectMessage {
   createdAt: Timestamp;
 }
 
-export interface Enemy {
-  id?: string;
-  campaignId: string;
-  name: string;
-  hp: { current: number; max: number };
-  stress: { current: number; max: number };
-  atributos: {
-    alma: number;
-    corpo: number;
-    mente: number;
-  };
-  desire: string;
-  weakness: string;
-  bonuses: string;
-  abilities: string;
-  cards: any[];
-  magicSpells: any[];
-  usedSpells: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
 export interface ChatMessage {
   id?: string;
   campaignId: string;

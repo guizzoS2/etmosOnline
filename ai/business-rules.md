@@ -98,7 +98,7 @@ Fonte: código em `src/`, `firestore.rules`, serviços Firestore. Atualizado na 
 
 ### 5.6 Admin (`admins`)
 - Doc `{ id, email, role: 'admin', createdAt, updatedAt }`.
-- Criação: `createAdminAccount` (app Firebase secundário) ou script `initAdmin`.
+- Criação: `createAdminAccount` (app Firebase secundário), feita por um admin no painel. O primeiro admin é criado à mão no console do Firebase (documento `admins/{uid}`).
 - Rules: só o próprio `adminId` lê/escreve o próprio doc (criação de **outro** admin pode falhar nas rules se quem escreve não for o uid do doc — operação atual escreve `admins/{newUid}` autenticado como secondary user → OK no momento da create).
 
 ---

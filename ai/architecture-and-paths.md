@@ -107,7 +107,6 @@ etmos/
 │   │   ├── magicCardsData.ts
 │   │   └── imageUtils.ts
 │   ├── utils/avatarUtils.ts
-│   ├── scripts/initAdmin.ts
 │   ├── assets/                  ← chibamba, mesa, posters, livro…
 │   ├── components/
 │   │   ├── auth/AuthLayout.tsx

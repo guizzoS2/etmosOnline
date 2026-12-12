@@ -37,7 +37,7 @@ export const characterService = {
     const now = Timestamp.now();
 
     // Defensive check: ensure campaignId is not undefined or null
-    const dataToSave: any = { ...characterData };
+    const dataToSave: Partial<typeof characterData> = { ...characterData };
     if (!dataToSave.campaignId) {
       delete dataToSave.campaignId;
     }

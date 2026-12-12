@@ -112,5 +112,6 @@ Admin atual (`AdminDataContext` + pages) é o modelo a espelhar no app jogador.
 ```bash
 npm run dev
 npm run build
-npm run init-admin   # script admin seed — cuidado em prod
+npm test             # Vitest: regras puras, hooks e services (Firestore simulado)
+npm run test:rules   # regras do Firestore no emulador (precisa de Java)
 ```
