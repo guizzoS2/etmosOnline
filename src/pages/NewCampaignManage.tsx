@@ -141,7 +141,7 @@ export default function NewCampaignManage() {
 
   useEffect(() => {
     if (!user) return;
-    const unsubscribe = creatureService.onAllCreaturesChange((creatures) => {
+    const unsubscribe = creatureService.onAllCreaturesChange(user.id, (creatures) => {
       setAllCreatures(creatures);
       setMyCreatures(creatures.filter((c) => c.createdBy === user.id));
       setFavoritedCreatures(creatures.filter((c) => c.favoritedBy.includes(user.id)));

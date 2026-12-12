@@ -409,7 +409,7 @@ function SharePicker({
     characterService.getByUserId(userId).then((list) =>
       setCharacters(list.filter((c) => c.id).map((c) => ({ id: c.id!, nome: c.nome })))
     );
-    const unsub = creatureService.onAllCreaturesChange((list) => {
+    const unsub = creatureService.onAllCreaturesChange(userId, (list) => {
       setCreatures(
         list
           .filter((c) => c.createdBy === userId && c.id)

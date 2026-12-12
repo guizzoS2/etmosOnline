@@ -6,6 +6,7 @@ import {
   updateDoc,
   deleteDoc,
   query,
+  where,
   serverTimestamp,
   arrayUnion,
   arrayRemove,
@@ -17,13 +18,48 @@ import { db } from '../../config/firebase';
 import type { Creature } from '../../types';
 
 const creaturesCollection = collection(db, 'creatures');
-const creaturesQuery = query(creaturesCollection);
+/**
+ * Live list of the creatures a user may see: every public creature plus
+ * their own private ones. Firestore rules reject an unfiltered query, so this
+ * merges two queries.
+ */
+const onAllCreaturesChange = (userId: string, callback: (creatures: Creature[]) => void) => {
+  let publicCreatures: Creature[] = [];
+  let ownCreatures: Creature[] = [];
+  let publicReady = false;
+  let ownReady = false;
 
-const onAllCreaturesChange = (callback: (creatures: Creature[]) => void) => {
-  return onSnapshot(creaturesQuery, (snapshot) => {
-    const creatures = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Creature));
-    callback(creatures);
-  });
+  const emit = () => {
+    if (!publicReady || !ownReady) return;
+    const byId = new Map<string, Creature>();
+    [...publicCreatures, ...ownCreatures].forEach((c) => byId.set(c.id!, c));
+    callback([...byId.values()]);
+  };
+
+  const toCreatures = (docs: { id: string; data: () => unknown }[]) =>
+    docs.map((d) => ({ id: d.id, ...(d.data() as object) }) as Creature);
+
+  const unsubscribePublic = onSnapshot(
+    query(creaturesCollection, where('isPrivate', '==', false)),
+    (snapshot) => {
+      publicCreatures = toCreatures(snapshot.docs);
+      publicReady = true;
+      emit();
+    }
+  );
+  const unsubscribeOwn = onSnapshot(
+    query(creaturesCollection, where('createdBy', '==', userId)),
+    (snapshot) => {
+      ownCreatures = toCreatures(snapshot.docs);
+      ownReady = true;
+      emit();
+    }
+  );
+
+  return () => {
+    unsubscribePublic();
+    unsubscribeOwn();
+  };
 };
 
 // Create

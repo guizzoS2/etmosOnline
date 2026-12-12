@@ -48,13 +48,14 @@ export default function NewBestiary() {
   };
 
   useEffect(() => {
+    if (!user) return;
     setLoading(true);
-    const unsubscribe = creatureService.onAllCreaturesChange((allCreatures) => {
+    const unsubscribe = creatureService.onAllCreaturesChange(user.id, (allCreatures) => {
       setCreatures(allCreatures);
       setLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     const fetchCreators = async () => {
