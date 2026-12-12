@@ -1,8 +1,10 @@
-import { collection, doc, setDoc, updateDoc } from 'firebase/firestore';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { FiPlus, FiTrash2, FiToggleLeft, FiToggleRight } from 'react-icons/fi';
-import { db } from '../../config/firebase';
-import { useAuth } from '../../contexts/AuthContext';
+import {
+  addWhitelistEntry,
+  removeWhitelistEntry,
+  setWhitelistEntryActive,
+} from '../../services/firestore/adminService';
 import { useAdminDataContext } from './AdminDataContext';
 import type { AdminWhitelistEntry } from './types';
 import {
@@ -16,7 +18,6 @@ import {
 const PAGE_SIZE_OPTIONS = [5, 10, 20];
 
 export default function WhitelistPanel() {
-  const { user } = useAuth();
   const { whitelist, setWhitelist, setError, loading: dataLoading } = useAdminDataContext();
   const [email, setEmail] = useState('');
   const [localError, setLocalError] = useState('');
@@ -59,15 +60,8 @@ export default function WhitelistPanel() {
     setActionLoading(true);
     setLocalError('');
     try {
-      const newEntry = {
-        email: trimmed,
-        addedBy: user?.id || '',
-        addedAt: new Date(),
-        isActive: true,
-      };
-      const docRef = doc(collection(db, 'whitelist'));
-      await setDoc(docRef, newEntry);
-      setWhitelist((prev) => [...prev, { id: docRef.id, ...newEntry }]);
+      const entry = await addWhitelistEntry(trimmed);
+      setWhitelist((prev) => [...prev, entry]);
       setEmail('');
     } catch {
       setLocalError('Erro ao adicionar email à whitelist.');
@@ -76,13 +70,13 @@ export default function WhitelistPanel() {
     }
   };
 
-  const onToggle = async (id: string, currentStatus: boolean) => {
+  const onToggle = async (target: AdminWhitelistEntry) => {
     setActionLoading(true);
     try {
-      await updateDoc(doc(db, 'whitelist', id), { isActive: !currentStatus });
+      await setWhitelistEntryActive(target, !target.isActive);
       setWhitelist((prev) =>
         prev.map((entry) =>
-          entry.id === id ? { ...entry, isActive: !currentStatus } : entry
+          entry.id === target.id ? { ...entry, isActive: !target.isActive } : entry
         )
       );
     } catch {
@@ -92,12 +86,12 @@ export default function WhitelistPanel() {
     }
   };
 
-  const onRemove = async (id: string) => {
+  const onRemove = async (target: AdminWhitelistEntry) => {
     if (!confirm('Tem certeza que deseja remover este email da whitelist?')) return;
     setActionLoading(true);
     try {
-      await updateDoc(doc(db, 'whitelist', id), { isActive: false });
-      setWhitelist((prev) => prev.filter((entry) => entry.id !== id));
+      await removeWhitelistEntry(target);
+      setWhitelist((prev) => prev.filter((entry) => entry.id !== target.id));
     } catch {
       setError('Erro ao remover email da whitelist');
     } finally {
@@ -137,7 +131,7 @@ export default function WhitelistPanel() {
           <AdminActionButton
             variant="ghost"
             disabled={actionLoading}
-            onClick={() => onToggle(entry.id, entry.isActive)}
+            onClick={() => onToggle(entry)}
             icon={entry.isActive ? <FiToggleRight size={14} /> : <FiToggleLeft size={14} />}
           >
             {entry.isActive ? 'Desativar' : 'Ativar'}
@@ -145,7 +139,7 @@ export default function WhitelistPanel() {
           <AdminActionButton
             variant="danger"
             disabled={actionLoading}
-            onClick={() => onRemove(entry.id)}
+            onClick={() => onRemove(entry)}
             icon={<FiTrash2 size={14} />}
           >
             Remover

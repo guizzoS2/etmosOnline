@@ -2,10 +2,10 @@ import { useState } from 'react';
 import type { AdminUserStats, ConfirmActionKind } from './types';
 import ConfirmActionModal from './ConfirmActionModal';
 import {
-  deactivateUser,
   purgeUserContent,
   resetUserPassword,
-} from './adminActions';
+  setUserActive,
+} from '../../services/firestore/adminService';
 import { AdminActionButton, AdminBadge } from './ui';
 
 type UserDetailModalProps = {
@@ -41,6 +41,12 @@ export default function UserDetailModal({ user, onClose, onUpdated }: UserDetail
       confirmLabel: 'Desativar',
       tone: 'danger',
     },
+    reactivate: {
+      title: 'Reativar usuário?',
+      description: `${user.displayName} (${user.email}) volta a ter acesso à plataforma.`,
+      confirmLabel: 'Reativar',
+      tone: 'warning',
+    },
     'purge-content': {
       title: 'Apagar personagens e campanhas?',
       description:
@@ -59,9 +65,10 @@ export default function UserDetailModal({ user, onClose, onUpdated }: UserDetail
       if (confirmKind === 'reset-password') {
         await resetUserPassword(user.email);
         setFeedback('Email de reset de senha enviado.');
-      } else if (confirmKind === 'deactivate') {
-        await deactivateUser(user.id);
-        setFeedback('Usuário desativado.');
+      } else if (confirmKind === 'deactivate' || confirmKind === 'reactivate') {
+        const isActive = confirmKind === 'reactivate';
+        await setUserActive(user.id, isActive);
+        setFeedback(isActive ? 'Usuário reativado.' : 'Usuário desativado.');
         onUpdated();
       } else {
         const result = await purgeUserContent(user.id);
@@ -142,10 +149,9 @@ export default function UserDetailModal({ user, onClose, onUpdated }: UserDetail
             </AdminActionButton>
             <AdminActionButton
               variant="secondary"
-              disabled={!user.isActive}
-              onClick={() => setConfirmKind('deactivate')}
+              onClick={() => setConfirmKind(user.isActive ? 'deactivate' : 'reactivate')}
             >
-              Desativar Usuário
+              {user.isActive ? 'Desativar Usuário' : 'Reativar Usuário'}
             </AdminActionButton>
             <AdminActionButton variant="danger" onClick={() => setConfirmKind('purge-content')}>
               Apagar Personagens e Campanhas

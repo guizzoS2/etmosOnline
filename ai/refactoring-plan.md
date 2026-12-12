@@ -9,7 +9,8 @@ Objetivo: sair de páginas monólito + rules incompletas + dualidade de serviço
 - **Fase 2:** feita. `NewDashboard.tsx` só orquestra; dados e ações em `hooks/useDashboardData.ts`.
 - **Fase 3:** feita. Chat de campanha único em `chat_messages` (regra da subcoleção não usada removida). `NewCampaign.tsx` 1321 → 327 linhas (componentes em `components/campaign/`, chat com `useCampaignChat`). `NewCampaignManage.tsx` 1080 → 182 linhas (abas e modais em `components/campaign/manage/`, dados em `hooks/useCampaignManage.ts`). Pendente: mensagens privadas ainda são filtradas no cliente (qualquer membro consegue lê-las pela API).
 - **Fase 4:** feita. `NewCharacterSheet.tsx` 736 → 324 linhas (estado e edições em `hooks/useCharacterSheet.ts`, dados em `hooks/useSheetDice.ts`, regras puras em `character-sheet/utils.ts`). Bestiário já usava só `creatureService`; lógica de partículas unificada em `bestiary/creatureUtils.ts`. Pendente para design: `CampaignCreatureSheet` ainda no visual antigo. Regra a decidir: complementos desmarcados voltam a ser marcados ao recarregar a ficha.
-- **Fases 5–6:** pendentes.
+- **Fase 5:** feita, exceto visual e paginação. Todo o I/O do admin está em `services/firestore/adminService.ts`; componentes não importam mais Firestore. Hardcode `admin@etmos.com` removido (admins aparecem com papel "Admin" via coleção `admins`). Reativar usuário na UI. Ações administrativas registradas em `adminLogs` (só admin cria com o próprio uid e lê; ninguém edita ou apaga). "Remover" da whitelist agora apaga o documento (antes só desativava). Pendente: paginação/agregação no servidor (hoje lê coleções inteiras) e visual do admin (etapa de design).
+- **Fase 6:** pendente.
 
 ---
 

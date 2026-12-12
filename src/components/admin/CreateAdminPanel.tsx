@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { createAdminAccount } from './adminActions';
+import { createAdminAccount } from '../../services/firestore/adminService';
 import { AdminActionButton } from './ui';
 
 const inputClass =

@@ -37,7 +37,11 @@ export type AdminSectionId =
   | 'system'
   | 'create-admin';
 
-export type ConfirmActionKind = 'reset-password' | 'deactivate' | 'purge-content';
+export type ConfirmActionKind =
+  | 'reset-password'
+  | 'deactivate'
+  | 'reactivate'
+  | 'purge-content';
 
 export const DEFAULT_SYSTEM_LIMITS: AdminSystemLimits = {
   defaultCharacterLimit: 5,
