@@ -15,7 +15,10 @@ import {
   FiLock,
 } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
-import { magicCardsData } from '../lib/magicCardsData';
+import {
+  PARTICLE_CATEGORIES,
+  groupParticlesByCategory,
+} from '../components/bestiary/creatureUtils';
 import {
   bestiaryNestedClass,
   bestiaryPageClass,
@@ -33,8 +36,7 @@ export default function NewCreatureSheet() {
   const navigate = useNavigate();
   const location = useLocation();
   const listPath = getBestiaryListPath(location.state);
-  const listSearch =
-    (location.state as BestiaryLocationState | null)?.listSearch ?? '';
+  const listSearch = (location.state as BestiaryLocationState | null)?.listSearch ?? '';
 
   const [creature, setCreature] = useState<Creature | null>(null);
   const [creatorName, setCreatorName] = useState('');
@@ -133,28 +135,7 @@ export default function NewCreatureSheet() {
         : null
     : null;
 
-  const allParticles = [
-    ...magicCardsData.funcoes,
-    ...magicCardsData.objetos,
-    ...magicCardsData.caracteristicas,
-    ...magicCardsData.complementos,
-  ];
-  const particleMap = new Map(
-    allParticles.map((p) => [p.id, { name: p.name, category: p.category }])
-  );
-
-  const groupedParticles = (creature.particulas || []).reduce(
-    (acc, particleId) => {
-      const particleInfo = particleMap.get(particleId);
-      if (particleInfo) {
-        const { category, name } = particleInfo;
-        if (!acc[category]) acc[category] = [];
-        acc[category].push(name);
-      }
-      return acc;
-    },
-    {} as Record<string, string[]>
-  );
+  const groupedParticles = groupParticlesByCategory(creature.particulas);
 
   return (
     <div className={bestiaryPageClass}>
@@ -278,9 +259,7 @@ export default function NewCreatureSheet() {
         </section>
 
         <section className={bestiaryPanelClass}>
-          <h2 className={`${bestiaryTitleClass} mb-5 border-b border-lilac/15 pb-3`}>
-            Atributos
-          </h2>
+          <h2 className={`${bestiaryTitleClass} mb-5 border-b border-lilac/15 pb-3`}>Atributos</h2>
           <div className="grid grid-cols-3 gap-4">
             <AttrBlock label="Alma" value={creature.atributos.alma} />
             <AttrBlock label="Corpo" value={creature.atributos.corpo} />
@@ -318,7 +297,7 @@ export default function NewCreatureSheet() {
               Partículas mágicas
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {['Função', 'Objeto', 'Característica', 'Complemento'].map((category) =>
+              {PARTICLE_CATEGORIES.map((category) =>
                 groupedParticles[category] ? (
                   <div key={category} className={bestiaryNestedClass}>
                     <p className="inter mb-2 text-xs font-semibold uppercase tracking-wider text-lilac">
@@ -342,11 +321,7 @@ export default function NewCreatureSheet() {
         ) : null}
 
         <footer className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <Link
-            to="/bestiary/new"
-            state={{ listSearch }}
-            className={bestiaryPrimaryBtnClass}
-          >
+          <Link to="/bestiary/new" state={{ listSearch }} className={bestiaryPrimaryBtnClass}>
             <FiPlus /> Criar Nova Criatura
           </Link>
           <Link to={listPath} className={bestiarySecondaryBtnClass}>
@@ -376,15 +351,7 @@ function AttrBlock({ label, value }: { label: string; value: number }) {
   );
 }
 
-function LimitBlock({
-  label,
-  value,
-  formula,
-}: {
-  label: string;
-  value: number;
-  formula: string;
-}) {
+function LimitBlock({ label, value, formula }: { label: string; value: number; formula: string }) {
   return (
     <div className={`${bestiaryNestedClass} text-center`}>
       <p className="inter text-xs font-semibold uppercase tracking-wider text-lilac">{label}</p>

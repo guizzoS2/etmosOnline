@@ -29,23 +29,6 @@ export type CreatureFormValues = Omit<
   | 'downvotedBy'
 >;
 
-export const emptyCreatureForm: CreatureFormValues = {
-  nome: '',
-  description: '',
-  comportamento: '',
-  complexidade: 'Regular',
-  nivel: 1,
-  tags: [],
-  isPrivate: false,
-  atributos: { alma: 1, corpo: 1, mente: 1 },
-  limite_ferimento: 5,
-  limite_estresse: 5,
-  movimentacao: '',
-  comunicacao: '',
-  aptidoes: '',
-  ataques: '',
-  particulas: [],
-};
 
 type CreatureFormProps = {
   mode: 'create' | 'edit';

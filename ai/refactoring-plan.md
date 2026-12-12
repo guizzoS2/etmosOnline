@@ -8,7 +8,8 @@ Objetivo: sair de páginas monólito + rules incompletas + dualidade de serviço
 - **Fase 1:** parcial. `AuthUser` e `getHomePath` (`src/lib/authRedirect.ts`) feitos; sem `(user as any)`. Falta: `AppShell`/Header redesign.
 - **Fase 2:** feita. `NewDashboard.tsx` só orquestra; dados e ações em `hooks/useDashboardData.ts`.
 - **Fase 3:** feita. Chat de campanha único em `chat_messages` (regra da subcoleção não usada removida). `NewCampaign.tsx` 1321 → 327 linhas (componentes em `components/campaign/`, chat com `useCampaignChat`). `NewCampaignManage.tsx` 1080 → 182 linhas (abas e modais em `components/campaign/manage/`, dados em `hooks/useCampaignManage.ts`). Pendente: mensagens privadas ainda são filtradas no cliente (qualquer membro consegue lê-las pela API).
-- **Fases 4–6:** pendentes.
+- **Fase 4:** feita. `NewCharacterSheet.tsx` 736 → 324 linhas (estado e edições em `hooks/useCharacterSheet.ts`, dados em `hooks/useSheetDice.ts`, regras puras em `character-sheet/utils.ts`). Bestiário já usava só `creatureService`; lógica de partículas unificada em `bestiary/creatureUtils.ts`. Pendente para design: `CampaignCreatureSheet` ainda no visual antigo. Regra a decidir: complementos desmarcados voltam a ser marcados ao recarregar a ficha.
+- **Fases 5–6:** pendentes.
 
 ---
 

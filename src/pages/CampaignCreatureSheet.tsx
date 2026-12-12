@@ -5,15 +5,10 @@ import type { Creature, Campaign } from '../types';
 import { FiChevronLeft, FiList, FiDribbble } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 import { BsStars } from 'react-icons/bs';
-import { magicCardsData } from '../lib/magicCardsData';
+import { getTimeAgo } from '../components/character-sheet/utils';
+import { PARTICLE_CATEGORIES, groupParticlesByCategory } from '../components/bestiary/creatureUtils';
 import { FaChartBar } from 'react-icons/fa6';
 
-function getTimeAgo(date: Date) {
-  const diff = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (diff < 60) return `há ${diff} segundo${diff !== 1 ? 's' : ''}`;
-  if (diff < 3600) return `há ${Math.floor(diff / 60)} minuto${diff < 120 ? '' : 's'}`;
-  return `há ${Math.floor(diff / 3600)} hora${diff < 7200 ? '' : 's'}`;
-}
 
 const DiceResultsDisplay: React.FC<{
   results: Array<{
@@ -296,28 +291,9 @@ const InfoBox: React.FC<{ title: string; content: string; }> = ({ title, content
     </div>
 );
 
-const allParticles = [
-    ...magicCardsData.funcoes,
-    ...magicCardsData.objetos,
-    ...magicCardsData.caracteristicas,
-    ...magicCardsData.complementos
-];
-const particleMap = new Map(allParticles.map(p => [p.id, { name: p.name, category: p.category }]));
-
 const MagicParticleDisplay: React.FC<{ particulas: string[] }> = ({ particulas }) => {
-    const groupedParticles = particulas.reduce((acc, particleId) => {
-        const particleInfo = particleMap.get(particleId);
-        if (particleInfo) {
-            const { category, name } = particleInfo;
-            if (!acc[category]) {
-                acc[category] = [];
-            }
-            acc[category].push(name);
-        }
-        return acc;
-    }, {} as Record<string, string[]>);
-
-    const categories = ['Função', 'Objeto', 'Característica', 'Complemento'];
+    const groupedParticles = groupParticlesByCategory(particulas);
+    const categories = PARTICLE_CATEGORIES;
 
     return (
         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
