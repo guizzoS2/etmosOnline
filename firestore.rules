@@ -127,16 +127,13 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------ campaign chat
-    // Live campaign chat (dice rolls and messages). Old messages are removed
-    // by a TTL policy on `expiresAt`, not by clients.
+    // Live campaign chat (dice rolls and messages): the only campaign chat
+    // store. Old messages are removed by a TTL policy on `expiresAt`, not by
+    // clients.
     match /chat_messages/{messageId} {
       allow read: if isCampaignMember(resource.data.campaignId);
       allow create: if isCampaignMember(request.resource.data.campaignId) &&
         request.resource.data.userId == request.auth.uid;
-    }
-
-    match /campaigns/{campaignId}/messages/{messageId} {
-      allow read, write: if isCampaignMember(campaignId);
     }
 
     // ------------------------------------------------------------ bestiary

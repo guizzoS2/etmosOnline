@@ -330,15 +330,23 @@ export const campaignService = {
   },
 
   // Real-time listener for campaign changes
-  onCampaignChange(id: string, callback: (campaign: Campaign | null) => void) {
+  onCampaignChange(
+    id: string,
+    callback: (campaign: Campaign | null) => void,
+    onError?: (error: Error) => void
+  ) {
     const docRef = doc(db, 'campaigns', id);
-    return onSnapshot(docRef, (doc) => {
-      if (doc.exists()) {
-        callback({ id: doc.id, ...doc.data() } as Campaign);
-      } else {
-        callback(null);
-      }
-    });
+    return onSnapshot(
+      docRef,
+      (doc) => {
+        if (doc.exists()) {
+          callback({ id: doc.id, ...doc.data() } as Campaign);
+        } else {
+          callback(null);
+        }
+      },
+      onError
+    );
   },
 
 };

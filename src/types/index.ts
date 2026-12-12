@@ -12,6 +12,15 @@ export interface User {
 /** The signed-in user as the app sees it: a profile plus the flags auth adds. */
 export type AuthUser = User & { isAdmin?: boolean; isActive?: boolean };
 
+/** A magic particle card (see lib/magicCardsData). */
+export interface MagicCard {
+  id: string;
+  name: string;
+  abbr: string;
+  category: string;
+  requiredLevel?: number;
+}
+
 export interface Character {
   id?: string;
   userId: string;
@@ -46,7 +55,7 @@ export interface Character {
     inventario: string;
   };
   selectedCards: string[];
-  activeCards: any[];
+  activeCards: MagicCard[];
   isNPC?: boolean;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -61,8 +70,8 @@ export interface Campaign {
   npcIds?: string[];
   creatureIds?: string[];
   status: 'planning' | 'active' | 'completed' | 'paused';
-  gmCards?: any[];
-  magicCardBoards?: Record<string, any[]>;
+  gmCards?: MagicCard[];
+  magicCardBoards?: Record<string, MagicCard[]>;
   /** Mesa listada no mural público */
   isPublic?: boolean;
   /** Limite de jogadores (não inclui o GM) */

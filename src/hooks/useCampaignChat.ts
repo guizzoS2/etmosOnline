@@ -1,0 +1,32 @@
+import { useEffect, useState } from 'react';
+import { chatService } from '../services/firestore';
+import type { ChatMessage } from '../types';
+
+/**
+ * Live campaign chat. Private rolls are filtered for the user: the GM sees
+ * them all, players see only their own and those sent to them.
+ */
+export function useCampaignChat(
+  campaignId: string | undefined,
+  userId: string | undefined,
+  isGM: boolean
+) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  useEffect(() => {
+    if (!campaignId || !userId) return;
+    return chatService.onChatMessages(campaignId, userId, isGM, setMessages);
+  }, [campaignId, userId, isGM]);
+
+  const sendMessage = async (text: string, userName: string) => {
+    if (!campaignId || !userId || !text.trim()) return;
+    await chatService.sendMessage(campaignId, {
+      userId,
+      userName,
+      message: text,
+      type: 'message',
+    });
+  };
+
+  return { messages, sendMessage };
+}
