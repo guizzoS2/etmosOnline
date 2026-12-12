@@ -129,8 +129,11 @@ export const characterService = {
     })) as Character[];
   },
 
-  // Update character
-  async update(id: string, updates: Partial<Character>): Promise<void> {
+  // Update character. A null value removes the field.
+  async update(
+    id: string,
+    updates: { [K in keyof Character]?: Character[K] | null }
+  ): Promise<void> {
     console.log('🔥 FIREBASE WRITE - Updating character:', {
       id,
       characterName: updates.nome || 'Unknown',
@@ -141,7 +144,7 @@ export const characterService = {
     const docRef = doc(db, 'characters', id);
     
     // Handle null values by using deleteField() and filter out undefined values
-    const processedUpdates: any = {};
+    const processedUpdates: Record<string, unknown> = {};
     
     Object.entries(updates).forEach(([key, value]) => {
       if (value === null) {

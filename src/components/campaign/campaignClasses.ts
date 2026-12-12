@@ -8,8 +8,7 @@ export const campaignCardClass =
 export const campaignPanelClass =
   'rounded-xl border border-lilac/20 bg-[#110E1B] p-5 shadow-xl sm:p-6';
 
-export const campaignNestedClass =
-  'rounded-lg border border-lilac/15 bg-[#1A1625] p-4';
+export const campaignNestedClass = 'rounded-lg border border-lilac/15 bg-[#1A1625] p-4';
 
 export const campaignLabelClass =
   'inter mb-2 block text-xs font-semibold uppercase tracking-wider text-lilac';
@@ -51,12 +50,7 @@ export const STATUS_BADGE_CLASS: Record<string, string> = {
   paused: 'border-white/15 bg-[#0D0B14] text-gray-400',
 };
 
-export type CampaignManageTab =
-  | 'overview'
-  | 'players'
-  | 'creatures'
-  | 'requests'
-  | 'settings';
+export type CampaignManageTab = 'overview' | 'players' | 'creatures' | 'requests' | 'settings';
 
 export const MANAGE_TABS: { id: CampaignManageTab; label: string }[] = [
   { id: 'overview', label: 'Visão Geral' },
@@ -65,3 +59,7 @@ export const MANAGE_TABS: { id: CampaignManageTab; label: string }[] = [
   { id: 'requests', label: 'Solicitações' },
   { id: 'settings', label: 'Configurações' },
 ];
+
+/** Clickable card for a character, NPC or creature on the management screen. */
+export const entityCardClass =
+  'group relative cursor-pointer rounded-lg border border-lilac/15 bg-[#1A1625] p-3 transition-colors hover:border-gold/30 lg:p-4';

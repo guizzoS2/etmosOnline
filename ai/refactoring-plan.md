@@ -7,7 +7,8 @@ Objetivo: sair de páginas monólito + rules incompletas + dualidade de serviço
 - **Fase 0:** feita. `firestore.rules` cobre todas as coleções usadas (incluindo `creatures` e `chat_messages`) e fecha a auto-promoção a admin; testada no emulador. Órfãos removidos (`AdminContext`, `App.css`, `LandingFeatures` e outros). Falta: whitelist com ID = email (hoje a lista é legível sem login) e decidir sobre Storage (não usado no código).
 - **Fase 1:** parcial. `AuthUser` e `getHomePath` (`src/lib/authRedirect.ts`) feitos; sem `(user as any)`. Falta: `AppShell`/Header redesign.
 - **Fase 2:** feita. `NewDashboard.tsx` só orquestra; dados e ações em `hooks/useDashboardData.ts`.
-- **Fases 3–6:** pendentes.
+- **Fase 3:** feita. Chat de campanha único em `chat_messages` (regra da subcoleção não usada removida). `NewCampaign.tsx` 1321 → 327 linhas (componentes em `components/campaign/`, chat com `useCampaignChat`). `NewCampaignManage.tsx` 1080 → 182 linhas (abas e modais em `components/campaign/manage/`, dados em `hooks/useCampaignManage.ts`). Pendente: mensagens privadas ainda são filtradas no cliente (qualquer membro consegue lê-las pela API).
+- **Fases 4–6:** pendentes.
 
 ---
 
