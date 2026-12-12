@@ -1,10 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { getHomePath } from '../../lib/authRedirect';
 
 export default function LandingNav() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const isAdmin = Boolean((user as { isAdmin?: boolean } | null)?.isAdmin);
+  const isAdmin = Boolean(user?.isAdmin);
 
   const handleLogout = async () => {
     try {
@@ -53,7 +54,7 @@ export default function LandingNav() {
           {user ? (
             <>
               <Link
-                to={isAdmin ? '/admin/overview' : '/dashboard'}
+                to={getHomePath(user)}
                 className="inter rounded-full bg-gold px-3 py-1.5 text-sm font-bold text-deep-purple transition-colors hover:bg-lilac sm:px-5 sm:py-2"
               >
                 {isAdmin ? 'Acessar Painel' : 'Dashboard'}

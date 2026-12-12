@@ -29,7 +29,7 @@ export default function NewProfile() {
     { label: string; current: number; limit: number }[]
   >([]);
 
-  const isAdmin = Boolean((user as { isAdmin?: boolean } | null)?.isAdmin);
+  const isAdmin = Boolean(user?.isAdmin);
 
   useEffect(() => {
     if (!user) return;

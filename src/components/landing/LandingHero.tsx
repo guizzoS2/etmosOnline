@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
-import type { User } from '../../types';
+import type { AuthUser } from '../../types';
 import LandingCardFan from './LandingCardFan';
 import chibamba from '../../assets/chibamba.png';
+import { getHomePath } from '../../lib/authRedirect';
 
 type LandingHeroProps = {
-  user: User | null;
+  user: AuthUser | null;
 };
 
 export default function LandingHero({ user }: LandingHeroProps) {
@@ -32,10 +33,10 @@ export default function LandingHero({ user }: LandingHeroProps) {
           <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-start">
             {user ? (
               <Link
-                to={(user as { isAdmin?: boolean }).isAdmin ? '/admin/overview' : '/dashboard'}
+                to={getHomePath(user)}
                 className="inter rounded-md bg-gold px-8 py-3 text-center font-bold text-deep-purple transition-colors hover:bg-lilac"
               >
-                {(user as { isAdmin?: boolean }).isAdmin
+                {user.isAdmin
                   ? 'Acessar Painel'
                   : 'Acessar Dashboard'}
               </Link>

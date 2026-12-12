@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { getHomePath } from '../lib/authRedirect';
 
 // ---=== Page Imports ===---
 
@@ -60,7 +61,7 @@ const AdminOnlyRoute = ({ children }: { children: React.ReactNode }) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (!(user as any).isAdmin) {
+  if (!user.isAdmin) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -78,8 +79,8 @@ const RegularUserRoute = ({ children }: { children: React.ReactNode }) => {
     return <Navigate to="/login" replace />;
   }
 
-  if ((user as any).isAdmin) {
-    return <Navigate to="/admin/overview" replace />;
+  if (user.isAdmin) {
+    return <Navigate to={getHomePath(user)} replace />;
   }
 
   return children;
@@ -96,12 +97,7 @@ const SmartRedirect = () => {
     return <Navigate to="/login" replace />;
   }
 
-  // Smart redirect based on user type
-  if ((user as any).isAdmin) {
-    return <Navigate to="/admin/overview" replace />;
-  } else {
-    return <Navigate to="/dashboard" replace />;
-  }
+  return <Navigate to={getHomePath(user)} replace />;
 };
 
 // ---=== Main Router ===---

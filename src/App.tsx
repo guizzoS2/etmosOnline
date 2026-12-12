@@ -8,7 +8,7 @@ import MessengerDrawer, { MessengerFab } from './components/messenger/MessengerD
 
 function MessengerShell() {
   const { user } = useAuth();
-  const isAdmin = Boolean((user as { isAdmin?: boolean } | null)?.isAdmin);
+  const isAdmin = Boolean(user?.isAdmin);
   if (!user || isAdmin) return null;
   return (
     <>

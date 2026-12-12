@@ -9,6 +9,7 @@ import AuthLayout, {
   authLinkClass,
   authPrimaryBtnClass,
 } from '../components/auth/AuthLayout';
+import { getHomePath } from '../lib/authRedirect';
 
 export default function NewLogin() {
   const [email, setEmail] = useState('');
@@ -21,11 +22,7 @@ export default function NewLogin() {
 
   useEffect(() => {
     if (user) {
-      if ((user as { isAdmin?: boolean }).isAdmin) {
-        navigate('/admin/overview');
-      } else {
-        navigate('/dashboard');
-      }
+      navigate(getHomePath(user));
     }
   }, [user, navigate]);
 

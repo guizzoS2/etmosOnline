@@ -14,10 +14,10 @@ import {
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, collection, query, getDocs } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
-import type { User, WhitelistEntry } from '../types';
+import type { AuthUser, User, WhitelistEntry } from '../types';
 
 interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   loading: boolean;
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
@@ -47,7 +47,7 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   
   // Session timeout states
@@ -197,7 +197,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
               createdAt: new Date(),
               updatedAt: new Date(),
               isAdmin: true
-            } as User & { isAdmin: boolean });
+            });
             setLoading(false);
             return;
           }
@@ -205,7 +205,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           // For regular users, get user data from Firestore
           const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
           if (userDoc.exists()) {
-            const userData = userDoc.data() as User & { isActive?: boolean };
+            const userData = userDoc.data() as AuthUser;
             if (userData.isActive === false) {
               await signOut(auth);
               setUser(null);
@@ -250,10 +250,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       return entries.some(entry => 
         entry.email.toLowerCase() === email.toLowerCase() && entry.isActive
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error checking whitelist:', error);
       // If permissions error, throw a more user-friendly error
-      if (error.code === 'permission-denied' || error.message?.includes('insufficient permissions')) {
+      const { code, message } = (error ?? {}) as { code?: string; message?: string };
+      if (code === 'permission-denied' || message?.includes('insufficient permissions')) {
         throw new Error('Sistema de whitelist não configurado corretamente. Entre em contato com o administrador.');
       }
       throw new Error('Erro ao verificar autorização. Tente novamente.');
@@ -303,12 +304,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       ]);
 
       setUser(newUser);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error signing up:', error);
-      // Re-throw with the original message if it's our whitelist error
-      if (error.message && error.message.includes('não está autorizado')) {
-        throw error;
-      }
       throw error;
     }
   };
@@ -328,7 +325,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           createdAt: new Date(),
           updatedAt: new Date(),
           isAdmin: true
-        } as User & { isAdmin: boolean });
+        });
         startSessionTimers();
         return;
       }
@@ -343,7 +340,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       // Get user data from Firestore
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
       if (userDoc.exists()) {
-        const userData = userDoc.data() as User & { isActive?: boolean };
+        const userData = userDoc.data() as AuthUser;
         if (userData.isActive === false) {
           await signOut(auth);
           throw new Error('Esta conta foi desativada. Entre em contato com o administrador.');
@@ -356,12 +353,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         setUser(userData);
         startSessionTimers();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error signing in:', error);
-      // Re-throw with the original message if it's our whitelist error
-      if (error.message.includes('não está autorizado')) {
-        throw error;
-      }
       throw error;
     }
   };
@@ -436,7 +429,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setUser(updatedUser);
       
       // Prepare data for Firestore (remove undefined values)
-      const firestoreData: any = {
+      const firestoreData: Partial<Pick<User, 'displayName' | 'photoURL' | 'updatedAt'>> = {
         updatedAt: updatedUser.updatedAt,
       };
       

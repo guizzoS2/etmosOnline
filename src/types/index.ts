@@ -9,6 +9,9 @@ export interface User {
   updatedAt: Date;
 }
 
+/** The signed-in user as the app sees it: a profile plus the flags auth adds. */
+export type AuthUser = User & { isAdmin?: boolean; isActive?: boolean };
+
 export interface Character {
   id?: string;
   userId: string;

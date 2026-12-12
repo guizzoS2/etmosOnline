@@ -18,12 +18,7 @@ function AdminShellInner() {
   const location = useLocation();
   const { error } = useAdminDataContext();
 
-  const adminUser = user as {
-    id: string;
-    email?: string;
-    displayName?: string;
-    isAdmin?: boolean;
-  } | null;
+  const adminUser = user;
 
   useEffect(() => {
     if (!adminUser?.isAdmin) {
@@ -64,7 +59,7 @@ function AdminShellInner() {
 
 export default function NewAdminDashboard() {
   const { user } = useAuth();
-  const isAdmin = Boolean((user as { isAdmin?: boolean } | null)?.isAdmin);
+  const isAdmin = Boolean(user?.isAdmin);
 
   return (
     <AdminDataProvider enabled={isAdmin}>
