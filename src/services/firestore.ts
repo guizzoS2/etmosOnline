@@ -303,6 +303,17 @@ export const campaignService = {
     })) as Campaign[];
   },
 
+  // Campaigns the user runs or plays in, without duplicates
+  async getForUser(userId: string): Promise<Campaign[]> {
+    const [gmCampaigns, playerCampaigns] = await Promise.all([
+      this.getByGmId(userId),
+      this.getByPlayerId(userId),
+    ]);
+    const byId = new Map<string, Campaign>();
+    [...gmCampaigns, ...playerCampaigns].forEach((c) => byId.set(c.id!, c));
+    return [...byId.values()];
+  },
+
   // Update campaign
   async update(id: string, updates: Partial<Campaign>): Promise<void> {
     const docRef = doc(db, 'campaigns', id);

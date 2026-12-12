@@ -2,6 +2,13 @@
 
 Objetivo: sair de páginas monólito + rules incompletas + dualidade de serviços/contextos para um núcleo modular alinhado ao redesign Landing/Auth, sem over-engineering.
 
+## Status (dez/2026)
+
+- **Fase 0:** feita. `firestore.rules` cobre todas as coleções usadas (incluindo `creatures` e `chat_messages`) e fecha a auto-promoção a admin; testada no emulador. Órfãos removidos (`AdminContext`, `App.css`, `LandingFeatures` e outros). Falta: whitelist com ID = email (hoje a lista é legível sem login) e decidir sobre Storage (não usado no código).
+- **Fase 1:** parcial. `AuthUser` e `getHomePath` (`src/lib/authRedirect.ts`) feitos; sem `(user as any)`. Falta: `AppShell`/Header redesign.
+- **Fase 2:** feita. `NewDashboard.tsx` só orquestra; dados e ações em `hooks/useDashboardData.ts`.
+- **Fases 3–6:** pendentes.
+
 ---
 
 ## Fase 0 — Fundação (1–2 dias)
