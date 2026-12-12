@@ -42,3 +42,9 @@ out
 .firebase/
 firebase-debug.log
 firebase-debug.*.log
+# Added by code-review-graph
+.code-review-graph/
+# Impeccable (generated/local state)
+**/.impeccable/hook.cache.json
+.impeccable/live/
+.claude/skills/impeccable/scripts/bin/
