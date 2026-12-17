@@ -43,7 +43,7 @@ A tool made for Etmos specifically: its sheet (Alma/Corpo/Mente, ferimentos, est
 
 ## Brand Commitments
 
-- **Unofficial fan content.** Etmos belongs to its authors; the app must say so ("EtmosOnline is unofficial Fan Content") and must never present itself as official or imply endorsement.
+- **Unofficial fan content.** Etmos is a product of the publisher Balde Galáctico and its creators; the app must say so ("EtmosOnline is unofficial Fan Content") and must never present itself as official or imply endorsement.
 - Name: Etmos Online / EtmosOnline.
 - The Landing and Auth screens are the current visual reference (see `ai/design-system.md`); other screens still mix older styles.
 

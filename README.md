@@ -46,9 +46,28 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=seu-sender-id
 VITE_FIREBASE_APP_ID=seu-app-id
 ```
 
-4. Inicie o servidor de desenvolvimento:
+4. Inicie o servidor de desenvolvimento (ou use o modo emulador abaixo, sem `.env`):
 ```bash
 npm run dev
+```
+
+## 🧪 Rodar localmente com dados de exemplo (emulador)
+
+Não precisa de `.env` nem toca no Firebase real. Precisa de Java 21+.
+
+```bash
+npm run emulators        # terminal 1: Auth e Firestore locais
+npm run seed:emulator    # terminal 2: cria usuários, campanha, fichas, criaturas e chat
+npm run dev:emulator     # terminal 2: app em http://localhost:5173
+```
+
+Contas (senha `etmos123`): `ana@etmos.test` e `bruno@etmos.test` (jogadores), `mestre@etmos.test` (mestre), `admin@etmos.test` (admin), `carla@etmos.test` (desativada). Os dados somem ao parar os emuladores; rode o seed de novo.
+
+## ✅ Testes
+
+```bash
+npm test             # Vitest
+npm run test:rules   # regras do Firestore no emulador (Java 21+)
 ```
 
 ## 🎨 Design

@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:rules": "npx --yes firebase-tools emulators:exec --only firestore --project demo-etmos \"vitest run -c vitest.rules.config.ts\""
+    "test:rules": "npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-etmos \"vitest run -c vitest.rules.config.ts\"",
+    "dev:emulator": "vite --mode emulator",
+    "emulators": "npx --yes firebase-tools@15 emulators:start --only auth,firestore --project demo-etmos",
+    "seed:emulator": "node scripts/seed-emulator.mjs"
   },
   "dependencies": {
     "@types/node": "^22.15.21",
