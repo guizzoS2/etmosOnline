@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { FiDribbble } from 'react-icons/fi';
-import { sheetIconBtnGoldClass, sheetNumberInputClass } from './sheetClasses';
+import D6Icon from '../icons/D6Icon';
+import { sheetNumberInputClass, sheetPrimaryBtnClass } from './sheetClasses';
 
 type CustomDiceRollerProps = {
   onRoll: (
@@ -37,11 +37,10 @@ export default function CustomDiceRoller({ onRoll, isPublic }: CustomDiceRollerP
       <button
         type="button"
         onClick={handleRoll}
-        className={sheetIconBtnGoldClass}
-        title="Rolar 2d6 + modificador"
-        aria-label="Rolar dados"
+        className={`${sheetPrimaryBtnClass} min-h-11`}
       >
-        <FiDribbble size={16} />
+        <D6Icon size={18} />
+        Rolar
       </button>
     </div>
   );

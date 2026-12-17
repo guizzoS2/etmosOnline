@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { creatureService, campaignService, chatService } from '../services/firestore';
 import type { Creature, Campaign } from '../types';
-import { FiChevronLeft, FiList, FiDribbble } from 'react-icons/fi';
+import { FiChevronLeft, FiList } from 'react-icons/fi';
+import D6Icon from '../components/icons/D6Icon';
 import { useAuth } from '../contexts/AuthContext';
 import { BsStars } from 'react-icons/bs';
 import { getTimeAgo } from '../components/character-sheet/utils';
@@ -190,7 +191,7 @@ export default function CampaignCreatureSheet() {
                     </section>
                     
                     <section>
-                        <SectionTitle icon={<FiDribbble />} title="Rolagem Customizada" />
+                        <SectionTitle icon={<D6Icon />} title="Rolagem Customizada" />
                         <div className="mt-6 bg-[#1A1625] p-4 rounded-lg flex items-center justify-center gap-4">
                             <span className="font-bold text-lg">2d6 + </span>
                              <input 
@@ -201,7 +202,7 @@ export default function CampaignCreatureSheet() {
                                 placeholder="0"
                             />
                             <button onClick={handleCustomRoll} className="p-3 rounded-md bg-lilac text-white hover:bg-[#7B58BC]" title="Rolar 2d6 + modificador">
-                                <FiDribbble size={20} />
+                                <D6Icon size={20} />
                             </button>
                         </div>
                     </section>
@@ -268,7 +269,7 @@ const AttributeRoller: React.FC<{ label: string, value: number, color: 'red' | '
             <div className={`w-24 h-24 mx-auto rounded-full border-4 flex items-center justify-center relative ${colorClasses[color]}`}>
                 <span className="text-4xl font-bold">{value}</span>
                 <button onClick={onRoll} className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" title={`Rolar ${label}`}>
-                    <FiDribbble size={32} />
+                    <D6Icon size={32} />
                 </button>
             </div>
             <h4 className="mt-3 font-semibold text-gray-300">{label}</h4>

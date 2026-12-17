@@ -1,15 +1,19 @@
-import { FiMinus, FiPlus, FiDribbble } from 'react-icons/fi';
-import { sheetIconBtnClass, sheetLabelClass } from './sheetClasses';
+import { FiMinus, FiPlus } from 'react-icons/fi';
+import D6Icon from '../icons/D6Icon';
+import { sheetLabelClass } from './sheetClasses';
 
 type StatBlockProps = {
   label: string;
-  value: number | string;
+  value: number;
   onDecrement?: () => void;
   onIncrement?: () => void;
   onRoll?: () => void;
+  /** Shows the ± steppers; off during play so a stray tap can't change the stat. */
   editable?: boolean;
-  highlight?: boolean;
 };
+
+const stepperClass =
+  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-lilac/40 bg-[#0D0B14] text-soft-white transition-colors hover:border-gold hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac';
 
 export default function StatBlock({
   label,
@@ -18,56 +22,61 @@ export default function StatBlock({
   onIncrement,
   onRoll,
   editable = false,
-  highlight = false,
 }: StatBlockProps) {
+  const modifier = value >= 0 ? `+${value}` : `${value}`;
+
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-lilac/20 bg-[#1A1625] p-4">
-      <span className={sheetLabelClass}>{label}</span>
+    <div
+      className={`flex gap-3 rounded-xl border bg-[#1A1625] p-3 transition-colors sm:p-4 ${
+        editable
+          ? 'flex-col border-gold/40'
+          : 'items-center border-lilac/20 sm:flex-col sm:items-stretch'
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         {editable && onDecrement ? (
           <button
             type="button"
             onClick={onDecrement}
-            className={sheetIconBtnClass}
+            className={stepperClass}
             aria-label={`Diminuir ${label}`}
           >
-            <FiMinus size={14} />
+            <FiMinus size={16} />
           </button>
-        ) : (
-          <span className="w-8" aria-hidden />
-        )}
+        ) : null}
 
-        <span
-          className={`playfair-display min-w-[2.5rem] text-center text-3xl font-bold tabular-nums ${
-            highlight ? 'text-gold' : 'text-soft-white'
+        <div
+          className={`flex min-w-0 flex-1 items-baseline gap-3 ${
+            editable ? 'justify-center' : 'min-w-[5.5rem]'
           }`}
         >
-          {value}
-        </span>
+          <span className={sheetLabelClass}>{label}</span>
+          <span className="playfair-display text-3xl font-bold tabular-nums text-gold">{value}</span>
+        </div>
 
         {editable && onIncrement ? (
           <button
             type="button"
             onClick={onIncrement}
-            className={sheetIconBtnClass}
+            className={stepperClass}
             aria-label={`Aumentar ${label}`}
           >
-            <FiPlus size={14} />
+            <FiPlus size={16} />
           </button>
-        ) : (
-          <span className="w-8" aria-hidden />
-        )}
+        ) : null}
       </div>
 
-      {onRoll ? (
+      {onRoll && !editable ? (
         <button
           type="button"
           onClick={onRoll}
-          className="inter mt-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-lilac/30 bg-[#0D0B14] px-2 py-1.5 text-xs font-semibold text-lilac transition-colors hover:border-gold hover:text-gold"
-          title={`Rolar ${label}`}
+          className="inter inline-flex min-h-11 w-auto flex-1 items-center sm:w-full justify-center gap-2 rounded-lg bg-gold px-3 text-sm font-semibold text-deep-purple transition-colors active:bg-gold/80 [@media(hover:hover)]:hover:bg-lilac focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac"
         >
-          <FiDribbble size={14} />
-          2d6+{value}
+          <D6Icon size={18} />
+          <span>
+            Rolar {label}
+            <span className="font-normal opacity-80"> · 2d6{modifier}</span>
+          </span>
         </button>
       ) : null}
     </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FiDribbble, FiEye, FiEyeOff } from 'react-icons/fi';
+import { FiEye, FiEyeOff } from 'react-icons/fi';
+import D6Icon from '../../icons/D6Icon';
 import { chatService } from '../../../services/firestore';
 import {
   campaignInputClass,
@@ -83,7 +84,7 @@ export default function GmDiceRoller({ campaignId, userId, userName }: GmDiceRol
             onClick={rollDice}
             className={`${campaignPrimaryBtnClass} w-full py-3`}
           >
-            <FiDribbble /> Rolar 2d6 + Bônus
+            <D6Icon size={18} /> Rolar 2d6 + Bônus
           </button>
         </div>
       </div>
