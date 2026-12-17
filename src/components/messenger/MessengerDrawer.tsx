@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { FiMessageSquare, FiSend, FiShare2, FiUserPlus, FiX } from 'react-icons/fi';
+import { FiMail, FiSend, FiShare2, FiUserPlus, FiX } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useMessenger } from '../../contexts/MessengerContext';
 import {
@@ -497,10 +497,10 @@ export function MessengerFab() {
       type="button"
       onClick={() => openMessenger()}
       className="fixed bottom-5 right-5 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-gold/30 bg-lilac text-deep-purple shadow-2xl transition-colors hover:bg-gold"
-      title="Mensagens"
-      aria-label="Abrir mensagens"
+      title="Mensagens diretas"
+      aria-label="Abrir mensagens diretas"
     >
-      <FiMessageSquare size={20} />
+      <FiMail size={20} />
     </button>
   );
 }

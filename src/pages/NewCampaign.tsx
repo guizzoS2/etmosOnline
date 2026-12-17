@@ -187,12 +187,6 @@ export default function NewCampaign() {
 
   return (
     <div className="min-h-screen bg-[#0D0B14] font-sans text-gray-200">
-      {/* Prevent zoom on mobile - Note: This should ideally be in the document head */}
-      <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-      />
-
       <style>{`
         .touch-drag-over {
           background-color: rgba(212, 175, 55, 0.2) !important;

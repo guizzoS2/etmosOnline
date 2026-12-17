@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { FiEye, FiPlus, FiUserMinus } from 'react-icons/fi';
 import type { Character } from '../../types';
+import { useConfirm } from '../../hooks/useConfirm';
 
 type ParticipantListProps = {
   characters: Character[];
@@ -20,10 +21,26 @@ export default function ParticipantList({
 }: ParticipantListProps) {
   const navigate = useNavigate();
 
-  const handleRemoveOwnCharacter = async (characterId: string) => {
-    if (confirm('Remover seu personagem desta campanha?')) {
-      onRemoveCharacter(characterId);
-    }
+  const { confirm, dialog } = useConfirm();
+
+  /** Taking a character off the table never deletes the sheet. */
+  const requestRemove = async (character: Character) => {
+    const own = character.userId === currentUserId;
+    const ok = await confirm(
+      own
+        ? {
+            title: `Tirar ${character.nome} da campanha?`,
+            description: 'Seu personagem sai desta mesa. A ficha continua salva no seu painel.',
+            confirmLabel: 'Tirar da campanha',
+          }
+        : {
+            title: `Remover ${character.nome} da campanha?`,
+            description:
+              'O personagem sai desta mesa. A ficha continua na conta do jogador e pode voltar depois.',
+            confirmLabel: 'Remover da campanha',
+          }
+    );
+    if (ok) onRemoveCharacter(character.id!);
   };
 
   return (
@@ -53,11 +70,7 @@ export default function ParticipantList({
 
           const handleRemoveClick = (e: React.MouseEvent) => {
             e.stopPropagation(); // Prevent row click when clicking remove button
-            if (isOwner) {
-              onRemoveCharacter(character.id!);
-            } else {
-              handleRemoveOwnCharacter(character.id!);
-            }
+            void requestRemove(character);
           };
 
           return (
@@ -85,6 +98,7 @@ export default function ParticipantList({
                           ? `Remover ${character.nome} da campanha`
                           : 'Remover meu personagem da campanha'
                       }
+                      aria-label={`Remover ${character.nome} da campanha`}
                     >
                       <FiUserMinus size={14} />
                     </button>
@@ -141,11 +155,7 @@ export default function ParticipantList({
 
               const handleRemoveClick = (e: React.MouseEvent) => {
                 e.stopPropagation(); // Prevent row click when clicking remove button
-                if (isOwner) {
-                  onRemoveCharacter(character.id!);
-                } else {
-                  handleRemoveOwnCharacter(character.id!);
-                }
+                void requestRemove(character);
               };
 
               return (
@@ -180,6 +190,7 @@ export default function ParticipantList({
                               ? `Remover ${character.nome} da campanha`
                               : 'Remover meu personagem da campanha'
                           }
+                          aria-label={`Remover ${character.nome} da campanha`}
                         >
                           <FiUserMinus size={16} />
                         </button>
@@ -192,6 +203,7 @@ export default function ParticipantList({
           </tbody>
         </table>
       </div>
+      {dialog}
     </div>
   );
 }

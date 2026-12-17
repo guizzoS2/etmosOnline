@@ -50,8 +50,15 @@ export const SHEET_TABS: { id: SheetTabId; label: string }[] = [
   { id: 'biography', label: 'Biografia' },
 ];
 
+/**
+ * Where a roll went: the campaign chat, only to the GM, nowhere (the
+ * character is not in a campaign), or the chat could not be reached.
+ */
+export type RollDelivery = 'public' | 'gm' | 'local' | 'failed';
+
 export type DiceResult = {
   id: number;
+  delivery: RollDelivery;
   attribute: string;
   dice1: number;
   dice2: number;

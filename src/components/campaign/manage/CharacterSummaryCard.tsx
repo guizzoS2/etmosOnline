@@ -40,6 +40,7 @@ export default function CharacterSummaryCard({
             onClick={handleRemoveClick}
             className="rounded-full p-1 text-red-500 opacity-100 transition hover:bg-red-500/10 hover:text-red-400 lg:p-2 lg:opacity-0 lg:group-hover:opacity-100"
             title={removeTitle}
+            aria-label={`${removeTitle}: ${character.nome}`}
           >
             {removeIcon}
           </button>

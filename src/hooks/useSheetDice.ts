@@ -28,9 +28,12 @@ export function useSheetDice(
   const [results, setResults] = useState<DiceResult[]>([]);
 
   const record = async (roll: Roll) => {
+    const id = Date.now();
+    const inCampaign = Boolean(campaign?.id && character && user);
     setResults((prev) => [
       {
-        id: Date.now(),
+        id,
+        delivery: !inCampaign ? 'local' : roll.isPublic ? 'public' : 'gm',
         attribute: roll.attribute,
         dice1: roll.dice1,
         dice2: roll.dice2,
@@ -64,6 +67,7 @@ export function useSheetDice(
       await chatService.sendMessage(campaign.id, message);
     } catch (err) {
       console.error('Error sending dice roll to campaign chat:', err);
+      setResults((prev) => prev.map((r) => (r.id === id ? { ...r, delivery: 'failed' } : r)));
     }
   };
 

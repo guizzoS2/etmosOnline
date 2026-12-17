@@ -9,6 +9,7 @@ import {
   campaignTitleClass,
 } from '../campaignClasses';
 import CharacterSummaryCard from './CharacterSummaryCard';
+import { useConfirm } from '../../../hooks/useConfirm';
 
 type PlayersTabProps = {
   campaignId: string;
@@ -38,8 +39,11 @@ export default function PlayersTab({
 }: PlayersTabProps) {
   const navigate = useNavigate();
 
+  const { confirm, dialog } = useConfirm();
+
   return (
     <div className="space-y-6">
+      {dialog}
       <section className={campaignPanelClass}>
         <h2 className={`${campaignTitleClass} mb-4`}>Jogadores na Campanha</h2>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -48,10 +52,14 @@ export default function PlayersTab({
               key={character.id}
               character={character}
               onOpen={() => navigate(`/characters/${character.id}`)}
-              onRemove={() => {
-                if (confirm(`Remover ${character.nome} da campanha?`)) {
-                  onRemoveCharacter(character.id!);
-                }
+              onRemove={async () => {
+                const ok = await confirm({
+                  title: `Remover ${character.nome} da campanha?`,
+                  description:
+                    'O personagem sai desta mesa. A ficha continua na conta do jogador e pode voltar depois.',
+                  confirmLabel: 'Remover da campanha',
+                });
+                if (ok) onRemoveCharacter(character.id!);
               }}
               removeTitle="Remover personagem"
               removeIcon={<FiUserMinus size={14} />}
@@ -79,7 +87,14 @@ export default function PlayersTab({
               key={npc.id}
               character={npc}
               onOpen={() => navigate(`/characters/${npc.id}?campaignId=${campaignId}`)}
-              onRemove={() => onRemoveNpc(npc.id!)}
+              onRemove={async () => {
+                const ok = await confirm({
+                  title: `Remover ${npc.nome} dos NPCs?`,
+                  description: 'O NPC sai desta campanha. A ficha dele continua salva na sua conta.',
+                  confirmLabel: 'Remover NPC',
+                });
+                if (ok) onRemoveNpc(npc.id!);
+              }}
               removeTitle="Remover NPC"
               removeIcon={<FiTrash2 size={14} />}
             />
@@ -115,11 +130,17 @@ export default function PlayersTab({
               {u.userId !== gmId && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (confirm('Remover este usuário e todos os seus personagens?')) {
-                      onRemoveUser(u.userId);
-                    }
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: `Remover ${u.userName} da campanha?`,
+                      description: `${u.userName} deixa de ver esta mesa e ${
+                        u.characterCount === 1 ? 'o personagem dele sai' : `os ${u.characterCount} personagens dele saem`
+                      } da campanha. As fichas não são apagadas.`,
+                      confirmLabel: 'Remover jogador',
+                    });
+                    if (ok) onRemoveUser(u.userId);
                   }}
+                  aria-label={`Remover ${u.userName} da campanha`}
                   className="rounded-full p-2 text-red-500 transition hover:bg-red-500/10 hover:text-red-400"
                   title="Remover usuário"
                 >

@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom';
 import {
-  FiCheck,
   FiChevronLeft,
   FiEdit2,
   FiEye,
   FiEyeOff,
-  FiLoader,
   FiSave,
   FiX,
 } from 'react-icons/fi';
 import ResourceBar from './ResourceBar';
+import SaveIndicator from './SaveIndicator';
+import type { AutoSaveStatus } from '../../hooks/useAutoSave';
 import {
   calculateMaxEstresse,
   calculateMaxFerimentos,
@@ -22,7 +22,6 @@ import {
   sheetSecondaryBtnClass,
 } from './sheetClasses';
 
-type SaveStatus = 'idle' | 'saving' | 'success' | 'error';
 
 type CharacterHeaderProps = {
   character: Character;
@@ -31,7 +30,8 @@ type CharacterHeaderProps = {
   isEditingName: boolean;
   tempName: string;
   isRollPublic: boolean;
-  saveStatus: SaveStatus;
+  saveStatus: AutoSaveStatus;
+  lastSavedAt: Date | null;
   onTempNameChange: (value: string) => void;
   onNameEdit: () => void;
   onNameSave: () => void;
@@ -51,6 +51,7 @@ export default function CharacterHeader({
   tempName,
   isRollPublic,
   saveStatus,
+  lastSavedAt,
   onTempNameChange,
   onNameEdit,
   onNameSave,
@@ -152,42 +153,7 @@ export default function CharacterHeader({
             ) : null}
 
             {isOwner ? (
-              <button
-                type="button"
-                onClick={onForceSave}
-                className="inter inline-flex items-center gap-2 rounded-lg border border-lilac/30 bg-[#1A1625] px-3 py-2 text-sm font-semibold text-soft-white"
-                title={
-                  saveStatus === 'saving'
-                    ? 'Salvando...'
-                    : saveStatus === 'success'
-                      ? 'Salvo'
-                      : saveStatus === 'error'
-                        ? 'Erro ao salvar'
-                        : 'Auto-salvamento ativo — clique para forçar'
-                }
-              >
-                {saveStatus === 'saving' ? (
-                  <>
-                    <FiLoader className="animate-spin" size={16} />
-                    <span className="hidden sm:inline">Salvando...</span>
-                  </>
-                ) : saveStatus === 'success' ? (
-                  <>
-                    <FiCheck className="text-green-400" size={16} />
-                    <span className="hidden sm:inline text-green-400">Salvo</span>
-                  </>
-                ) : saveStatus === 'error' ? (
-                  <>
-                    <FiX className="text-red-300" size={16} />
-                    <span className="hidden sm:inline text-red-300">Erro</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-green-400" />
-                    <span className="hidden sm:inline text-gray-400">Auto-save</span>
-                  </>
-                )}
-              </button>
+              <SaveIndicator status={saveStatus} lastSavedAt={lastSavedAt} onRetry={onForceSave} />
             ) : null}
           </div>
         </div>

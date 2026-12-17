@@ -7,6 +7,7 @@ import {
   campaignTitleClass,
   entityCardClass,
 } from '../campaignClasses';
+import { useConfirm } from '../../../hooks/useConfirm';
 
 type CreaturesTabProps = {
   campaignId: string;
@@ -23,9 +24,11 @@ export default function CreaturesTab({
   onRemove,
 }: CreaturesTabProps) {
   const navigate = useNavigate();
+  const { confirm, dialog } = useConfirm();
 
   return (
     <section className={campaignPanelClass}>
+      {dialog}
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
         <button type="button" onClick={onAdd} className={campaignPrimaryBtnClass}>
           <FiPlus /> Adicionar Criatura
@@ -38,9 +41,14 @@ export default function CreaturesTab({
             navigate(`/campaigns/${campaignId}/creatures/${creature.id}`);
           };
 
-          const handleRemoveClick = (e: React.MouseEvent) => {
+          const handleRemoveClick = async (e: React.MouseEvent) => {
             e.stopPropagation();
-            onRemove(creature.id!);
+            const ok = await confirm({
+              title: `Tirar ${creature.nome} da campanha?`,
+              description: 'A criatura sai desta campanha. Ela continua no bestiário.',
+              confirmLabel: 'Tirar da campanha',
+            });
+            if (ok) onRemove(creature.id!);
           };
 
           return (
@@ -59,6 +67,7 @@ export default function CreaturesTab({
                     onClick={handleRemoveClick}
                     className="rounded-full p-1 text-red-500 opacity-100 transition hover:bg-red-500/10 hover:text-red-400 lg:p-2 lg:opacity-0 lg:group-hover:opacity-100"
                     title="Remover Criatura"
+                    aria-label={`Tirar ${creature.nome} da campanha`}
                   >
                     <FiTrash2 size={14} />
                   </button>

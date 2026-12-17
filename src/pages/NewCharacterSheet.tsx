@@ -57,9 +57,8 @@ export default function NewCharacterSheet() {
   }, [isNewCharacter]);
 
   const {
-    isSaving,
-    isSuccess,
-    error: autoSaveError,
+    status: saveStatus,
+    lastSavedAt,
     forceSave,
   } = useAutoSave({
     characterId: character?.id || null,
@@ -148,8 +147,6 @@ export default function NewCharacterSheet() {
     return '/dashboard';
   };
 
-  const saveStatus = isSaving ? 'saving' : isSuccess ? 'success' : autoSaveError ? 'error' : 'idle';
-
   if (loading) {
     return (
       <div className={`${sheetPageClass} flex items-center justify-center`}>
@@ -216,6 +213,7 @@ export default function NewCharacterSheet() {
             tempName={tempName}
             isRollPublic={isRollPublic}
             saveStatus={saveStatus}
+            lastSavedAt={lastSavedAt}
             onTempNameChange={setTempName}
             onNameEdit={handleNameEdit}
             onNameSave={handleNameSave}
@@ -288,7 +286,7 @@ export default function NewCharacterSheet() {
         </div>
       </main>
 
-      <DiceResultsDisplay results={dice.results} onClear={dice.clear} campaignInfo={campaignInfo} />
+      <DiceResultsDisplay results={dice.results} onClear={dice.clear} />
 
       {thresholdType ? (
         <ThresholdModal
