@@ -39,15 +39,6 @@ export default function ParticleCard({
   const dragPreviewRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
-  // Mobile tap interaction
-  const handleTap = (e: React.TouchEvent | React.MouseEvent) => {
-    if (isMobile && !isTableau && onTap) {
-      e.preventDefault();
-      e.stopPropagation();
-      onTap(card);
-    }
-  };
-
   // Enhanced drag start for reordering
   const handleDragStart = (e: React.DragEvent) => {
     if (isTableau && canReorder && index !== undefined && boardId) {
@@ -202,36 +193,49 @@ export default function ParticleCard({
     }
   };
 
+  const label = `${card.name} (${card.abbr}), ${card.category}`;
+  const image = { backgroundImage: `url(${particleImageMap[card.id]})`, ...style };
+
+  // In the drawer: a button that selects the card (any device, keyboard too);
+  // on desktop it can also be dragged onto a board.
+  if (!isTableau) {
+    return (
+      <button
+        type="button"
+        draggable={!isMobile && !!onDragStart}
+        onDragStart={!isMobile ? handleDragStart : undefined}
+        onClick={onTap ? () => onTap(card) : undefined}
+        aria-label={label}
+        aria-pressed={isSelected}
+        title={card.name}
+        className={`relative h-44 w-32 flex-shrink-0 rounded-lg bg-cover bg-center shadow-lg transition-transform duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-lilac ${
+          isMobile ? '' : 'cursor-grab hover:-translate-y-1 active:cursor-grabbing'
+        } ${isSelected ? 'ring-4 ring-gold' : ''}`}
+        style={image}
+      />
+    );
+  }
+
   return (
     <div
       ref={cardRef}
-      draggable={!isMobile && (!!onDragStart || (isTableau && canReorder))}
+      role="img"
+      aria-label={label}
+      draggable={!isMobile && canReorder}
       onDragStart={!isMobile ? handleDragStart : undefined}
-      onDragOver={!isMobile && isTableau && canReorder ? handleCardDragOver : undefined}
-      onDrop={!isMobile && isTableau && canReorder ? handleCardDrop : undefined}
-      onTouchStart={isMobile ? (onTap ? handleTap : handleTouchStart) : undefined}
-      onTouchMove={isMobile && !onTap ? handleTouchMove : undefined}
-      onTouchEnd={isMobile && !onTap ? handleTouchEnd : undefined}
-      onClick={!isMobile && onTap ? () => onTap(card) : undefined}
-      className={`
-        flex-shrink-0 bg-cover bg-center rounded-lg shadow-lg relative
-        origin-bottom transition-all duration-300 ease-out
-        ${
-          isTableau
-            ? `w-24 h-36 ${canReorder ? (isMobile ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing') : ''}`
-            : `w-32 h-44 ${isMobile ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'} ${!isMobile ? 'hover:z-20 hover:scale-105 hover:-translate-y-2' : ''}`
-        }
-        ${isDragging ? 'opacity-50' : ''}
-        ${isSelected ? 'ring-4 ring-gold shadow-gold-glow transform scale-105 -translate-y-2 z-20' : ''}
-      `}
-      style={{
-        backgroundImage: `url(${particleImageMap[card.id]})`,
-        ...style,
-      }}
+      onDragOver={!isMobile && canReorder ? handleCardDragOver : undefined}
+      onDrop={!isMobile && canReorder ? handleCardDrop : undefined}
+      onTouchStart={isMobile && canReorder ? handleTouchStart : undefined}
+      onTouchMove={isMobile && canReorder ? handleTouchMove : undefined}
+      onTouchEnd={isMobile && canReorder ? handleTouchEnd : undefined}
+      className={`relative h-36 w-24 flex-shrink-0 rounded-lg bg-cover bg-center shadow-lg transition-all duration-300 ease-out ${
+        canReorder ? (isMobile ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing') : ''
+      } ${isDragging ? 'opacity-50' : ''}`}
+      style={image}
       title={card.name}
-      data-drop-zone={isTableau && canReorder ? 'true' : undefined}
-      data-board-id={isTableau && canReorder ? boardId : undefined}
-      data-card-index={isTableau && canReorder ? index : undefined}
+      data-drop-zone={canReorder ? 'true' : undefined}
+      data-board-id={canReorder ? boardId : undefined}
+      data-card-index={canReorder ? index : undefined}
     />
   );
 }

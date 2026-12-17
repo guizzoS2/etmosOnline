@@ -10,6 +10,7 @@ import CampaignHeader from '../components/campaign/CampaignHeader';
 import MagicBoard from '../components/campaign/MagicBoard';
 import MagicDrawer from '../components/campaign/MagicDrawer';
 import ParticipantList from '../components/campaign/ParticipantList';
+import UndoToast from '../components/UndoToast';
 
 const GM_BOARD = 'gm';
 
@@ -30,6 +31,12 @@ export default function NewCampaign() {
   const [showAddCharacterModal, setShowAddCharacterModal] = useState(false);
   /** Card picked in the drawer on mobile, placed by tapping a board. */
   const [selectedCard, setSelectedCard] = useState<MagicCard | null>(null);
+  /** Last card taken off a board, offered back for a few seconds. */
+  const [removed, setRemoved] = useState<{ id: number; boardId: string; index: number; card: MagicCard } | null>(
+    null
+  );
+  /** Read out by screen readers after a card is placed or removed. */
+  const [announcement, setAnnouncement] = useState('');
 
   // The chat starts collapsed on small screens.
   useEffect(() => {
@@ -103,15 +110,32 @@ export default function NewCampaign() {
     }
   };
 
+  const boardTitle = (boardId: string) =>
+    boardId === GM_BOARD
+      ? 'Tabuleiro do Mestre'
+      : `Tabuleiro de ${campaignCharacters.find((c) => c.id === boardId)?.nome ?? 'personagem'}`;
+
   const handleRemoveCard = (boardId: string, cardIndex: number) => {
     const cards = [...(boards[boardId] || [])];
     if (cardIndex < 0 || cardIndex >= cards.length) return;
-    cards.splice(cardIndex, 1);
+    const [card] = cards.splice(cardIndex, 1);
+    setRemoved({ id: Date.now(), boardId, index: cardIndex, card });
+    setAnnouncement(`${card.name} removida do ${boardTitle(boardId)}.`);
     return saveBoard(boardId, cards);
   };
 
+  const undoRemove = () => {
+    if (!removed) return;
+    const cards = [...(boards[removed.boardId] || [])];
+    cards.splice(Math.min(removed.index, cards.length), 0, removed.card);
+    setAnnouncement(`${removed.card.name} voltou ao ${boardTitle(removed.boardId)}.`);
+    setRemoved(null);
+    return saveBoard(removed.boardId, cards);
+  };
+
   const handleDropCard = (boardId: string, card: MagicCard) => {
-    if (isMobile) setSelectedCard(null);
+    setSelectedCard(null);
+    setAnnouncement(`${card.name} colocada no ${boardTitle(boardId)}.`);
     return saveBoard(boardId, [...(boards[boardId] || []), card]);
   };
 
@@ -177,6 +201,11 @@ export default function NewCampaign() {
   }
 
   const isOwner = user?.id === campaign.gmId;
+  /** Boards the user may place a card on: the GM board for the GM, then their own characters. */
+  const placementTargets = [
+    ...(isOwner ? [{ id: GM_BOARD, title: 'Tabuleiro do Mestre' }] : []),
+    ...userCharacters.map((c) => ({ id: c.id!, title: c.nome })),
+  ];
   const boardProps = {
     onRemoveCard: handleRemoveCard,
     onDropCard: handleDropCard,
@@ -306,7 +335,21 @@ export default function NewCampaign() {
         isOwner={isOwner}
         onCardSelect={handleCardSelect}
         selectedCard={selectedCard}
+        placementTargets={placementTargets}
+        onPlace={handleBoardTap}
       />
+
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+      {removed ? (
+        <UndoToast
+          key={removed.id}
+          message={`${removed.card.name} removida`}
+          onUndo={() => void undoRemove()}
+          onDismiss={() => setRemoved(null)}
+        />
+      ) : null}
 
       {showAddCharacterModal && (
         <AddCharacterModal

@@ -22,8 +22,9 @@ export default function CampaignHeader({
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
           <Link
             to="/dashboard"
-            className="flex-shrink-0 rounded-full border border-lilac/30 bg-[#1A1625] p-2 text-soft-white transition-colors hover:border-gold hover:text-gold"
+            className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-lilac/30 bg-[#1A1625] text-soft-white transition-colors hover:border-gold hover:text-gold"
             title="Voltar ao Dashboard"
+            aria-label="Voltar ao Dashboard"
           >
             <FiChevronLeft size={20} />
           </Link>
@@ -51,7 +52,8 @@ export default function CampaignHeader({
           <button
             type="button"
             onClick={onToggleChat}
-            className="inter inline-flex items-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
+            aria-label="Chat da campanha"
+            className="inter inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
           >
             <FiMessageSquare size={16} />
             <span className="hidden sm:inline">Chat</span>
@@ -59,7 +61,8 @@ export default function CampaignHeader({
           <button
             type="button"
             onClick={onToggleDrawer}
-            className="inter inline-flex items-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
+            aria-label="Partículas"
+            className="inter inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
           >
             <FiBookOpen size={16} />
             <span className="hidden sm:inline">Partículas</span>
@@ -67,7 +70,8 @@ export default function CampaignHeader({
           {isOwner ? (
             <Link
               to={`/campaigns/${campaign.id}/manage`}
-              className="inter inline-flex items-center gap-1 rounded-lg bg-lilac px-2 py-2 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold sm:gap-2 sm:px-3 lg:px-4"
+              aria-label="Gerenciar campanha"
+              className="inter inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg bg-lilac px-2 py-2 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold sm:gap-2 sm:px-3 lg:px-4"
             >
               <FiSettings size={16} />
               <span className="hidden lg:inline">Gerenciar</span>
