@@ -7,8 +7,7 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import AddCharacterModal from '../components/campaign/AddCharacterModal';
 import CampaignChat from '../components/campaign/CampaignChat';
 import CampaignHeader from '../components/campaign/CampaignHeader';
-import MagicBoard from '../components/campaign/MagicBoard';
-import ParticipantList from '../components/campaign/ParticipantList';
+import Mesa, { GM_SEAT } from '../components/campaign/Mesa';
 import { buildRollSources } from '../components/campaign/rolls';
 import UndoToast from '../components/UndoToast';
 import StatusScreen from '../components/StatusScreen';
@@ -23,7 +22,7 @@ import ParticlePicker from '../components/campaign/ParticlePicker';
 import RollComposer from '../components/campaign/RollComposer';
 import RollPopover from '../components/campaign/RollPopover';
 
-const GM_BOARD = 'gm';
+const GM_BOARD = GM_SEAT;
 
 export default function NewCampaign() {
   const { campaignId } = useParams<{ campaignId: string }>();
@@ -98,10 +97,6 @@ export default function NewCampaign() {
     () => campaignCharacters.filter((c) => c.userId === user?.id),
     [campaignCharacters, user?.id]
   );
-  const otherCharacters = useMemo(
-    () => campaignCharacters.filter((c) => c.userId !== user?.id),
-    [campaignCharacters, user?.id]
-  );
 
   const isGM = Boolean(user?.id && campaign?.gmId === user.id);
 
@@ -150,23 +145,24 @@ export default function NewCampaign() {
     }
   };
 
-  const boardTitle = (boardId: string) =>
+  /** "do Mestre" / "de Lia": the seat a card went to or came from. */
+  const ofSeat = (boardId: string) =>
     boardId === GM_BOARD
-      ? 'Tabuleiro do Mestre'
-      : `Tabuleiro de ${campaignCharacters.find((c) => c.id === boardId)?.nome ?? 'personagem'}`;
+      ? 'do Mestre'
+      : `de ${campaignCharacters.find((c) => c.id === boardId)?.nome ?? 'personagem'}`;
 
   const handleRemoveCard = (boardId: string, cardIndex: number) => {
     const cards = [...(boards[boardId] || [])];
     if (cardIndex < 0 || cardIndex >= cards.length) return;
     const [card] = cards.splice(cardIndex, 1);
-    setAnnouncement(`${card.name} removida do ${boardTitle(boardId)}.`);
+    setAnnouncement(`${card.name} removida da frente ${ofSeat(boardId)}.`);
     setToast({
       id: Date.now(),
       message: `${card.name} removida`,
       onUndo: () => {
         const now = [...(boardsRef.current[boardId] || [])];
         now.splice(Math.min(cardIndex, now.length), 0, card);
-        setAnnouncement(`${card.name} voltou ao ${boardTitle(boardId)}.`);
+        setAnnouncement(`${card.name} voltou para a frente ${ofSeat(boardId)}.`);
         setToast(null);
         void saveBoard(boardId, now);
       },
@@ -176,18 +172,18 @@ export default function NewCampaign() {
 
   const handleDropCard = (boardId: string, card: MagicCard) => {
     const index = (boards[boardId] || []).length;
-    const title = boardTitle(boardId);
+    const seat = ofSeat(boardId);
     setSelectedCard(null);
-    setAnnouncement(`${card.name} colocada no ${title}.`);
+    setAnnouncement(`${card.name} colocada diante ${seat}.`);
     setHighlight({ id: Date.now(), boardId, index });
     setToast({
       id: Date.now(),
-      message: `${card.name} colocada no ${title}`,
+      message: `${card.name} colocada diante ${seat}`,
       onUndo: () => {
         const now = [...(boardsRef.current[boardId] || [])];
         if (now[index]?.id !== card.id) return setToast(null);
         now.splice(index, 1);
-        setAnnouncement(`${card.name} tirada do ${title}.`);
+        setAnnouncement(`${card.name} tirada da frente ${seat}.`);
         setToast(null);
         void saveBoard(boardId, now);
       },
@@ -333,7 +329,7 @@ export default function NewCampaign() {
   const isOwner = user?.id === campaign.gmId;
   /** Boards the user may place a card on: the GM board for the GM, then their own characters. */
   const placementTargets = [
-    ...(isOwner ? [{ id: GM_BOARD, title: 'Tabuleiro do Mestre' }] : []),
+    ...(isOwner ? [{ id: GM_BOARD, title: 'Mestre' }] : []),
     ...userCharacters.map((c) => ({ id: c.id!, title: c.nome })),
   ];
   const boardProps = {
@@ -344,63 +340,17 @@ export default function NewCampaign() {
     onTapBoard: handleBoardTap,
   };
   const highlightFor = (boardId: string) => (highlight?.boardId === boardId ? highlight.index : null);
-
-  const boardList = (
-    <div className="space-y-4">
-      {/* 1. GM board, visible to everyone */}
-      <MagicBoard
-        boardId={GM_BOARD}
-        cards={boards[GM_BOARD]}
-        title="Tabuleiro do Mestre"
-        canRemove={isOwner}
-        canDrop={isOwner}
-        canReorder={isOwner}
-        highlightIndex={highlightFor(GM_BOARD)}
-        {...boardProps}
-      />
-
-      {/* 2. The user's own character boards */}
-      {userCharacters.map((char) => (
-        <MagicBoard
-          key={`user-${char.id}`}
-          boardId={char.id!}
-          cards={boards[char.id!] || []}
-          title={`Tabuleiro de ${char.nome}`}
-          canRemove
-          canDrop
-          canReorder
-          highlightIndex={highlightFor(char.id!)}
-          {...boardProps}
-        />
-      ))}
-
-      {/* 3. Everyone else's boards */}
-      {otherCharacters.map((char) => (
-        <MagicBoard
-          key={`other-${char.id}`}
-          boardId={char.id!}
-          cards={boards[char.id!] || []}
-          title={`Tabuleiro de ${char.nome}`}
-          canRemove={isOwner}
-          canDrop={false}
-          canReorder={isOwner}
-          highlightIndex={highlightFor(char.id!)}
-          {...boardProps}
-        />
-      ))}
-    </div>
-  );
-
-  const participantList = (
-    <ParticipantList
-      characters={campaignCharacters}
-      isOwner={isOwner}
-      currentUserId={user?.id}
-      onAddCharacter={() => setShowAddCharacterModal(true)}
-      onRemoveCharacter={handleRemoveCharacter}
-      npcIds={campaign.npcIds}
-    />
-  );
+  const mesaProps = {
+    characters: campaignCharacters,
+    npcIds: campaign.npcIds || [],
+    isOwner,
+    currentUserId: user?.id,
+    boards,
+    board: boardProps,
+    highlightFor,
+    onAddCharacter: () => setShowAddCharacterModal(true),
+    onRemoveCharacter: handleRemoveCharacter,
+  };
 
   const chatProps = {
     campaignId: campaign.id!,
@@ -480,12 +430,11 @@ export default function NewCampaign() {
           }`}
         >
           {mobileTab === 'mesa' ? (
-            <section aria-labelledby="mesa-title" className="space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <h2 id="mesa-title" className="playfair-display text-lg font-bold text-gold">
-                  Tabuleiros
-                </h2>
-                {placementTargets.length > 0 ? (
+            <Mesa
+              {...mesaProps}
+              onPlaceHere={openPicker}
+              action={
+                placementTargets.length > 0 ? (
                   <button
                     type="button"
                     onClick={openPicker}
@@ -493,25 +442,10 @@ export default function NewCampaign() {
                   >
                     Colocar partícula
                   </button>
-                ) : null}
-              </div>
-              {!isOwner && userCharacters.length === 0 ? (
-                <div className="inter flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-lilac/30 p-4 text-sm text-gray-300">
-                  <p>Você ainda não tem personagem nesta campanha.</p>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddCharacterModal(true)}
-                    className="inter min-h-11 rounded-lg border border-lilac/40 px-4 font-semibold text-soft-white"
-                  >
-                    Adicionar personagem
-                  </button>
-                </div>
-              ) : null}
-              {boardList}
-            </section>
+                ) : null
+              }
+            />
           ) : null}
-
-          {mobileTab === 'personagens' ? participantList : null}
 
           {/* Mounted on every tab so new messages are counted while it is hidden. */}
           <CampaignChat
@@ -627,18 +561,7 @@ export default function NewCampaign() {
             }`}
           >
             <div className="scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent flex h-full max-h-[calc(100vh-8rem)] min-w-0 flex-col gap-4 overflow-y-auto lg:gap-6">
-              {participantList}
-
-              <section
-                id="mesa-boards"
-                aria-labelledby="mesa-boards-title"
-                className="scroll-mt-2 rounded-lg bg-[#1A1625] p-4"
-              >
-                <h2 id="mesa-boards-title" className="playfair-display mb-4 text-lg font-bold text-gold">
-                  Tabuleiros de Partículas
-                </h2>
-                {boardList}
-              </section>
+              <Mesa {...mesaProps} />
             </div>
 
             <div className={sidePanel ? 'h-full max-h-[calc(100vh-8rem)] min-h-0' : 'hidden'}>

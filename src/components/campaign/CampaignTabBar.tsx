@@ -1,11 +1,10 @@
-import { FiGrid, FiMessageSquare, FiUsers } from 'react-icons/fi';
+import { FiGrid, FiMessageSquare } from 'react-icons/fi';
 
-export type CampaignTab = 'mesa' | 'chat' | 'personagens';
+export type CampaignTab = 'mesa' | 'chat';
 
 const TABS: { id: CampaignTab; label: string; Icon: typeof FiGrid }[] = [
   { id: 'mesa', label: 'Mesa', Icon: FiGrid },
   { id: 'chat', label: 'Chat', Icon: FiMessageSquare },
-  { id: 'personagens', label: 'Personagens', Icon: FiUsers },
 ];
 
 type CampaignTabBarProps = {
@@ -21,7 +20,7 @@ export default function CampaignTabBar({ active, onChange, unreadChat }: Campaig
       aria-label="Seções da mesa"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-lilac/20 bg-[#0D0B14] pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-3">
+      <div className="mx-auto grid max-w-lg grid-cols-2">
         {TABS.map(({ id, label, Icon }) => {
           const selected = id === active;
           const unread = id === 'chat' && !selected ? unreadChat : 0;

@@ -288,16 +288,14 @@ export default function ParticlePicker({
               </div>
             ) : (
               <p className="inter text-sm text-gray-300">
-                {isPanel
-                  ? 'Você ainda não tem tabuleiro nesta campanha. Adicione um personagem à campanha.'
-                  : 'Você ainda não tem tabuleiro nesta campanha. Adicione um personagem na aba Personagens.'}
+                Você ainda não tem lugar nesta mesa. Adicione um personagem pela cadeira vazia no fim da Mesa.
               </p>
             )}
           </>
         ) : (
           <p className="inter py-2.5 text-center text-sm text-gray-300">
             {isPanel
-              ? 'Clique numa partícula e escolha o tabuleiro, ou arraste-a até ele.'
+              ? 'Clique numa partícula e escolha onde colocá-la, ou arraste-a até um assento seu.'
               : 'Toque numa partícula para escolher onde colocá-la.'}
           </p>
         )}
