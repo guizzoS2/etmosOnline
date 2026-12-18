@@ -36,6 +36,7 @@ export default function ParticipantList({
   const isNpc = (c: Character) => npcIds.includes(c.id!);
   // Players first, then NPCs; each keeps the order it came in.
   const ordered = [...characters].sort((a, b) => Number(isNpc(a)) - Number(isNpc(b)));
+  const hasOwnCharacter = characters.some((c) => c.userId === currentUserId && !isNpc(c));
   /** Players see an NPC's name, not how hurt or stressed it is. */
   const showsHealth = (c: Character) => isOwner || !isNpc(c);
   const { confirm, dialog } = useConfirm();
@@ -67,11 +68,17 @@ export default function ParticipantList({
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-4">
         <h3 className="text-lg font-bold text-gold">Personagens na Campanha</h3>
         <button
+          type="button"
           onClick={onAddCharacter}
-          className="inter flex min-h-11 items-center justify-center gap-2 rounded-lg bg-lilac px-3 py-1.5 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold sm:justify-start"
+          className={`inter flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors sm:justify-start ${
+            // Once you have someone at the table, adding another is no longer the main thing to do.
+            hasOwnCharacter
+              ? 'border border-lilac/40 bg-[#110E1B] text-soft-white hover:border-gold hover:text-gold'
+              : 'bg-lilac text-deep-purple hover:bg-gold'
+          }`}
         >
-          <FiPlus size={16} />
-          <span className="sm:inline">Novo Personagem</span>
+          <FiPlus size={16} aria-hidden />
+          Adicionar personagem
         </button>
       </div>
 

@@ -22,7 +22,7 @@ export default function Header() {
           to="/dashboard"
           className="playfair-display shrink-0 text-lg font-bold tracking-wide text-soft-white sm:text-xl"
         >
-          Etmos RPG
+          Etmos Online
         </Link>
 
         <nav

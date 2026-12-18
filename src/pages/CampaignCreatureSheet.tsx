@@ -124,7 +124,7 @@ export default function CampaignCreatureSheet() {
 
         let rollerDisplayName = user.displayName || 'Usuário';
         if (campaign.gmId && user.id === campaign.gmId) {
-            rollerDisplayName = 'GM';
+            rollerDisplayName = 'Mestre';
         }
         const formattedAuthor = `${creature.nome} (${rollerDisplayName})`;
 

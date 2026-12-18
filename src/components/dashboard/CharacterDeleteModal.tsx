@@ -59,7 +59,7 @@ export default function CharacterDeleteModal({
         </header>
 
         <p className="inter rounded-lg border border-red-500/40 bg-[#1A1625] px-3 py-3 text-sm leading-relaxed text-gray-300">
-          Tem certeza que deseja deletar o personagem{' '}
+          Tem certeza que deseja excluir o personagem{' '}
           <strong className="text-gold">{characterName}</strong>?
         </p>
 
@@ -78,7 +78,7 @@ export default function CharacterDeleteModal({
             disabled={loading}
             className="inter rounded-lg border border-red-500/40 bg-red-700 px-4 py-2 text-sm font-semibold text-soft-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:bg-[#1A1625] disabled:text-gray-500"
           >
-            {loading ? 'Deletando...' : 'Deletar Personagem'}
+            {loading ? 'Excluindo...' : 'Excluir personagem'}
           </button>
         </div>
       </div>

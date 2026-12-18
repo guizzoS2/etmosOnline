@@ -71,7 +71,7 @@ export default function OverviewDashboard({ users, loading }: OverviewDashboardP
             icon={<FiMap size={22} />}
             title="Campanhas"
             value={totalCampaigns}
-            description="Campanhas com GM registrado"
+            description="Campanhas com Mestre registrado"
           />
           <StatCard
             icon={<FiUsers size={22} />}

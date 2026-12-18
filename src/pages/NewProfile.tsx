@@ -48,7 +48,7 @@ export default function NewProfile() {
             limit: limits.characterLimit,
           },
           {
-            label: 'Campanhas (GM)',
+            label: 'Campanhas como Mestre',
             current: gmCampaigns.length,
             limit: limits.campaignLimit,
           },

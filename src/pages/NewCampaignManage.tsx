@@ -100,7 +100,7 @@ export default function NewCampaignManage() {
     } catch (err) {
       console.error('Failed to delete campaign:', err);
       setIsDeleteModalOpen(false);
-      notify('Não deu para deletar a campanha. Confira a conexão e tente de novo.');
+      notify('Não deu para excluir a campanha. Confira a conexão e tente de novo.');
     }
   };
 

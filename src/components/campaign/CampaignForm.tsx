@@ -158,9 +158,9 @@ export default function CampaignForm({
       </div>
 
       <div className={campaignNestedClass}>
-        <h3 className={`${campaignTitleClass} mb-4 text-base`}>Lore / descrição</h3>
+        <h3 className={`${campaignTitleClass} mb-4 text-base`}>Sinopse</h3>
         <label htmlFor="campaign-form-desc" className={campaignLabelClass}>
-          Sinopse da mesa
+          O que os jogadores leem na mesa e no mural
         </label>
         <textarea
           id="campaign-form-desc"

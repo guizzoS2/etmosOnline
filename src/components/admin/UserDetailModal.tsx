@@ -50,7 +50,7 @@ export default function UserDetailModal({ user, onClose, onUpdated }: UserDetail
     'purge-content': {
       title: 'Apagar personagens e campanhas?',
       description:
-        'Esta ação remove permanentemente personagens e campanhas onde o usuário é GM. Não pode ser desfeita.',
+        'Esta ação remove permanentemente personagens e campanhas em que o usuário é Mestre. Não pode ser desfeita.',
       confirmLabel: 'Apagar conteúdo',
       tone: 'danger',
     },

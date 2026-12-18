@@ -77,7 +77,7 @@ export default function NewDashboard() {
       setCharacterToDelete(null);
     } catch (error) {
       console.error('Error deleting character:', error);
-      window.alert('Erro ao deletar personagem. Tente novamente.');
+      window.alert('Não deu para excluir o personagem. Confira a conexão e tente de novo.');
     } finally {
       setIsDeleting(false);
     }

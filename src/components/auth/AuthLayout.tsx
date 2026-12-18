@@ -39,7 +39,7 @@ export default function AuthLayout({ title, subtitle, children }: AuthLayoutProp
             to="/"
             className="playfair-display text-sm font-bold uppercase tracking-[0.2em] text-lilac transition-colors hover:text-gold"
           >
-            Etmos RPG
+            Etmos Online
           </Link>
           <h1 className="playfair-display mt-3 text-3xl font-bold text-soft-white sm:text-4xl">
             {title}

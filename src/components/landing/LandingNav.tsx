@@ -23,7 +23,7 @@ export default function LandingNav() {
           to="/"
           className="playfair-display flex-shrink-0 text-lg font-bold tracking-wide text-soft-white sm:text-xl"
         >
-          Etmos RPG
+          Etmos Online
         </Link>
 
         <nav

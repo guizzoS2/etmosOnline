@@ -50,7 +50,7 @@ export default function CampaignRequestsPanel({ campaignId }: CampaignRequestsPa
       <div>
         <h2 className={campaignTitleClass}>Solicitações de ingresso</h2>
         <p className="inter mt-1 text-sm text-gray-400">
-          Pedidos pendentes do mural público. Aceitar usa transação com limite de vagas.
+          Pedidos feitos pelo mural. Ao aceitar, a pessoa entra na mesa se ainda houver vaga.
         </p>
       </div>
 

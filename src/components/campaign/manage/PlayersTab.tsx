@@ -118,11 +118,11 @@ export default function PlayersTab({
                     {u.userName}{' '}
                     {u.userId === gmId && (
                       <span className="inter ml-1 rounded-full border border-gold/40 bg-[#0D0B14] px-1.5 py-0.5 text-xs text-gold">
-                        GM
+                        Mestre
                       </span>
                     )}
                   </p>
-                  <p className="inter text-xs text-gray-400">{u.characterCount} personagem(s)</p>
+                  <p className="inter text-xs text-gray-400">{u.characterCount === 1 ? '1 personagem' : `${u.characterCount} personagens`}</p>
                 </div>
               </div>
               {u.userId !== gmId && (

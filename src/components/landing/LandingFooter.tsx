@@ -6,11 +6,11 @@ export default function LandingFooter() {
       <div className="mx-auto grid max-w-7xl gap-8 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2 lg:col-span-1">
           <Link to="/" className="playfair-display text-xl font-bold text-soft-white">
-            Etmos RPG
+            Etmos Online
           </Link>
           <p className="inter mt-3 text-sm leading-relaxed text-gray-400">
-            Produto da editora Balde Galáctico e seus respectivos criadores. Todos os direitos
-            reservados.
+            Etmos Online é conteúdo de fã não oficial, sem vínculo com a editora. Etmos é um
+            produto da editora Balde Galáctico e de seus criadores.
           </p>
         </div>
 

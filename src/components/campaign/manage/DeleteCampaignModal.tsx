@@ -15,10 +15,10 @@ export default function DeleteCampaignModal({
   onConfirm,
 }: DeleteCampaignModalProps) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Deletar Campanha?">
+    <Modal isOpen={isOpen} onClose={onClose} title="Excluir campanha?">
       <div className="space-y-4">
         <p className="inter text-gray-300">
-          Você tem certeza que quer deletar a campanha{' '}
+          Você tem certeza que quer excluir a campanha{' '}
           <strong className="font-bold">{campaignName}</strong>? Esta ação é irreversível.
         </p>
         <div className="flex justify-end gap-4 pt-4">
@@ -30,7 +30,7 @@ export default function DeleteCampaignModal({
             onClick={onConfirm}
             className="inter inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700"
           >
-            Sim, Deletar
+            Sim, excluir
           </button>
         </div>
       </div>

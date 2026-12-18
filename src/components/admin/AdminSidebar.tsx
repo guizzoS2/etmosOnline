@@ -26,7 +26,7 @@ export default function AdminSidebar({ adminName, adminEmail, onLogout }: AdminS
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-lilac/20 bg-[#110E1B] shadow-2xl">
       <div className="border-b border-lilac/20 px-5 py-6">
-        <p className="playfair-display text-xl font-bold text-soft-white">Etmos RPG</p>
+        <p className="playfair-display text-xl font-bold text-soft-white">Etmos Online</p>
         <p className="inter mt-1 text-xs font-semibold uppercase tracking-wider text-lilac">
           Admin Console
         </p>

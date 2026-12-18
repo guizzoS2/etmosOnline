@@ -52,7 +52,7 @@ export default function OverviewTab({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <section className={campaignPanelClass}>
-        <h2 className={`${campaignTitleClass} mb-4`}>Lore da Campanha</h2>
+        <h2 className={`${campaignTitleClass} mb-4`}>Sinopse</h2>
         <div className={campaignNestedClass}>
           <p className="inter whitespace-pre-wrap text-sm leading-relaxed text-gray-300">
             {description || 'Nenhuma descrição definida.'}
@@ -105,7 +105,7 @@ export default function OverviewTab({
       <section className={`${campaignPanelClass} lg:col-span-2`}>
         <h2 className={`${campaignTitleClass} mb-2`}>Rolagens</h2>
         <p className="inter mb-4 text-sm text-gray-400">
-          Role por criaturas, NPCs ou uma rolagem livre no rodapé do chat da mesa. Rolagens
+          Role por criaturas, NPCs ou uma rolagem livre com o botão Rolar da mesa. Rolagens
           secretas só aparecem para você.
         </p>
         <Link
@@ -113,7 +113,7 @@ export default function OverviewTab({
           className="inter inline-flex min-h-11 items-center gap-2 rounded-lg bg-gold px-4 text-sm font-semibold text-deep-purple transition-colors hover:bg-lilac"
         >
           <D6Icon size={18} />
-          Rolar no chat da mesa
+          Rolar na mesa
         </Link>
       </section>
     </div>

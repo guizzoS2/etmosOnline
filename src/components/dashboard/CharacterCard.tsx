@@ -88,8 +88,8 @@ export default function CharacterCard({ character, onOpen, onDelete }: Character
         type="button"
         onClick={() => onDelete(character)}
         className="absolute right-2 top-2 z-10 rounded-lg border border-red-500/30 bg-[#0D0B14]/90 p-2 text-red-300 opacity-100 transition-colors hover:border-red-400 hover:bg-red-900/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 sm:opacity-0 sm:group-hover:opacity-100"
-        title="Deletar personagem"
-        aria-label={`Deletar ${character.nome}`}
+        title="Excluir personagem"
+        aria-label={`Excluir ${character.nome}`}
       >
         <FiTrash2 size={14} />
       </button>

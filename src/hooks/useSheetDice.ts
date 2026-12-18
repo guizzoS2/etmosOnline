@@ -46,7 +46,7 @@ export function useSheetDice(
 
     if (!campaign?.id || !character || !user) return;
 
-    const roller = user.id === campaign.gmId ? 'GM' : user.displayName || 'Jogador';
+    const roller = user.id === campaign.gmId ? 'Mestre' : user.displayName || 'Jogador';
     const message: Omit<ChatMessage, 'id' | 'campaignId' | 'timestamp'> = {
       userId: user.id,
       userName: `${character.nome || 'Personagem'} (${roller})`,
