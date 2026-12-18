@@ -49,6 +49,13 @@ service cloud.firestore {
       return changedKeys().hasOnly(keys);
     }
 
+    /** A nested resource ({current, max, modifier}) keeps everything but `current`. */
+    function onlyCurrentChanged(field) {
+      return !(field in request.resource.data) ||
+        (field in resource.data &&
+          request.resource.data[field].diff(resource.data[field]).affectedKeys().hasOnly(['current']));
+    }
+
     // ---------------------------------------------------------------- users
     // The owner edits their own profile but never the flags the admin controls.
     match /users/{userId} {
@@ -118,6 +125,11 @@ service cloud.firestore {
         // GM removes a character from the campaign or moves its board cards.
         (isCampaignGM(resource.data.get('campaignId', '')) &&
           onlyChanges(['campaignId', 'activeCards', 'updatedAt'])) ||
+        // GM applies Estresse and Ferimentos from the table: the current value only.
+        (isCampaignGM(resource.data.get('campaignId', '')) &&
+          onlyChanges(['fadiga', 'ferimentos', 'updatedAt']) &&
+          onlyCurrentChanged('fadiga') &&
+          onlyCurrentChanged('ferimentos')) ||
         // Campaign members move cards on a character board.
         (isCampaignMember(resource.data.get('campaignId', '')) &&
           onlyChanges(['activeCards', 'updatedAt']))

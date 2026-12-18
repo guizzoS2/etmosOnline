@@ -7,10 +7,11 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import AddCharacterModal from '../components/campaign/AddCharacterModal';
 import CampaignChat from '../components/campaign/CampaignChat';
 import CampaignHeader from '../components/campaign/CampaignHeader';
-import Mesa, { GM_SEAT } from '../components/campaign/Mesa';
+import Mesa, { GM_SEAT, type HealthKind } from '../components/campaign/Mesa';
 import { buildRollSources } from '../components/campaign/rolls';
 import UndoToast from '../components/UndoToast';
 import StatusScreen from '../components/StatusScreen';
+import { resourceMaxima } from '../components/character-sheet/utils';
 import {
   campaignPrimaryBtnClass,
   campaignSecondaryBtnClass,
@@ -112,17 +113,21 @@ export default function NewCampaign() {
     return creatureService.onAllCreaturesChange(user.id, setVisibleCreatures);
   }, [isGM, user?.id]);
 
+  const campaignCreatures = useMemo(() => {
+    const creatureIds = campaign?.creatureIds || [];
+    return visibleCreatures.filter((c) => creatureIds.includes(c.id!));
+  }, [visibleCreatures, campaign?.creatureIds]);
+
   const rollSources = useMemo(() => {
     const npcIds = campaign?.npcIds || [];
-    const creatureIds = campaign?.creatureIds || [];
     return buildRollSources({
       isGM,
       // An NPC sits in the campaign under the GM's account; list it once, as an NPC.
       characters: userCharacters.filter((c) => !npcIds.includes(c.id!)),
       npcs: allUserCharacters.filter((c) => npcIds.includes(c.id!)),
-      creatures: visibleCreatures.filter((c) => creatureIds.includes(c.id!)),
+      creatures: campaignCreatures,
     });
-  }, [isGM, userCharacters, allUserCharacters, visibleCreatures, campaign?.npcIds, campaign?.creatureIds]);
+  }, [isGM, userCharacters, allUserCharacters, campaignCreatures, campaign?.npcIds]);
 
   /** Cards on each board, keyed by character id plus the GM board. */
   const boards = useMemo(() => {
@@ -274,6 +279,93 @@ export default function NewCampaign() {
     );
   };
 
+  /**
+   * One step of Estresse or Ferimentos from the table, with Desfazer. Steps on the
+   * same bar while its notice is up fold into one undo, back to the first value.
+   */
+  const lastHealthStep = useRef<{ key: string; from: number; toastId: number } | null>(null);
+  const stepHealth = (
+    key: string,
+    name: string,
+    label: string,
+    current: number,
+    to: number,
+    write: (value: number) => Promise<void>
+  ) => {
+    if (to === current) return;
+    const prev = lastHealthStep.current;
+    const from = prev && prev.key === key && prev.toastId === toast?.id ? prev.from : current;
+    const toastId = Date.now();
+    lastHealthStep.current = { key, from, toastId };
+    const failure = `Não deu para mudar ${label} de ${name}`;
+    const save = (value: number) =>
+      write(value).catch((err) => {
+        console.error('Error saving health:', err);
+        lastHealthStep.current = null;
+        setToast({ id: Date.now(), message: failure, onUndo: () => void save(value), actionLabel: 'Tentar de novo' });
+      });
+    setAnnouncement(`${name}: ${label} ${to}.`);
+    setToast({
+      id: toastId,
+      message: `${name} · ${label}: ${from} → ${to}`,
+      onUndo: () => {
+        lastHealthStep.current = null;
+        setToast(null);
+        setAnnouncement(`${name}: ${label} ${from}.`);
+        void save(from);
+      },
+    });
+    void save(to);
+  };
+
+  const handleAdjustCharacter = (character: Character, kind: HealthKind, delta: 1 | -1) => {
+    const field = kind === 'estresse' ? 'fadiga' : 'ferimentos';
+    const current = character[field].current;
+    const max = resourceMaxima(character);
+    // Same limits as the sheet: wounds stop 4 past the maximum, stress has no cap.
+    const to =
+      delta < 0
+        ? Math.max(0, current - 1)
+        : kind === 'ferimentos' && current >= max.ferimentos + 4
+          ? current
+          : current + 1;
+    stepHealth(
+      `${character.id}:${kind}`,
+      character.nome,
+      kind === 'estresse' ? 'Estresse' : 'Ferimentos',
+      current,
+      to,
+      (value) => characterService.update(character.id!, { [field]: { ...character[field], current: value } })
+    );
+  };
+
+  const handleAdjustCreature = (creature: Creature, kind: HealthKind, delta: 1 | -1) => {
+    if (!campaign?.id) return;
+    const health = campaign.creatureHealth?.[creature.id!] ?? { estresse: 0, ferimentos: 0 };
+    const current = health[kind];
+    const to =
+      delta < 0
+        ? Math.max(0, current - 1)
+        : kind === 'ferimentos' && current >= creature.limite_ferimento + 4
+          ? current
+          : current + 1;
+    const campaignRef = campaign.id;
+    stepHealth(
+      `creature:${creature.id}:${kind}`,
+      creature.nome,
+      kind === 'estresse' ? 'Estresse' : 'Ferimentos',
+      current,
+      to,
+      (value) =>
+        campaignService.update(campaignRef, {
+          creatureHealth: {
+            ...(campaign.creatureHealth || {}),
+            [creature.id!]: { ...health, [kind]: value },
+          },
+        })
+    );
+  };
+
   const handleBoardTap = (boardId: string) => {
     if (selectedCard) handleDropCard(boardId, selectedCard);
   };
@@ -373,6 +465,7 @@ export default function NewCampaign() {
     onReorderCard: handleReorderCard,
     selectedCard,
     onTapBoard: handleBoardTap,
+    onOpenCard: () => setToast(null),
   };
   const highlightFor = (boardId: string) => (highlight?.boardId === boardId ? highlight.index : null);
   const mesaProps = {
@@ -385,6 +478,11 @@ export default function NewCampaign() {
     highlightFor,
     onAddCharacter: () => setShowAddCharacterModal(true),
     onRemoveCharacter: handleRemoveCharacter,
+    onAdjustCharacter: handleAdjustCharacter,
+    creatures: isOwner ? campaignCreatures : [],
+    creatureHealth: campaign.creatureHealth,
+    onAdjustCreature: isOwner ? handleAdjustCreature : undefined,
+    campaignId: campaign.id,
   };
 
   const chatProps = {
@@ -399,17 +497,6 @@ export default function NewCampaign() {
 
   const shared = (
     <>
-      {/* Touch drag feedback, set by ParticleCard on the board under the finger. */}
-      <style>{`
-        .touch-drag-over {
-          background-color: rgba(212, 175, 55, 0.2) !important;
-          border: 2px solid rgba(212, 175, 55, 0.6) !important;
-          transform: scale(1.02);
-        }
-        .touch-drag-zone {
-          transition: all 0.2s ease;
-        }
-      `}</style>
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>

@@ -72,6 +72,8 @@ export interface Campaign {
   status: 'planning' | 'active' | 'completed' | 'paused';
   gmCards?: MagicCard[];
   magicCardBoards?: Record<string, MagicCard[]>;
+  /** Estresse and Ferimentos of each creature in the current scene, set by the GM. */
+  creatureHealth?: Record<string, { estresse: number; ferimentos: number }>;
   /** Mesa listada no mural público */
   isPublic?: boolean;
   /** Limite de jogadores (não inclui o GM) */

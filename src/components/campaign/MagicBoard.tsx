@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { FiPlus, FiX } from 'react-icons/fi';
 import type { MagicCard } from '../../types';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import ParticleCard, { type TouchDropEvent } from './ParticleCard';
+import ParticleCard from './ParticleCard';
+import ParticleDetail from './ParticleDetail';
 
 type MagicBoardProps = {
   boardId: string;
@@ -21,6 +22,8 @@ type MagicBoardProps = {
   highlightIndex?: number | null;
   /** Own seat: opens the particles (picker on the phone, side panel on desktop) from the empty seat. */
   onPlaceHere?: () => void;
+  /** A card's detail opened: notices at the bottom step aside so they don't cover it. */
+  onOpenCard?: () => void;
 };
 
 /** The cards laid in front of one seat: drop, tap to place, reorder and remove. */
@@ -38,25 +41,15 @@ export default function MagicBoard({
   onTapBoard,
   highlightIndex = null,
   onPlaceHere,
+  onOpenCard,
 }: MagicBoardProps) {
   const isMobile = useIsMobile();
   /** A card is being dragged over this seat (enter/leave also fire for children, hence the count). */
   const [dragOver, setDragOver] = useState(false);
   const dragDepth = useRef(0);
 
-  useEffect(() => {
-    const handleTouchDrop = (event: Event) => {
-      const { card, boardId: targetBoardId } = event as TouchDropEvent;
-      if (canDrop && card && targetBoardId === boardId) {
-        onDropCard(boardId, card);
-      }
-    };
-    const boardElement = document.querySelector(`[data-board-id="${boardId}"]`);
-    if (boardElement) {
-      boardElement.addEventListener('touchDrop', handleTouchDrop);
-      return () => boardElement.removeEventListener('touchDrop', handleTouchDrop);
-    }
-  }, [boardId, canDrop, onDropCard]);
+  /** The card opened in its detail, by index. */
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const awaitingPlacement = Boolean(selectedCard && canDrop && onTapBoard);
 
@@ -134,7 +127,7 @@ export default function MagicBoard({
 
   return (
     <div
-      className={`rounded-lg transition-colors duration-200 ${canDrop ? 'touch-drag-zone' : ''} ${
+      className={`rounded-lg transition-colors duration-200 ${
         inviting ? 'cursor-pointer bg-gold/[0.06] ring-2 ring-gold/60' : ''
       }`}
       id={`board-${boardId}`}
@@ -163,6 +156,15 @@ export default function MagicBoard({
                 boardId={boardId}
                 onReorder={onReorderCard}
                 canReorder={canReorder}
+                // While a card waits to be placed, a tap anywhere on the seat places it.
+                onOpen={
+                  awaitingPlacement
+                    ? handleTapBoard
+                    : () => {
+                        onOpenCard?.();
+                        setOpenIndex(index);
+                      }
+                }
               />
               {canRemove && (
                 <button
@@ -221,6 +223,24 @@ export default function MagicBoard({
           )}
         </div>
       )}
+      {openIndex !== null && cards[openIndex] ? (
+        <ParticleDetail
+          cards={cards}
+          index={openIndex}
+          seat={title}
+          canReorder={canReorder && Boolean(onReorderCard)}
+          canRemove={canRemove}
+          onMove={(to) => {
+            onReorderCard?.(boardId, openIndex, to);
+            setOpenIndex(to);
+          }}
+          onRemove={() => {
+            setOpenIndex(null);
+            onRemoveCard(boardId, openIndex);
+          }}
+          onClose={() => setOpenIndex(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -67,6 +67,8 @@ beforeEach(async () => {
         campaignId: 'c1',
         nome: 'Hero',
         activeCards: [],
+        fadiga: { current: 1, max: 5, modifier: 0 },
+        ferimentos: { current: 0, max: 4, modifier: 0 },
       }),
       setDoc(doc(db, 'characters/ch-solo'), { userId: 'bob', campaignId: '', nome: 'Solo' }),
       setDoc(doc(db, 'creatures/pub'), {
@@ -212,6 +214,25 @@ describe('characters', () => {
     ));
   it('GM cannot edit char stats', () =>
     denied(updateDoc(doc(gm, 'characters/ch-alice'), { nome: 'x' })));
+  it('GM applies damage from the table', () =>
+    allowed(
+      updateDoc(doc(gm, 'characters/ch-alice'), {
+        ferimentos: { current: 2, max: 4, modifier: 0 },
+        updatedAt: new Date(),
+      })
+    ));
+  it('GM cannot change a resource modifier', () =>
+    denied(
+      updateDoc(doc(gm, 'characters/ch-alice'), {
+        fadiga: { current: 1, max: 5, modifier: 3 },
+      })
+    ));
+  it('player cannot apply damage to another character', () =>
+    denied(
+      updateDoc(doc(bob, 'characters/ch-alice'), {
+        ferimentos: { current: 2, max: 4, modifier: 0 },
+      })
+    ));
   it('owner edits stats', () =>
     allowed(
       updateDoc(doc(alice, 'characters/ch-alice'), { nome: 'Hero2', updatedAt: new Date() })
