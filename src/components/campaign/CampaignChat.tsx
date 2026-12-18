@@ -15,6 +15,11 @@ type CampaignChatProps = {
   campaignCharacters: Character[];
   /** What the user can roll for from the chat. */
   rollSources: RollSource[];
+  /** Replaces the default sizing (phone tab: full height). */
+  className?: string;
+  /** False while hidden behind another phone tab. */
+  active?: boolean;
+  onMessageCount?: (count: number) => void;
 };
 
 function rollerName(msg: ChatMessage, gmId: string, characters: Character[]): string {
@@ -32,14 +37,21 @@ export default function CampaignChat({
   gmId,
   campaignCharacters,
   rollSources,
+  className,
+  active = true,
+  onMessageCount,
 }: CampaignChatProps) {
-  const { messages, sendMessage } = useCampaignChat(campaignId, userId, isGM);
+  const { messages, loaded, sendMessage } = useCampaignChat(campaignId, userId, isGM);
   const [newMessage, setNewMessage] = useState('');
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (active) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [messages, active]);
+
+  useEffect(() => {
+    if (loaded) onMessageCount?.(messages.length);
+  }, [loaded, messages.length, onMessageCount]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +61,12 @@ export default function CampaignChat({
   };
 
   return (
-    <div className="lg:col-span-1 h-full flex flex-col bg-[#1A1625] rounded-lg max-h-[calc(100vh-8rem)] lg:max-h-[calc(100vh-8rem)] max-h-[50vh]">
+    <div
+      className={
+        className ??
+        'lg:col-span-1 h-full flex flex-col bg-[#1A1625] rounded-lg max-h-[calc(100vh-8rem)] lg:max-h-[calc(100vh-8rem)] max-h-[50vh]'
+      }
+    >
       <div className="flex-1 p-3 lg:p-4 overflow-y-auto space-y-3 lg:space-y-4">
         {messages.map((msg) => {
           const isCurrentUser = msg.userId === userId;

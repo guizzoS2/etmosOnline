@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { FiEye, FiEyeOff, FiMinus, FiPlus } from 'react-icons/fi';
 import D6Icon from '../icons/D6Icon';
 import { chatService } from '../../services/firestore';
@@ -20,6 +20,8 @@ type RollComposerProps = {
   isGM: boolean;
   gmId: string;
   sources: RollSource[];
+  /** Called after the roll reached the chat, with a short summary ("11 em Mente · Todos veem"). */
+  onRolled?: (summary: string) => void;
 };
 
 const ATTRIBUTES: AttributeKey[] = ['alma', 'corpo', 'mente'];
@@ -49,7 +51,9 @@ export default function RollComposer({
   isGM,
   gmId,
   sources,
+  onRolled,
 }: RollComposerProps) {
+  const sourceFieldId = useId();
   const [sourceId, setSourceId] = useState(sources[0]?.id ?? 'free');
   const [attribute, setAttribute] = useState<AttributeKey>('corpo');
   const [bonus, setBonus] = useState(0);
@@ -97,6 +101,7 @@ export default function RollComposer({
         rollMessage(roll, { userId, userName, isGM, gmId, visibility })
       );
       setAnnouncement(`${rollName}: ${roll.total}`);
+      onRolled?.(`${roll.total} em ${roll.attribute} · ${visibilityLabel}`);
     } catch (err) {
       console.error('Error sending roll to campaign chat:', err);
       setFailed(roll);
@@ -115,11 +120,11 @@ export default function RollComposer({
   return (
     <section aria-label="Rolar dados" className="space-y-2 border-t border-white/10 p-3 lg:p-4">
       <div className="flex items-center gap-2">
-        <label htmlFor="roll-source" className="sr-only">
+        <label htmlFor={sourceFieldId} className="sr-only">
           Rolar como
         </label>
         <select
-          id="roll-source"
+          id={sourceFieldId}
           value={source.id}
           onChange={(e) => {
             setSourceId(e.target.value);

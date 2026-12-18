@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { campaignService, characterService, creatureService } from '../services/firestore';
@@ -12,6 +12,11 @@ import MagicDrawer from '../components/campaign/MagicDrawer';
 import ParticipantList from '../components/campaign/ParticipantList';
 import { buildRollSources } from '../components/campaign/rolls';
 import UndoToast from '../components/UndoToast';
+import BottomSheet from '../components/BottomSheet';
+import D6Icon from '../components/icons/D6Icon';
+import CampaignTabBar, { type CampaignTab } from '../components/campaign/CampaignTabBar';
+import ParticlePicker from '../components/campaign/ParticlePicker';
+import RollComposer from '../components/campaign/RollComposer';
 
 const GM_BOARD = 'gm';
 
@@ -34,10 +39,16 @@ export default function NewCampaign() {
   const [showAddCharacterModal, setShowAddCharacterModal] = useState(false);
   /** Card picked in the drawer on mobile, placed by tapping a board. */
   const [selectedCard, setSelectedCard] = useState<MagicCard | null>(null);
-  /** Last card taken off a board, offered back for a few seconds. */
-  const [removed, setRemoved] = useState<{ id: number; boardId: string; index: number; card: MagicCard } | null>(
-    null
-  );
+  /** Short notice at the bottom, with Desfazer when the action can be taken back. */
+  const [toast, setToast] = useState<{ id: number; message: string; onUndo?: () => void } | null>(null);
+  /** A card just placed: its board scrolls into view and the card is outlined. */
+  const [highlight, setHighlight] = useState<{ id: number; boardId: string; index: number } | null>(null);
+  // Phone: tabs, the full-screen particle picker and the roll sheet.
+  const [mobileTab, setMobileTab] = useState<CampaignTab>('mesa');
+  const [isPickerOpen, setPickerOpen] = useState(false);
+  const [isRollSheetOpen, setRollSheetOpen] = useState(false);
+  const [chatCount, setChatCount] = useState<number | null>(null);
+  const [seenChatCount, setSeenChatCount] = useState(0);
   /** Read out by screen readers after a card is placed or removed. */
   const [announcement, setAnnouncement] = useState('');
 
@@ -119,6 +130,10 @@ export default function NewCampaign() {
     return result;
   }, [campaign?.gmCards, campaignCharacters]);
 
+  // Undo runs after later renders; it must read the boards as they are then.
+  const boardsRef = useRef(boards);
+  boardsRef.current = boards;
+
   /** The user's characters that are in no campaign and are not NPCs here. */
   const availableCharacters = useMemo(() => {
     const npcIds = campaign?.npcIds || [];
@@ -142,25 +157,68 @@ export default function NewCampaign() {
     const cards = [...(boards[boardId] || [])];
     if (cardIndex < 0 || cardIndex >= cards.length) return;
     const [card] = cards.splice(cardIndex, 1);
-    setRemoved({ id: Date.now(), boardId, index: cardIndex, card });
     setAnnouncement(`${card.name} removida do ${boardTitle(boardId)}.`);
+    setToast({
+      id: Date.now(),
+      message: `${card.name} removida`,
+      onUndo: () => {
+        const now = [...(boardsRef.current[boardId] || [])];
+        now.splice(Math.min(cardIndex, now.length), 0, card);
+        setAnnouncement(`${card.name} voltou ao ${boardTitle(boardId)}.`);
+        setToast(null);
+        void saveBoard(boardId, now);
+      },
+    });
     return saveBoard(boardId, cards);
   };
 
-  const undoRemove = () => {
-    if (!removed) return;
-    const cards = [...(boards[removed.boardId] || [])];
-    cards.splice(Math.min(removed.index, cards.length), 0, removed.card);
-    setAnnouncement(`${removed.card.name} voltou ao ${boardTitle(removed.boardId)}.`);
-    setRemoved(null);
-    return saveBoard(removed.boardId, cards);
-  };
-
   const handleDropCard = (boardId: string, card: MagicCard) => {
+    const index = (boards[boardId] || []).length;
+    const title = boardTitle(boardId);
     setSelectedCard(null);
-    setAnnouncement(`${card.name} colocada no ${boardTitle(boardId)}.`);
+    setAnnouncement(`${card.name} colocada no ${title}.`);
+    setHighlight({ id: Date.now(), boardId, index });
+    setToast({
+      id: Date.now(),
+      message: `${card.name} colocada no ${title}`,
+      onUndo: () => {
+        const now = [...(boardsRef.current[boardId] || [])];
+        if (now[index]?.id !== card.id) return setToast(null);
+        now.splice(index, 1);
+        setAnnouncement(`${card.name} tirada do ${title}.`);
+        setToast(null);
+        void saveBoard(boardId, now);
+      },
+    });
     return saveBoard(boardId, [...(boards[boardId] || []), card]);
   };
+
+  // Bring a just-placed card into view, then let the outline go.
+  useEffect(() => {
+    if (!highlight) return;
+    const frame = requestAnimationFrame(() =>
+      document
+        .getElementById(`board-${highlight.boardId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    );
+    const timer = window.setTimeout(() => setHighlight(null), 2400);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [highlight]);
+
+  // Phone chat tab: count what arrived while another tab was open.
+  const handleChatCount = useCallback((count: number) => {
+    setChatCount((prev) => {
+      if (prev === null) setSeenChatCount(count); // the history on arrival is not "new"
+      return count;
+    });
+  }, []);
+  useEffect(() => {
+    if (mobileTab === 'chat' && chatCount !== null) setSeenChatCount(chatCount);
+  }, [mobileTab, chatCount]);
+  const unreadChat = chatCount === null ? 0 : Math.max(0, chatCount - seenChatCount);
 
   const handleReorderCard = (boardId: string, fromIndex: number, toIndex: number) => {
     const cards = [...(boards[boardId] || [])];
@@ -236,9 +294,77 @@ export default function NewCampaign() {
     selectedCard,
     onTapBoard: handleBoardTap,
   };
+  const highlightFor = (boardId: string) => (highlight?.boardId === boardId ? highlight.index : null);
 
-  return (
-    <div className="min-h-screen bg-[#0D0B14] font-sans text-gray-200">
+  const boardList = (
+    <div className="space-y-4">
+      {/* 1. GM board, visible to everyone */}
+      <MagicBoard
+        boardId={GM_BOARD}
+        cards={boards[GM_BOARD]}
+        title="Tabuleiro do Mestre"
+        canRemove={isOwner}
+        canDrop={isOwner}
+        canReorder={isOwner}
+        highlightIndex={highlightFor(GM_BOARD)}
+        {...boardProps}
+      />
+
+      {/* 2. The user's own character boards */}
+      {userCharacters.map((char) => (
+        <MagicBoard
+          key={`user-${char.id}`}
+          boardId={char.id!}
+          cards={boards[char.id!] || []}
+          title={`Tabuleiro de ${char.nome}`}
+          canRemove
+          canDrop
+          canReorder
+          highlightIndex={highlightFor(char.id!)}
+          {...boardProps}
+        />
+      ))}
+
+      {/* 3. Everyone else's boards */}
+      {otherCharacters.map((char) => (
+        <MagicBoard
+          key={`other-${char.id}`}
+          boardId={char.id!}
+          cards={boards[char.id!] || []}
+          title={`Tabuleiro de ${char.nome}`}
+          canRemove={isOwner}
+          canDrop={false}
+          canReorder={isOwner}
+          highlightIndex={highlightFor(char.id!)}
+          {...boardProps}
+        />
+      ))}
+    </div>
+  );
+
+  const participantList = (
+    <ParticipantList
+      characters={campaignCharacters}
+      isOwner={isOwner}
+      currentUserId={user?.id}
+      onAddCharacter={() => setShowAddCharacterModal(true)}
+      onRemoveCharacter={handleRemoveCharacter}
+    />
+  );
+
+  const chatProps = {
+    campaignId: campaign.id!,
+    userId: user?.id,
+    userName: user?.displayName || 'Anônimo',
+    isGM: isOwner,
+    gmId: campaign.gmId,
+    campaignCharacters,
+    rollSources,
+  };
+
+  const shared = (
+    <>
+      {/* Touch drag feedback, set by ParticleCard on the board under the finger. */}
       <style>{`
         .touch-drag-over {
           background-color: rgba(212, 175, 55, 0.2) !important;
@@ -248,11 +374,148 @@ export default function NewCampaign() {
         .touch-drag-zone {
           transition: all 0.2s ease;
         }
-        .shadow-gold-glow {
-          box-shadow: 0 0 20px rgba(212, 175, 55, 0.6);
-        }
       `}</style>
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+      {toast ? (
+        <UndoToast
+          key={toast.id}
+          message={toast.message}
+          onUndo={toast.onUndo}
+          onDismiss={() => setToast(null)}
+          bottomClass={
+            isMobile ? 'bottom-[calc(env(safe-area-inset-bottom)+8.25rem)]' : 'bottom-3'
+          }
+        />
+      ) : null}
+      {showAddCharacterModal && (
+        <AddCharacterModal
+          availableCharacters={availableCharacters}
+          onAdd={addCharacterToCampaign}
+          onCreate={createAndAddCharacter}
+          onClose={() => setShowAddCharacterModal(false)}
+        />
+      )}
+    </>
+  );
 
+  // Phone: one section at a time, switched from a tab bar in thumb reach.
+  if (isMobile) {
+    const onChat = mobileTab === 'chat';
+    return (
+      <div className="min-h-[100dvh] bg-[#0D0B14] font-sans text-gray-200">
+        <CampaignHeader
+          campaign={campaign}
+          isOwner={isOwner}
+          onToggleChat={() => setMobileTab('chat')}
+          onToggleDrawer={() => setPickerOpen(true)}
+        />
+
+        <main
+          className={`content-safe ${
+            onChat ? 'pb-[calc(env(safe-area-inset-bottom)+4.5rem)]' : 'pb-[calc(env(safe-area-inset-bottom)+9rem)]'
+          }`}
+        >
+          {mobileTab === 'mesa' ? (
+            <section aria-labelledby="mesa-title" className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="mesa-title" className="playfair-display text-lg font-bold text-gold">
+                  Tabuleiros
+                </h2>
+                {placementTargets.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen(true)}
+                    className="inter inline-flex min-h-11 items-center rounded-lg bg-lilac px-4 text-sm font-semibold text-deep-purple active:bg-lilac/80"
+                  >
+                    Colocar partícula
+                  </button>
+                ) : null}
+              </div>
+              {!isOwner && userCharacters.length === 0 ? (
+                <div className="inter flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-lilac/30 p-4 text-sm text-gray-300">
+                  <p>Você ainda não tem personagem nesta campanha.</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddCharacterModal(true)}
+                    className="inter min-h-11 rounded-lg border border-lilac/40 px-4 font-semibold text-soft-white"
+                  >
+                    Adicionar personagem
+                  </button>
+                </div>
+              ) : null}
+              {boardList}
+            </section>
+          ) : null}
+
+          {mobileTab === 'personagens' ? participantList : null}
+
+          {/* Mounted on every tab so new messages are counted while it is hidden. */}
+          <CampaignChat
+            {...chatProps}
+            active={onChat}
+            onMessageCount={handleChatCount}
+            className={
+              onChat
+                ? 'flex h-[calc(100dvh-var(--navbar-clearance)-var(--safe-area-inset-top)-var(--safe-area-inset-bottom)-5.5rem)] flex-col rounded-lg bg-[#1A1625]'
+                : 'hidden'
+            }
+          />
+        </main>
+
+        {!onChat && user?.id ? (
+          <button
+            type="button"
+            onClick={() => setRollSheetOpen(true)}
+            className="inter fixed bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full bg-gold px-5 text-sm font-semibold text-deep-purple shadow-[0_8px_24px_rgba(0,0,0,0.5)] active:bg-gold/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac"
+          >
+            <D6Icon size={18} />
+            Rolar
+          </button>
+        ) : null}
+
+        <CampaignTabBar active={mobileTab} onChange={setMobileTab} unreadChat={unreadChat} />
+
+        {isRollSheetOpen && user?.id ? (
+          <BottomSheet title="Rolar dados" onClose={() => setRollSheetOpen(false)}>
+            <RollComposer
+              campaignId={campaign.id!}
+              userId={user.id}
+              userName={user.displayName || 'Anônimo'}
+              isGM={isOwner}
+              gmId={campaign.gmId}
+              sources={rollSources}
+              onRolled={(summary) => {
+                setRollSheetOpen(false);
+                setToast({ id: Date.now(), message: summary });
+              }}
+            />
+          </BottomSheet>
+        ) : null}
+
+        {isPickerOpen ? (
+          <ParticlePicker
+            onClose={() => setPickerOpen(false)}
+            isOwner={isOwner}
+            userCharacters={userCharacters}
+            campaignCharacters={campaignCharacters}
+            placementTargets={placementTargets}
+            onPlace={(boardId, card) => {
+              setPickerOpen(false);
+              setMobileTab('mesa');
+              void handleDropCard(boardId, card);
+            }}
+          />
+        ) : null}
+
+        {shared}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0D0B14] font-sans text-gray-200">
       <CampaignHeader
         campaign={campaign}
         isOwner={isOwner}
@@ -262,11 +525,7 @@ export default function NewCampaign() {
 
       <main
         className={`content-safe transition-all duration-500 ${
-          isMagicDrawerOpen
-            ? isMobile
-              ? 'min-h-screen pb-[25rem]'
-              : 'min-h-screen pb-[20rem]'
-            : 'h-screen pb-4'
+          isMagicDrawerOpen ? 'min-h-screen pb-[20rem]' : 'h-screen pb-4'
         }`}
       >
         <div className="mx-auto h-full max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -275,76 +534,20 @@ export default function NewCampaign() {
               isChatVisible ? 'grid-cols-1 lg:grid-cols-4' : 'grid-cols-1'
             }`}
           >
-            {/* Main Content - Player Stats & Boards */}
             <div
               className={`scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent flex h-full max-h-[calc(100vh-8rem)] flex-col gap-4 overflow-y-auto lg:gap-6 ${
                 isChatVisible ? 'lg:col-span-3' : 'lg:col-span-4'
               }`}
             >
-              <ParticipantList
-                characters={campaignCharacters}
-                isOwner={isOwner}
-                currentUserId={user?.id}
-                onAddCharacter={() => setShowAddCharacterModal(true)}
-                onRemoveCharacter={handleRemoveCharacter}
-              />
+              {participantList}
 
               <div className="rounded-lg bg-[#1A1625] p-4">
                 <h3 className="mb-4 text-lg font-bold text-gold">Tabuleiros de Partículas</h3>
-                <div className="space-y-4">
-                  {/* 1. GM board, visible to everyone */}
-                  <MagicBoard
-                    boardId={GM_BOARD}
-                    cards={boards[GM_BOARD]}
-                    title="Tabuleiro do Mestre"
-                    canRemove={isOwner}
-                    canDrop={isOwner}
-                    canReorder={isOwner}
-                    {...boardProps}
-                  />
-
-                  {/* 2. The user's own character boards */}
-                  {userCharacters.map((char) => (
-                    <MagicBoard
-                      key={`user-${char.id}`}
-                      boardId={char.id!}
-                      cards={boards[char.id!] || []}
-                      title={`Tabuleiro de ${char.nome}`}
-                      canRemove
-                      canDrop
-                      canReorder
-                      {...boardProps}
-                    />
-                  ))}
-
-                  {/* 3. Everyone else's boards */}
-                  {otherCharacters.map((char) => (
-                    <MagicBoard
-                      key={`other-${char.id}`}
-                      boardId={char.id!}
-                      cards={boards[char.id!] || []}
-                      title={`Tabuleiro de ${char.nome}`}
-                      canRemove={isOwner}
-                      canDrop={false}
-                      canReorder={isOwner}
-                      {...boardProps}
-                    />
-                  ))}
-                </div>
+                {boardList}
               </div>
             </div>
 
-            {isChatVisible && (
-              <CampaignChat
-                campaignId={campaign.id!}
-                userId={user?.id}
-                userName={user?.displayName || 'Anônimo'}
-                isGM={isOwner}
-                gmId={campaign.gmId}
-                campaignCharacters={campaignCharacters}
-                rollSources={rollSources}
-              />
-            )}
+            {isChatVisible && <CampaignChat {...chatProps} />}
           </div>
         </div>
       </main>
@@ -364,26 +567,7 @@ export default function NewCampaign() {
         onPlace={handleBoardTap}
       />
 
-      <p aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
-      {removed ? (
-        <UndoToast
-          key={removed.id}
-          message={`${removed.card.name} removida`}
-          onUndo={() => void undoRemove()}
-          onDismiss={() => setRemoved(null)}
-        />
-      ) : null}
-
-      {showAddCharacterModal && (
-        <AddCharacterModal
-          availableCharacters={availableCharacters}
-          onAdd={addCharacterToCampaign}
-          onCreate={createAndAddCharacter}
-          onClose={() => setShowAddCharacterModal(false)}
-        />
-      )}
+      {shared}
     </div>
   );
 }

@@ -12,10 +12,15 @@ export function useCampaignChat(
   isGM: boolean
 ) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  /** False until the chat has loaded once. */
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (!campaignId || !userId) return;
-    return chatService.onChatMessages(campaignId, userId, isGM, setMessages);
+    return chatService.onChatMessages(campaignId, userId, isGM, (list) => {
+      setMessages(list);
+      setLoaded(true);
+    });
   }, [campaignId, userId, isGM]);
 
   const sendMessage = async (text: string, userName: string) => {
@@ -28,5 +33,5 @@ export function useCampaignChat(
     });
   };
 
-  return { messages, sendMessage };
+  return { messages, loaded, sendMessage };
 }

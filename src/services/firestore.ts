@@ -425,12 +425,15 @@ export const chatService = {
         ];
 
     const lists: ChatMessage[][] = queries.map(() => []);
+    // Report only once every listener has answered, so the first list is whole.
+    const answered = queries.map(() => false);
     const unsubscribers = queries.map((q, i) =>
       onSnapshot(
         q,
         (snapshot) => {
           lists[i] = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as ChatMessage);
-          callback(mergeChatMessages(lists));
+          answered[i] = true;
+          if (answered.every(Boolean)) callback(mergeChatMessages(lists));
         },
         (err) => console.error('Error listening to campaign chat:', err)
       )

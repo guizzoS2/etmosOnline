@@ -16,6 +16,8 @@ type MagicBoardProps = {
   canReorder?: boolean;
   selectedCard?: MagicCard | null;
   onTapBoard?: (boardId: string) => void;
+  /** Index of a card just placed, outlined for a moment. */
+  highlightIndex?: number | null;
 };
 
 /** A board of placed particle cards: drop, tap to place, reorder and remove. */
@@ -31,6 +33,7 @@ export default function MagicBoard({
   canReorder = false,
   selectedCard,
   onTapBoard,
+  highlightIndex = null,
 }: MagicBoardProps) {
   const isMobile = useIsMobile();
 
@@ -111,6 +114,7 @@ export default function MagicBoard({
       className={`bg-black/20 rounded-lg p-4 transition-all duration-200 ${canDrop ? 'touch-drag-zone' : ''} ${
         awaitingPlacement ? 'cursor-pointer ring-2 ring-gold/60' : ''
       }`}
+      id={`board-${boardId}`}
       data-drop-zone="true"
       data-board-id={boardId}
       onClick={handleTapBoard}
@@ -126,7 +130,12 @@ export default function MagicBoard({
         }`}
       >
         {cards.map((card, index) => (
-          <div key={`${card.id}-${index}`} className="relative">
+          <div
+            key={`${card.id}-${index}`}
+            className={`relative rounded-lg ${
+              index === highlightIndex ? 'ring-4 ring-gold ring-offset-2 ring-offset-[#0D0B14] motion-safe:animate-pulse' : ''
+            }`}
+          >
             <ParticleCard
               card={card}
               isTableau={true}
@@ -159,7 +168,7 @@ export default function MagicBoard({
               ? `${isMobile ? 'Toque' : 'Clique'} aqui para colocar ${selectedCard!.name}`
               : canDrop
                 ? isMobile
-                  ? 'Escolha uma partícula na gaveta para colocar aqui'
+                  ? 'Use “Colocar partícula” para pôr uma aqui'
                   : 'Arraste uma partícula ou escolha uma na gaveta'
                 : 'Nenhuma partícula em jogo'}
           </p>

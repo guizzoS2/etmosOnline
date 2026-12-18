@@ -34,7 +34,7 @@ export default function CampaignHeader({
                 {campaign.name}
               </h1>
               <span
-                className={`inter shrink-0 rounded-lg border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                className={`inter shrink-0 rounded-lg border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${
                   isOwner
                     ? 'border-gold/40 bg-[#1A1625] text-gold'
                     : 'border-lilac/40 bg-[#1A1625] text-lilac'
@@ -53,7 +53,7 @@ export default function CampaignHeader({
             type="button"
             onClick={onToggleChat}
             aria-label="Chat da campanha"
-            className="inter inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
+            className="inter hidden lg:inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
           >
             <FiMessageSquare size={16} />
             <span className="hidden sm:inline">Chat</span>
@@ -62,7 +62,7 @@ export default function CampaignHeader({
             type="button"
             onClick={onToggleDrawer}
             aria-label="Partículas"
-            className="inter inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
+            className="inter hidden lg:inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
           >
             <FiBookOpen size={16} />
             <span className="hidden sm:inline">Partículas</span>

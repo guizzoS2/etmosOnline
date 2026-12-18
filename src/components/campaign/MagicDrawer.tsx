@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
 import { FiChevronDown, FiFilter, FiSearch, FiStar, FiX } from 'react-icons/fi';
 import type { Character, MagicCard } from '../../types';
-import { magicCardsData } from '../../lib/magicCardsData';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { PARTICLE_CATEGORIES, useParticleDeck } from '../../hooks/useParticleDeck';
 import ParticleCard from './ParticleCard';
 
 type MagicDrawerProps = {
@@ -19,13 +18,6 @@ type MagicDrawerProps = {
   /** Boards the user may place the selected card on. */
   placementTargets?: { id: string; title: string }[];
   onPlace?: (boardId: string) => void;
-};
-
-const CATEGORY_LABELS: Record<string, string> = {
-  funcoes: 'Funções',
-  objetos: 'Objetos',
-  caracteristicas: 'Características',
-  complementos: 'Complementos',
 };
 
 const chipClass = (active: boolean) =>
@@ -45,81 +37,22 @@ export default function MagicDrawer({
   placementTargets = [],
   onPlace,
 }: MagicDrawerProps) {
-  // Filter States
-  const [filterType, setFilterType] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
   const isMobile = useIsMobile();
-
-  // View States
-  const [isMasterView, setIsMasterView] = useState(false);
-  const [selectedDeckId, setSelectedDeckId] = useState<string>('all-mine');
+  const {
+    filterType,
+    setFilterType,
+    searchTerm,
+    setSearchTerm,
+    isMasterView,
+    setIsMasterView,
+    selectedDeckId,
+    setSelectedDeckId,
+    particles: filteredParticles,
+  } = useParticleDeck({ active: isOpen, isOwner, userCharacters, campaignCharacters });
 
   const handleDragStart = (e: React.DragEvent, card: MagicCard) => {
     e.dataTransfer.setData('application/json', JSON.stringify(card));
   };
-
-  const categoryNameMapping: { [key: string]: string } = {
-    funcoes: 'Função',
-    objetos: 'Objeto',
-    caracteristicas: 'Característica',
-    complementos: 'Complemento',
-  };
-
-  // Determine which cards to show based on view mode and selected deck
-  const particleSource = useMemo(() => {
-    const allCards = Object.values(magicCardsData).flat();
-
-    if (isOwner && isMasterView) {
-      return allCards; // GM Master View: All cards
-    }
-
-    let targetCharacter;
-    if (isOwner) {
-      // GM is viewing a specific character's deck
-      targetCharacter = campaignCharacters.find((c) => c.id === selectedDeckId);
-    } else {
-      // Player is viewing their own decks
-      if (selectedDeckId === 'all-mine') {
-        const allUserCardIds = new Set(userCharacters.flatMap((c) => c.selectedCards));
-        return allCards.filter((card) => allUserCardIds.has(card.id));
-      }
-      targetCharacter = userCharacters.find((c) => c.id === selectedDeckId);
-    }
-
-    if (targetCharacter) {
-      const charCardIds = new Set(targetCharacter.selectedCards);
-      return allCards.filter((card) => charCardIds.has(card.id));
-    }
-
-    return []; // Default to empty if no selection matches
-  }, [isOwner, isMasterView, selectedDeckId, userCharacters, campaignCharacters]);
-
-  const filteredParticles = useMemo(() => {
-    return particleSource.filter((card) => {
-      const typeMatch = filterType ? card.category === filterType : true;
-      const searchMatch = searchTerm
-        ? card.name.toLowerCase().includes(searchTerm.toLowerCase())
-        : true;
-      return typeMatch && searchMatch;
-    });
-  }, [particleSource, filterType, searchTerm]);
-
-  const categories = Object.keys(magicCardsData);
-
-  // When the drawer opens or owner status changes, reset view
-  useEffect(() => {
-    if (isOpen) {
-      if (isOwner) {
-        // Only set if the selected ID is not a valid character ID or is different from the first one
-        if (!campaignCharacters.find((c) => c.id === selectedDeckId)) {
-          setSelectedDeckId(campaignCharacters[0]?.id || '');
-        }
-      } else {
-        setSelectedDeckId('all-mine');
-      }
-      setIsMasterView(false);
-    }
-  }, [isOpen, isOwner, campaignCharacters, selectedDeckId]);
 
   return (
     <div
@@ -258,15 +191,15 @@ export default function MagicDrawer({
           >
             Todas
           </button>
-          {categories.map((category) => (
+          {PARTICLE_CATEGORIES.map((c) => (
             <button
-              key={category}
+              key={c.key}
               type="button"
-              onClick={() => setFilterType(categoryNameMapping[category])}
-              aria-pressed={filterType === categoryNameMapping[category]}
-              className={chipClass(filterType === categoryNameMapping[category])}
+              onClick={() => setFilterType(c.category)}
+              aria-pressed={filterType === c.category}
+              className={chipClass(filterType === c.category)}
             >
-              {CATEGORY_LABELS[category] ?? category}
+              {c.label}
             </button>
           ))}
           <div className="relative ml-auto">
