@@ -58,6 +58,7 @@ export function useSheetDice(
         bonus: roll.bonus,
         total: roll.total,
         attribute: roll.attribute,
+        source: character.nome || 'Personagem',
       },
       isPrivate: !roll.isPublic,
       ...(roll.isPublic ? {} : { targetUserId: campaign.gmId }),

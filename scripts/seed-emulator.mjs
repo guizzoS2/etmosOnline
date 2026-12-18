@@ -245,11 +245,12 @@ const docs = [
     tags: ['Boss'],
   }),
 
-  ['chat_messages/m1', { campaignId: 'torre', userId: uid.mestre, userName: 'Rafa (Mestre)', message: 'A porta da biblioteca range sozinha. Lá dentro, só escuridão.', type: 'message', timestamp: minutesAgo(30) }],
-  ['chat_messages/m2', { campaignId: 'torre', userId: uid.ana, userName: 'Lia Moraes (Ana)', message: 'Lia acende a lanterna e entra devagar.', type: 'message', timestamp: minutesAgo(28) }],
-  ['chat_messages/m3', { campaignId: 'torre', userId: uid.ana, userName: 'Lia Moraes (Ana)', message: 'Rolagem de Mente', type: 'dice', diceResult: { dice1: 4, dice2: 5, bonus: 2, total: 11, attribute: 'Mente' }, timestamp: minutesAgo(27) }],
-  ['chat_messages/m4', { campaignId: 'torre', userId: uid.bruno, userName: 'Tiago Brandão (Bruno)', message: 'Fico na porta vigiando o corredor.', type: 'message', timestamp: minutesAgo(25) }],
-  ['chat_messages/m5', { campaignId: 'torre', userId: uid.mestre, userName: 'Rafa (Mestre)', message: 'Rolagem de Corpo (Corpo-Seco)', type: 'private-dice', isPrivate: true, diceResult: { dice1: 6, dice2: 3, bonus: 4, total: 13, attribute: 'Corpo' }, timestamp: minutesAgo(20) }],
+  ['chat_messages/m1', { campaignId: 'torre', isPrivate: false, userId: uid.mestre, userName: 'Rafa (Mestre)', message: 'A porta da biblioteca range sozinha. Lá dentro, só escuridão.', type: 'message', timestamp: minutesAgo(30) }],
+  ['chat_messages/m2', { campaignId: 'torre', isPrivate: false, userId: uid.ana, userName: 'Lia Moraes (Ana)', message: 'Lia acende a lanterna e entra devagar.', type: 'message', timestamp: minutesAgo(28) }],
+  ['chat_messages/m3', { campaignId: 'torre', userId: uid.ana, userName: 'Lia Moraes (Ana)', message: 'Rolagem de Mente', type: 'dice', isPrivate: false, diceResult: { dice1: 4, dice2: 5, bonus: 2, total: 11, attribute: 'Mente', source: 'Lia Moraes' }, timestamp: minutesAgo(27) }],
+  ['chat_messages/m4', { campaignId: 'torre', isPrivate: false, userId: uid.bruno, userName: 'Tiago Brandão (Bruno)', message: 'Fico na porta vigiando o corredor.', type: 'message', timestamp: minutesAgo(25) }],
+  ['chat_messages/m5', { campaignId: 'torre', userId: uid.mestre, userName: 'Rafa (Mestre)', message: 'Rolagem de Corpo (Corpo-Seco)', type: 'private-dice', isPrivate: true, diceResult: { dice1: 6, dice2: 3, bonus: 4, total: 13, attribute: 'Corpo', source: 'Corpo-Seco' }, timestamp: minutesAgo(20) }],
+  ['chat_messages/m6', { campaignId: 'torre', userId: uid.bruno, userName: 'Tiago Brandão (Bruno)', message: 'Rolagem de Alma', type: 'private-dice', isPrivate: true, targetUserId: uid.mestre, diceResult: { dice1: 2, dice2: 3, bonus: 1, total: 6, attribute: 'Alma', source: 'Tiago Brandão' }, timestamp: minutesAgo(15) }],
 ];
 
 const env = await initializeTestEnvironment({

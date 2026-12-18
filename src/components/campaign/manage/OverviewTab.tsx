@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import { FiCopy } from 'react-icons/fi';
+import D6Icon from '../../icons/D6Icon';
 import {
   STATUS_BADGE_CLASS,
   STATUS_LABEL,
@@ -9,23 +11,18 @@ import {
   campaignSecondaryBtnClass,
   campaignTitleClass,
 } from '../campaignClasses';
-import GmDiceRoller from './GmDiceRoller';
 
 type OverviewTabProps = {
   campaignId: string;
   description: string;
   status: string;
-  userId: string;
-  userName: string;
 };
 
-/** Lore, invite link and the GM dice roller. */
+/** Lore, invite link and the way back to the table, where the GM rolls. */
 export default function OverviewTab({
   campaignId,
   description,
   status,
-  userId,
-  userName,
 }: OverviewTabProps) {
   const inviteLink = `${window.location.origin}/campaigns/${campaignId}`;
 
@@ -76,7 +73,20 @@ export default function OverviewTab({
         </div>
       </section>
 
-      <GmDiceRoller campaignId={campaignId} userId={userId} userName={userName} />
+      <section className={`${campaignPanelClass} lg:col-span-2`}>
+        <h2 className={`${campaignTitleClass} mb-2`}>Rolagens</h2>
+        <p className="inter mb-4 text-sm text-gray-400">
+          Role por criaturas, NPCs ou uma rolagem livre no rodapé do chat da mesa. Rolagens
+          secretas só aparecem para você.
+        </p>
+        <Link
+          to={`/campaigns/${campaignId}`}
+          className="inter inline-flex min-h-11 items-center gap-2 rounded-lg bg-gold px-4 text-sm font-semibold text-deep-purple transition-colors hover:bg-lilac"
+        >
+          <D6Icon size={18} />
+          Rolar no chat da mesa
+        </Link>
+      </section>
     </div>
   );
 }

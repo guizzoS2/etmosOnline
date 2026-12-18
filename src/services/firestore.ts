@@ -18,6 +18,7 @@ import type { Character, Campaign, ChatMessage } from '../types';
 
 // Import the new creature service
 import { creatureService } from './firestore/creatureService';
+import { mergeChatMessages } from '../utils/chatMessages';
 import { campaignRequestService } from './firestore/campaignRequestService';
 import { directMessageService } from './firestore/directMessageService';
 
@@ -396,60 +397,46 @@ export const chatService = {
     const now = Timestamp.now();
     const chatDoc = {
       ...messageData,
+      // The rules require it: players list the chat by `isPrivate == false`.
+      isPrivate: messageData.isPrivate ?? false,
       campaignId,
       timestamp: now,
       // Add TTL field - Firestore will auto-delete after 24 hours
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours from now
     };
-    
+
     await addDoc(collection(db, 'chat_messages'), chatDoc);
   },
 
-  // Real-time listener for campaign chat messages
+  /**
+   * Live campaign chat. The rules keep private rolls from other players, so
+   * a player listens to three queries the rules can prove (public messages,
+   * their own, and those sent to them) and the GM to the whole campaign.
+   */
   onChatMessages(campaignId: string, userId: string, isGM: boolean, callback: (messages: ChatMessage[]) => void) {
-    // Simplified query - remove both timestamp filter AND orderBy to avoid any index requirements
-    const q = query(
-      collection(db, 'chat_messages'),
-      where('campaignId', '==', campaignId)
-    );
-    
-    return onSnapshot(q, (querySnapshot) => {
-      const allMessages = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as ChatMessage[];
-      
-      // Filter messages from last 24 hours in JavaScript
-      const yesterday = Timestamp.fromDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
-      const recentMessages = allMessages.filter(msg => 
-        msg.timestamp && msg.timestamp.toMillis() >= yesterday.toMillis()
-      );
-      
-      // Sort messages by timestamp in JavaScript
-      const sortedMessages = recentMessages.sort((a, b) => 
-        a.timestamp.toMillis() - b.timestamp.toMillis()
-      );
-      
-      // Filter messages based on user permissions
-      const visibleMessages = sortedMessages.filter(msg => {
-        // Public messages are visible to everyone
-        if (!msg.isPrivate) return true;
-        
-        // Private messages are only visible to:
-        // 1. The sender
-        // 2. The GM (if user is GM)
-        // 3. The target user (if specified)
-        if (msg.userId === userId) return true;
-        if (isGM) return true;
-        if (msg.targetUserId === userId) return true;
-        
-        return false;
-      });
-      
-      callback(visibleMessages);
-    });
-  },
+    const chat = collection(db, 'chat_messages');
+    const inCampaign = where('campaignId', '==', campaignId);
+    const queries = isGM
+      ? [query(chat, inCampaign)]
+      : [
+          query(chat, inCampaign, where('isPrivate', '==', false)),
+          query(chat, inCampaign, where('userId', '==', userId)),
+          query(chat, inCampaign, where('targetUserId', '==', userId)),
+        ];
 
+    const lists: ChatMessage[][] = queries.map(() => []);
+    const unsubscribers = queries.map((q, i) =>
+      onSnapshot(
+        q,
+        (snapshot) => {
+          lists[i] = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as ChatMessage);
+          callback(mergeChatMessages(lists));
+        },
+        (err) => console.error('Error listening to campaign chat:', err)
+      )
+    );
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+  },
 };
 
 // User limits service

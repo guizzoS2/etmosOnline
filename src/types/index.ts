@@ -138,6 +138,8 @@ export interface ChatMessage {
     bonus: number;
     total: number;
     attribute: string;
+    /** Who rolled: the character, NPC or creature. Absent on older rolls. */
+    source?: string;
   };
   isPrivate?: boolean;
   targetUserId?: string;

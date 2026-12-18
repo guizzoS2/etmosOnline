@@ -107,8 +107,6 @@ export default function NewCampaignManage() {
             campaignId={campaignId}
             description={campaign.description}
             status={status}
-            userId={user.id}
-            userName={user.displayName || 'Mestre'}
           />
         )}
 

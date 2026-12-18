@@ -130,10 +130,26 @@ service cloud.firestore {
     // Live campaign chat (dice rolls and messages): the only campaign chat
     // store. Old messages are removed by a TTL policy on `expiresAt`, not by
     // clients.
+    // A private roll is read only by whoever rolled it, the user it was sent
+    // to (a player's roll for the GM) and the campaign's GM. Clients list the
+    // chat with queries these rules can prove: GM all; players the public
+    // messages, their own, and those sent to them.
     match /chat_messages/{messageId} {
-      allow read: if isCampaignMember(resource.data.campaignId);
+      allow read: if isCampaignMember(resource.data.campaignId) && (
+        resource.data.isPrivate == false ||
+        resource.data.userId == request.auth.uid ||
+        resource.data.get('targetUserId', '') == request.auth.uid ||
+        isCampaignGM(resource.data.campaignId)
+      );
       allow create: if isCampaignMember(request.resource.data.campaignId) &&
-        request.resource.data.userId == request.auth.uid;
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.isPrivate is bool &&
+        // A private roll can only be addressed to the campaign's GM.
+        (
+          !('targetUserId' in request.resource.data) ||
+          request.resource.data.targetUserId ==
+            campaignDoc(request.resource.data.campaignId).data.gmId
+        );
     }
 
     // ------------------------------------------------------------ bestiary

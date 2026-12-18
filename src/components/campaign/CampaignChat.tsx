@@ -1,16 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { FiSend } from 'react-icons/fi';
-import type { Character } from '../../types';
+import type { Character, ChatMessage } from '../../types';
 import { useCampaignChat } from '../../hooks/useCampaignChat';
+import RollComposer from './RollComposer';
+import { privateRollLabel, type RollSource } from './rolls';
 
 type CampaignChatProps = {
   campaignId: string;
   userId: string | undefined;
   userName: string;
   isGM: boolean;
-  /** Used to show a roll under the character's name instead of the player's. */
+  gmId: string;
+  /** Names older rolls that don't carry their source. */
   campaignCharacters: Character[];
+  /** What the user can roll for from the chat. */
+  rollSources: RollSource[];
 };
+
+function rollerName(msg: ChatMessage, gmId: string, characters: Character[]): string {
+  if (msg.diceResult?.source) return msg.diceResult.source;
+  if (msg.userId === gmId) return 'Mestre';
+  return characters.find((c) => c.userId === msg.userId)?.nome || msg.userName;
+}
 
 /** Campaign chat sidebar: messages, dice rolls and the message box. */
 export default function CampaignChat({
@@ -18,7 +29,9 @@ export default function CampaignChat({
   userId,
   userName,
   isGM,
+  gmId,
   campaignCharacters,
+  rollSources,
 }: CampaignChatProps) {
   const { messages, sendMessage } = useCampaignChat(campaignId, userId, isGM);
   const [newMessage, setNewMessage] = useState('');
@@ -45,28 +58,15 @@ export default function CampaignChat({
               key={msg.id}
               className={`flex flex-col ${isCurrentUser ? 'items-end' : 'items-start'}`}
             >
-              {!isCurrentUser && <p className="text-sm text-gray-400 ml-2 mb-1">{msg.userName}</p>}
-              {msg.type === 'dice' || msg.type === 'private-dice' ? (
-                <div className="w-full">
-                  {msg.diceResult && (
-                    <div className="bg-black/40 rounded-lg p-3 border border-gold/30">
-                      <div className="text-yellow-400 font-bold text-xs mb-1">
-                        {msg.userName === 'Mestre' || msg.userName.includes('Mestre')
-                          ? 'MJ'
-                          : campaignCharacters.find((char) => char.userId === msg.userId)?.nome ||
-                            msg.userName}
-                      </div>
-                      <div className="text-gold font-bold text-lg">
-                        🎲 {msg.diceResult.dice1} + {msg.diceResult.dice2} + {msg.diceResult.bonus}{' '}
-                        = {msg.diceResult.total}
-                      </div>
-                      <div className="text-xs text-gray-400 mt-1">{msg.diceResult.attribute}</div>
-                      {msg.isPrivate && (
-                        <div className="text-xs text-purple-400 mt-1">🔒 Rolagem privada</div>
-                      )}
-                    </div>
-                  )}
-                </div>
+              {!isCurrentUser && !msg.diceResult?.source && (
+                <p className="text-sm text-gray-400 ml-2 mb-1">{msg.userName}</p>
+              )}
+              {(msg.type === 'dice' || msg.type === 'private-dice') && msg.diceResult ? (
+                <DiceCard
+                  msg={msg}
+                  name={rollerName(msg, gmId, campaignCharacters)}
+                  privateLabel={privateRollLabel(msg, userId)}
+                />
               ) : (
                 <div
                   className={`max-w-xs rounded-lg px-3 py-2 text-sm lg:max-w-sm lg:text-base ${isCurrentUser ? 'rounded-br-none bg-lilac text-deep-purple' : 'rounded-bl-none border border-lilac/15 bg-[#1A1625] text-gray-200'}`}
@@ -85,7 +85,17 @@ export default function CampaignChat({
         })}
         <div ref={chatEndRef} />
       </div>
-      <form onSubmit={handleSendMessage} className="p-3 lg:p-4 border-t border-white/10">
+      {userId ? (
+        <RollComposer
+          campaignId={campaignId}
+          userId={userId}
+          userName={userName}
+          isGM={isGM}
+          gmId={gmId}
+          sources={rollSources}
+        />
+      ) : null}
+      <form onSubmit={handleSendMessage} className="px-3 pb-3 lg:px-4 lg:pb-4">
         <div className="flex items-center gap-2">
           <input
             type="text"
@@ -102,6 +112,42 @@ export default function CampaignChat({
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+function DiceCard({
+  msg,
+  name,
+  privateLabel,
+}: {
+  msg: ChatMessage;
+  name: string;
+  privateLabel: string | null;
+}) {
+  const r = msg.diceResult!;
+  const bonus = r.bonus >= 0 ? `+ ${r.bonus}` : `− ${Math.abs(r.bonus)}`;
+  return (
+    <div
+      className={`w-full rounded-lg border p-3 ${
+        privateLabel ? 'border-lilac/40 bg-lilac/5' : 'border-gold/30 bg-black/40'
+      }`}
+    >
+      <p className="inter text-sm text-soft-white">
+        <span className="font-semibold">{name}</span>
+        <span className="text-gray-400"> · {r.attribute}</span>
+      </p>
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="playfair-display text-3xl font-bold tabular-nums text-gold">{r.total}</span>
+        <span className="inter text-sm tabular-nums text-gray-300">
+          {r.dice1} + {r.dice2} {bonus}
+        </span>
+        {privateLabel ? (
+          <span className="inter ml-auto rounded-full border border-lilac/40 px-2 py-0.5 text-xs font-semibold text-lilac">
+            {privateLabel}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }

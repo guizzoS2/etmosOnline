@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { campaignService, characterService } from '../services/firestore';
-import type { Campaign, Character, MagicCard } from '../types';
+import { campaignService, characterService, creatureService } from '../services/firestore';
+import type { Campaign, Character, Creature, MagicCard } from '../types';
 import { useIsMobile } from '../hooks/useIsMobile';
 import AddCharacterModal from '../components/campaign/AddCharacterModal';
 import CampaignChat from '../components/campaign/CampaignChat';
@@ -10,6 +10,7 @@ import CampaignHeader from '../components/campaign/CampaignHeader';
 import MagicBoard from '../components/campaign/MagicBoard';
 import MagicDrawer from '../components/campaign/MagicDrawer';
 import ParticipantList from '../components/campaign/ParticipantList';
+import { buildRollSources } from '../components/campaign/rolls';
 import UndoToast from '../components/UndoToast';
 
 const GM_BOARD = 'gm';
@@ -25,6 +26,8 @@ export default function NewCampaign() {
   const [error, setError] = useState<string | null>(null);
   const [campaignCharacters, setCampaignCharacters] = useState<Character[]>([]);
   const [allUserCharacters, setAllUserCharacters] = useState<Character[]>([]);
+  /** Creatures the GM can see; the campaign's are picked out for rolling. */
+  const [visibleCreatures, setVisibleCreatures] = useState<Creature[]>([]);
 
   const [isChatVisible, setIsChatVisible] = useState(!isMobile);
   const [isMagicDrawerOpen, setMagicDrawerOpen] = useState(false);
@@ -86,6 +89,26 @@ export default function NewCampaign() {
     () => campaignCharacters.filter((c) => c.userId !== user?.id),
     [campaignCharacters, user?.id]
   );
+
+  const isGM = Boolean(user?.id && campaign?.gmId === user.id);
+
+  // Only the GM rolls for creatures, so only the GM loads them.
+  useEffect(() => {
+    if (!isGM || !user?.id) return;
+    return creatureService.onAllCreaturesChange(user.id, setVisibleCreatures);
+  }, [isGM, user?.id]);
+
+  const rollSources = useMemo(() => {
+    const npcIds = campaign?.npcIds || [];
+    const creatureIds = campaign?.creatureIds || [];
+    return buildRollSources({
+      isGM,
+      // An NPC sits in the campaign under the GM's account; list it once, as an NPC.
+      characters: userCharacters.filter((c) => !npcIds.includes(c.id!)),
+      npcs: allUserCharacters.filter((c) => npcIds.includes(c.id!)),
+      creatures: visibleCreatures.filter((c) => creatureIds.includes(c.id!)),
+    });
+  }, [isGM, userCharacters, allUserCharacters, visibleCreatures, campaign?.npcIds, campaign?.creatureIds]);
 
   /** Cards on each board, keyed by character id plus the GM board. */
   const boards = useMemo(() => {
@@ -317,7 +340,9 @@ export default function NewCampaign() {
                 userId={user?.id}
                 userName={user?.displayName || 'Anônimo'}
                 isGM={isOwner}
+                gmId={campaign.gmId}
                 campaignCharacters={campaignCharacters}
+                rollSources={rollSources}
               />
             )}
           </div>

@@ -85,7 +85,25 @@ beforeEach(async () => {
         nome: 'Secret',
         favoritedBy: [],
       }),
-      setDoc(doc(db, 'chat_messages/m1'), { campaignId: 'c1', userId: 'gm', message: 'hi' }),
+      setDoc(doc(db, 'chat_messages/m1'), {
+        campaignId: 'c1',
+        userId: 'gm',
+        message: 'hi',
+        isPrivate: false,
+      }),
+      setDoc(doc(db, 'chat_messages/gm-secret'), {
+        campaignId: 'c1',
+        userId: 'gm',
+        message: 'secret roll',
+        isPrivate: true,
+      }),
+      setDoc(doc(db, 'chat_messages/alice-to-gm'), {
+        campaignId: 'c1',
+        userId: 'alice',
+        message: 'roll for the GM',
+        isPrivate: true,
+        targetUserId: 'gm',
+      }),
       setDoc(doc(db, 'campaign_requests/r1'), {
         campaignId: 'c1',
         applicantId: 'eve',
@@ -204,26 +222,55 @@ describe('characters', () => {
 });
 
 describe('chat', () => {
+  const chat = (db: Db) => collection(db, 'chat_messages');
   it('member sends chat', () =>
+    allowed(addDoc(chat(alice), { campaignId: 'c1', userId: 'alice', message: 'x', isPrivate: false })));
+  it('chat without isPrivate', () =>
+    denied(addDoc(chat(alice), { campaignId: 'c1', userId: 'alice', message: 'x' })));
+  it('member sends private roll to the GM', () =>
     allowed(
-      addDoc(collection(alice, 'chat_messages'), {
+      addDoc(chat(alice), {
         campaignId: 'c1',
         userId: 'alice',
         message: 'x',
+        isPrivate: true,
+        targetUserId: 'gm',
+      })
+    ));
+  it('private roll addressed to someone else', () =>
+    denied(
+      addDoc(chat(gm), {
+        campaignId: 'c1',
+        userId: 'gm',
+        message: 'x',
+        isPrivate: true,
+        targetUserId: 'alice',
       })
     ));
   it('spoofed chat sender', () =>
-    denied(
-      addDoc(collection(alice, 'chat_messages'), { campaignId: 'c1', userId: 'gm', message: 'x' })
-    ));
+    denied(addDoc(chat(alice), { campaignId: 'c1', userId: 'gm', message: 'x', isPrivate: false })));
   it('outsider sends chat', () =>
-    denied(
-      addDoc(collection(bob, 'chat_messages'), { campaignId: 'c1', userId: 'bob', message: 'x' })
+    denied(addDoc(chat(bob), { campaignId: 'c1', userId: 'bob', message: 'x', isPrivate: false })));
+  it('member lists public chat', () =>
+    allowed(
+      getDocs(query(chat(alice), where('campaignId', '==', 'c1'), where('isPrivate', '==', false)))
     ));
-  it('member reads chat', () =>
-    allowed(getDocs(query(collection(alice, 'chat_messages'), where('campaignId', '==', 'c1')))));
+  it('member lists own chat', () =>
+    allowed(getDocs(query(chat(alice), where('campaignId', '==', 'c1'), where('userId', '==', 'alice')))));
+  it('member lists chat sent to them', () =>
+    allowed(
+      getDocs(query(chat(alice), where('campaignId', '==', 'c1'), where('targetUserId', '==', 'alice')))
+    ));
+  it('member lists the whole chat', () =>
+    denied(getDocs(query(chat(alice), where('campaignId', '==', 'c1')))));
+  it('member reads GM secret roll', () => denied(getDoc(doc(alice, 'chat_messages/gm-secret'))));
+  it('GM lists the whole chat', () =>
+    allowed(getDocs(query(chat(gm), where('campaignId', '==', 'c1')))));
+  it('GM reads roll sent to them', () => allowed(getDoc(doc(gm, 'chat_messages/alice-to-gm'))));
   it('outsider reads chat', () =>
-    denied(getDocs(query(collection(bob, 'chat_messages'), where('campaignId', '==', 'c1')))));
+    denied(
+      getDocs(query(chat(bob), where('campaignId', '==', 'c1'), where('isPrivate', '==', false)))
+    ));
 });
 
 describe('creatures', () => {
