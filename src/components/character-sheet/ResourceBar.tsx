@@ -49,7 +49,7 @@ export default function ResourceBar({
             <button
               type="button"
               onClick={onOpenConfig}
-              className="rounded-full p-1.5 text-lilac transition-colors hover:bg-gold/10 hover:text-gold"
+              className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-lilac transition-colors hover:bg-gold/10 hover:text-gold"
               title={`Modificar ${label}`}
               aria-label={`Configurar ${label}`}
             >
@@ -71,7 +71,7 @@ export default function ResourceBar({
             disabled={isDecrementDisabled}
             aria-label={`Diminuir ${label}`}
           >
-            <FiMinus size={16} />
+            <FiMinus size={18} />
           </button>
         ) : null}
 
@@ -117,7 +117,7 @@ export default function ResourceBar({
             disabled={isIncrementDisabled}
             aria-label={`Aumentar ${label}`}
           >
-            <FiPlus size={16} />
+            <FiPlus size={18} />
           </button>
         ) : null}
       </div>

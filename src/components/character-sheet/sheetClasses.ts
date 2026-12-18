@@ -31,10 +31,10 @@ export const sheetSecondaryBtnClass =
   'inter inline-flex items-center justify-center gap-2 rounded-lg border border-lilac/40 bg-[#1A1625] px-4 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold disabled:cursor-not-allowed disabled:opacity-50';
 
 export const sheetIconBtnClass =
-  'inline-flex h-8 w-8 items-center justify-center rounded-full border border-lilac/30 bg-[#1A1625] text-soft-white transition-colors hover:border-gold hover:text-gold disabled:cursor-not-allowed disabled:border-gray-600 disabled:text-gray-500';
+  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-lilac/30 bg-[#1A1625] text-soft-white transition-colors hover:border-gold hover:text-gold disabled:cursor-not-allowed disabled:border-gray-600 disabled:text-gray-500';
 
 export const sheetIconBtnGoldClass =
-  'inline-flex h-8 w-8 items-center justify-center rounded-full bg-gold text-deep-purple transition-colors hover:bg-lilac disabled:cursor-not-allowed disabled:bg-[#1A1625] disabled:text-gray-500';
+  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold text-deep-purple transition-colors hover:bg-lilac disabled:cursor-not-allowed disabled:bg-[#1A1625] disabled:text-gray-500';
 
 export const sheetTabActiveClass =
   'inter rounded-lg bg-[#1A1625] px-3 py-2 text-sm font-semibold text-gold border border-gold/30';

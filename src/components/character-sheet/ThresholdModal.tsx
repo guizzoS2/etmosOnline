@@ -62,7 +62,7 @@ export default function ThresholdModal({
               className={sheetIconBtnGoldClass}
               aria-label="Diminuir modificador"
             >
-              <FiMinus size={16} />
+              <FiMinus size={18} />
             </button>
             <span className="playfair-display w-14 text-center text-3xl font-bold text-gold tabular-nums">
               {thresholdModifier > 0 ? `+${thresholdModifier}` : thresholdModifier}
@@ -73,7 +73,7 @@ export default function ThresholdModal({
               className={sheetIconBtnGoldClass}
               aria-label="Aumentar modificador"
             >
-              <FiPlus size={16} />
+              <FiPlus size={18} />
             </button>
           </div>
 
