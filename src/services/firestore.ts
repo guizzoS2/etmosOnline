@@ -29,11 +29,6 @@ export { creatureService, campaignRequestService, directMessageService };
 export const characterService = {
   // Create a new character
   async create(characterData: Omit<Character, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
-    console.log('🔥 FIREBASE WRITE - Creating character:', {
-      name: characterData.nome,
-      userId: characterData.userId,
-      timestamp: new Date().toISOString()
-    });
     
     const now = Timestamp.now();
 
@@ -49,7 +44,6 @@ export const characterService = {
       updatedAt: now,
     });
     
-    console.log('✅ FIREBASE WRITE - Character created with ID:', docRef.id);
     return docRef.id;
   },
 
@@ -82,21 +76,17 @@ export const characterService = {
 
   // Get character by ID
   async getById(id: string): Promise<Character | null> {
-    console.log('📖 FIREBASE READ - Getting character by ID:', id);
     const docRef = doc(db, 'characters', id);
     const docSnap = await getDoc(docRef);
     
     if (docSnap.exists()) {
-      console.log('✅ FIREBASE READ - Character found:', docSnap.data().nome);
       return { id: docSnap.id, ...docSnap.data() } as Character;
     }
-    console.log('❌ FIREBASE READ - Character not found for ID:', id);
     return null;
   },
 
   // Get all characters for a user
   async getByUserId(userId: string): Promise<Character[]> {
-    console.log('📖 FIREBASE READ - Getting characters for user:', userId);
     const q = query(
       collection(db, 'characters'), 
       where('userId', '==', userId)
@@ -111,13 +101,11 @@ export const characterService = {
     // Sort by updatedAt in JavaScript instead of Firestore
     characters.sort((a, b) => b.updatedAt.toMillis() - a.updatedAt.toMillis());
     
-    console.log('✅ FIREBASE READ - Found', characters.length, 'characters for user');
     return characters;
   },
 
   // Get characters by campaign ID
   async getByCampaignId(campaignId: string): Promise<Character[]> {
-    console.log('📖 FIREBASE READ - Getting characters for campaign:', campaignId);
     const q = query(
       collection(db, 'characters'), 
       where('campaignId', '==', campaignId)
@@ -135,12 +123,6 @@ export const characterService = {
     id: string,
     updates: { [K in keyof Character]?: Character[K] | null }
   ): Promise<void> {
-    console.log('🔥 FIREBASE WRITE - Updating character:', {
-      id,
-      characterName: updates.nome || 'Unknown',
-      fieldsUpdated: Object.keys(updates),
-      timestamp: new Date().toISOString()
-    });
     
     const docRef = doc(db, 'characters', id);
     
@@ -163,27 +145,21 @@ export const characterService = {
       updatedAt: Timestamp.now(),
     });
     
-    console.log('✅ FIREBASE WRITE - Character updated successfully');
   },
 
   // Delete character
   async delete(id: string): Promise<void> {
-    console.log('🔥 FIREBASE WRITE - Deleting character:', id);
     const docRef = doc(db, 'characters', id);
     await deleteDoc(docRef);
-    console.log('✅ FIREBASE WRITE - Character deleted successfully');
   },
 
   // Real-time listener for character changes
   onCharacterChange(id: string, callback: (character: Character | null) => void) {
-    console.log('👂 FIREBASE LISTENER - Setting up real-time listener for character:', id);
     const docRef = doc(db, 'characters', id);
     return onSnapshot(docRef, (doc) => {
       if (doc.exists()) {
-        console.log('📡 FIREBASE LISTENER - Character data received:', doc.data().nome);
         callback({ id: doc.id, ...doc.data() } as Character);
       } else {
-        console.log('📡 FIREBASE LISTENER - Character not found');
         callback(null);
       }
     });
@@ -191,7 +167,6 @@ export const characterService = {
 
   // Real-time listener for user's characters
   onUserCharactersChange(userId: string, callback: (characters: Character[]) => void) {
-    console.log('👂 FIREBASE LISTENER - Setting up real-time listener for user characters:', userId);
     const q = query(
       collection(db, 'characters'), 
       where('userId', '==', userId)
@@ -206,14 +181,12 @@ export const characterService = {
       // Sort by updatedAt in JavaScript instead of Firestore
       characters.sort((a, b) => b.updatedAt.toMillis() - a.updatedAt.toMillis());
       
-      console.log('📡 FIREBASE LISTENER - User characters data received:', characters.length, 'characters');
       callback(characters);
     });
   },
 
   // Real-time listener for all characters in a campaign
   onCampaignCharactersChange(campaignId: string, callback: (characters: Character[]) => void) {
-    console.log('👂 FIREBASE LISTENER - Setting up real-time listener for campaign characters:', campaignId);
     const q = query(
       collection(db, 'characters'), 
       where('campaignId', '==', campaignId)
@@ -225,7 +198,6 @@ export const characterService = {
         ...doc.data()
       })) as Character[];
       
-      console.log('📡 FIREBASE LISTENER - Campaign characters data received:', characters.length, 'characters');
       callback(characters);
     });
   }

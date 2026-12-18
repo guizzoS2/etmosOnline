@@ -171,7 +171,9 @@ export default function ParticipantList({
               <th className="p-3 text-sm font-semibold uppercase text-gray-400">Estresse</th>
               <th className="p-3 text-sm font-semibold uppercase text-gray-400">Ferimentos</th>
               <th className="p-3 text-sm font-semibold uppercase text-gray-400">Idade</th>
-              <th className="p-3 text-sm font-semibold uppercase text-gray-400">Ações</th>
+              <th className="w-14 p-3">
+                <span className="sr-only">Ações</span>
+              </th>
             </tr>
           </thead>
           <tbody>
