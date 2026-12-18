@@ -1,8 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { FiChevronLeft, FiFilter, FiSearch, FiStar, FiX } from 'react-icons/fi';
+import { FiChevronLeft, FiFilter, FiSearch, FiX } from 'react-icons/fi';
 import type { Character, MagicCard } from '../../types';
 import { preloadParticleImages } from '../../lib/imageUtils';
-import { PARTICLE_CATEGORIES, useParticleDeck } from '../../hooks/useParticleDeck';
+import {
+  ALL_MINE,
+  ALL_PARTICLES,
+  PARTICLE_CATEGORIES,
+  useParticleDeck,
+} from '../../hooks/useParticleDeck';
 
 const imageFor = preloadParticleImages();
 
@@ -106,17 +111,6 @@ export default function ParticlePicker({
         >
           {isPanel ? 'Partículas' : 'Colocar partícula'}
         </h2>
-        {isOwner ? (
-          <button
-            type="button"
-            onClick={() => deck.setIsMasterView(!deck.isMasterView)}
-            aria-pressed={deck.isMasterView}
-            className={chip(deck.isMasterView)}
-          >
-            <FiStar size={14} className="mr-1.5" aria-hidden />
-            Todas
-          </button>
-        ) : null}
         {isPanel ? (
           <button
             type="button"
@@ -132,24 +126,26 @@ export default function ParticlePicker({
       <div className="space-y-2 px-3 pt-3">
         <div className="flex gap-2">
           <label htmlFor={`${ids}-deck`} className="sr-only">
-            Partículas de
+            Mostrar partículas de
           </label>
           <select
             id={`${ids}-deck`}
             value={deck.selectedDeckId}
             onChange={(e) => deck.setSelectedDeckId(e.target.value)}
-            disabled={deck.isMasterView}
-            className="inter min-h-11 min-w-0 flex-1 rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 text-sm text-soft-white disabled:opacity-50"
+            className="inter min-h-11 min-w-0 flex-1 rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 text-sm text-soft-white"
           >
             {isOwner ? (
-              campaignCharacters.map((c) => (
-                <option key={c.id} value={c.id}>
-                  Baralho de {c.nome}
-                </option>
-              ))
+              <>
+                <option value={ALL_PARTICLES}>Todas as partículas</option>
+                {campaignCharacters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Baralho de {c.nome}
+                  </option>
+                ))}
+              </>
             ) : (
               <>
-                <option value="all-mine">Todas as minhas</option>
+                <option value={ALL_MINE}>Todas as minhas</option>
                 {userCharacters.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nome}

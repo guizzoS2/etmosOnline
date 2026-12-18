@@ -129,7 +129,10 @@ export default function NewCampaignManage() {
           <PlayersTab
             campaignId={campaignId}
             gmId={campaign.gmId}
-            characters={manage.campaignCharacters}
+            // NPCs have their own section below; only players' characters here.
+            characters={manage.campaignCharacters.filter(
+              (c) => !campaign.npcIds?.includes(c.id!)
+            )}
             npcs={manage.npcs}
             users={manage.campaignUsers}
             onRemoveCharacter={manage.removeCharacter}

@@ -9,10 +9,14 @@ export const PARTICLE_CATEGORIES = [
   { key: 'complementos', label: 'Complementos', category: 'Complemento' },
 ] as const;
 
+/** Deck value for "every particle there is" (GM) and "all of my characters'" (player). */
+export const ALL_PARTICLES = 'all';
+export const ALL_MINE = 'all-mine';
+
 /**
  * Which particles the user can place: a player sees their characters' decks,
- * the GM a player's deck or every particle ("Visão do Mestre"). Shared by the
- * desktop drawer and the phone picker.
+ * the GM every particle (the default) or one character's deck. Shared by the
+ * desktop panel and the phone picker.
  */
 export function useParticleDeck({
   active,
@@ -28,14 +32,14 @@ export function useParticleDeck({
 }) {
   const [filterType, setFilterType] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isMasterView, setIsMasterView] = useState(false);
-  const [selectedDeckId, setSelectedDeckId] = useState<string>('all-mine');
+  const defaultDeck = isOwner ? ALL_PARTICLES : ALL_MINE;
+  const [selectedDeckId, setSelectedDeckId] = useState<string>(defaultDeck);
 
   const particleSource = useMemo(() => {
     const allCards = Object.values(magicCardsData).flat();
-    if (isOwner && isMasterView) return allCards;
+    if (isOwner && selectedDeckId === ALL_PARTICLES) return allCards;
 
-    if (!isOwner && selectedDeckId === 'all-mine') {
+    if (!isOwner && selectedDeckId === ALL_MINE) {
       const ids = new Set(userCharacters.flatMap((c) => c.selectedCards));
       return allCards.filter((card) => ids.has(card.id));
     }
@@ -43,7 +47,7 @@ export function useParticleDeck({
     if (!owner) return [];
     const ids = new Set(owner.selectedCards);
     return allCards.filter((card) => ids.has(card.id));
-  }, [isOwner, isMasterView, selectedDeckId, userCharacters, campaignCharacters]);
+  }, [isOwner, selectedDeckId, userCharacters, campaignCharacters]);
 
   const particles = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -54,27 +58,16 @@ export function useParticleDeck({
     );
   }, [particleSource, filterType, searchTerm]);
 
+  // Each opening starts from the whole collection; later changes are the user's.
   useEffect(() => {
-    if (!active) return;
-    if (isOwner) {
-      if (!campaignCharacters.find((c) => c.id === selectedDeckId)) {
-        setSelectedDeckId(campaignCharacters[0]?.id || '');
-      }
-    } else {
-      setSelectedDeckId('all-mine');
-    }
-    setIsMasterView(false);
-    // Only on opening: later deck changes are the user's.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+    if (active) setSelectedDeckId(defaultDeck);
+  }, [active, defaultDeck]);
 
   return {
     filterType,
     setFilterType,
     searchTerm,
     setSearchTerm,
-    isMasterView,
-    setIsMasterView,
     selectedDeckId,
     setSelectedDeckId,
     particles,

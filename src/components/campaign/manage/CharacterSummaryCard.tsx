@@ -52,12 +52,14 @@ export default function CharacterSummaryCard({
           <span className="text-gray-400">Idade:</span> {character.idade}
         </div>
         <div className="flex items-center gap-2">
-          <FiHeart className="text-red-400" size={14} /> {character.ferimentos.current}/
-          {character.ferimentos.max}
+          <FiZap className="text-yellow-400" size={14} aria-hidden />
+          <span className="sr-only">Estresse:</span>
+          {character.fadiga.current}/{character.fadiga.max}
         </div>
         <div className="flex items-center gap-2">
-          <FiZap className="text-yellow-400" size={14} /> {character.fadiga.current}/
-          {character.fadiga.max}
+          <FiHeart className="text-red-400" size={14} aria-hidden />
+          <span className="sr-only">Ferimentos:</span>
+          {character.ferimentos.current}/{character.ferimentos.max}
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 rounded-md border border-lilac/10 bg-[#0D0B14] p-2">

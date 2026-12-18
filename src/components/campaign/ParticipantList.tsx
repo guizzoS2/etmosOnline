@@ -10,7 +10,18 @@ type ParticipantListProps = {
   currentUserId: string | undefined;
   onAddCharacter: () => void;
   onRemoveCharacter: (characterId: string) => void;
+  /** The GM's NPCs in this campaign: marked, listed after the players, health kept from players. */
+  npcIds?: string[];
 };
+
+/** "NPC" next to a name. */
+function NpcBadge() {
+  return (
+    <span className="inter shrink-0 rounded border border-lilac/40 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-lilac">
+      NPC
+    </span>
+  );
+}
 
 /** Characters in the campaign, as cards on mobile and a table on desktop. */
 export default function ParticipantList({
@@ -19,7 +30,13 @@ export default function ParticipantList({
   currentUserId,
   onAddCharacter,
   onRemoveCharacter,
+  npcIds = [],
 }: ParticipantListProps) {
+  const isNpc = (c: Character) => npcIds.includes(c.id!);
+  // Players first, then NPCs; each keeps the order it came in.
+  const ordered = [...characters].sort((a, b) => Number(isNpc(a)) - Number(isNpc(b)));
+  /** Players see an NPC's name, not how hurt or stressed it is. */
+  const showsHealth = (c: Character) => isOwner || !isNpc(c);
   const { confirm, dialog } = useConfirm();
   /** Phone: the card whose options (remove) are showing. */
   const [openOptions, setOpenOptions] = useState<string | null>(null);
@@ -59,7 +76,7 @@ export default function ParticipantList({
 
       {/* Mobile Card View */}
       <div className="block lg:hidden space-y-3">
-        {characters.map((character) => {
+        {ordered.map((character) => {
           const isUserCharacter = character.userId === currentUserId;
           const canViewSheet = isUserCharacter || isOwner;
           const canRemove = isOwner || isUserCharacter;
@@ -80,10 +97,14 @@ export default function ParticipantList({
                     className="inline-flex min-w-0 items-center gap-1 font-bold text-gold after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-lilac"
                   >
                     <span className="truncate">{character.nome}</span>
+                    {isNpc(character) ? <NpcBadge /> : null}
                     <FiChevronRight size={16} className="shrink-0 text-gray-400" aria-hidden />
                   </Link>
                 ) : (
-                  <h4 className="truncate font-bold text-gold">{character.nome}</h4>
+                  <h4 className="flex min-w-0 items-center gap-1 font-bold text-gold">
+                    <span className="truncate">{character.nome}</span>
+                    {isNpc(character) ? <NpcBadge /> : null}
+                  </h4>
                 )}
                 {canRemove ? (
                   <button
@@ -104,14 +125,18 @@ export default function ParticipantList({
                 <div>
                   <span className="text-gray-400">Idade:</span> {character.idade}
                 </div>
-                <div>
-                  <span className="text-gray-400">Ferim:</span> {character.ferimentos.current}/
-                  {character.ferimentos.max}
-                </div>
-                <div>
-                  <span className="text-gray-400">Fadiga:</span> {character.fadiga.current}/
-                  {character.fadiga.max}
-                </div>
+                {showsHealth(character) ? (
+                  <>
+                    <div>
+                      <span className="text-gray-400">Estresse:</span> {character.fadiga.current}/
+                      {character.fadiga.max}
+                    </div>
+                    <div>
+                      <span className="text-gray-400">Ferimentos:</span>{' '}
+                      {character.ferimentos.current}/{character.ferimentos.max}
+                    </div>
+                  </>
+                ) : null}
               </div>
               {optionsOpen ? (
                 <div className="relative z-10 mt-3 border-t border-lilac/15 pt-3">
@@ -143,14 +168,14 @@ export default function ParticipantList({
             <tr className="border-b border-white/10">
               <th className="p-3 text-sm font-semibold uppercase text-gray-400">Nome</th>
               <th className="p-3 text-sm font-semibold uppercase text-gray-400">Ano</th>
-              <th className="p-3 text-sm font-semibold uppercase text-gray-400">Ferim.</th>
-              <th className="p-3 text-sm font-semibold uppercase text-gray-400">Fadiga</th>
+              <th className="p-3 text-sm font-semibold uppercase text-gray-400">Estresse</th>
+              <th className="p-3 text-sm font-semibold uppercase text-gray-400">Ferimentos</th>
               <th className="p-3 text-sm font-semibold uppercase text-gray-400">Idade</th>
               <th className="p-3 text-sm font-semibold uppercase text-gray-400">Ações</th>
             </tr>
           </thead>
           <tbody>
-            {characters.map((character) => {
+            {ordered.map((character) => {
               const isUserCharacter = character.userId === currentUserId;
               const canViewSheet = isUserCharacter || isOwner;
 
@@ -166,6 +191,7 @@ export default function ParticipantList({
                         className="inline-flex items-center gap-2 rounded hover:text-gold"
                       >
                         {character.nome}
+                        {isNpc(character) ? <NpcBadge /> : null}
                         <FiEye
                           className="text-gray-400 transition-colors group-hover:text-gold"
                           size={14}
@@ -173,12 +199,30 @@ export default function ParticipantList({
                         />
                       </Link>
                     ) : (
-                      character.nome
+                      <span className="inline-flex items-center gap-2">
+                        {character.nome}
+                        {isNpc(character) ? <NpcBadge /> : null}
+                      </span>
                     )}
                   </td>
                   <td className="p-3 text-gray-300">{character.anoEscolar}º</td>
-                  <td className="p-3 text-gray-300">{`${character.ferimentos.current} / ${character.ferimentos.max}`}</td>
-                  <td className="p-3 text-gray-300">{`${character.fadiga.current} / ${character.fadiga.max}`}</td>
+                  {showsHealth(character) ? (
+                    <>
+                      <td className="p-3 text-gray-300">{`${character.fadiga.current} / ${character.fadiga.max}`}</td>
+                      <td className="p-3 text-gray-300">{`${character.ferimentos.current} / ${character.ferimentos.max}`}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="p-3 text-gray-400">
+                        <span aria-hidden>—</span>
+                        <span className="sr-only">Só o Mestre vê</span>
+                      </td>
+                      <td className="p-3 text-gray-400">
+                        <span aria-hidden>—</span>
+                        <span className="sr-only">Só o Mestre vê</span>
+                      </td>
+                    </>
+                  )}
                   <td className="p-3 text-gray-300">{character.idade}</td>
                   <td className="p-3">
                     <div className="flex items-center gap-2 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">

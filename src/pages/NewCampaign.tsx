@@ -350,6 +350,7 @@ export default function NewCampaign() {
       currentUserId={user?.id}
       onAddCharacter={() => setShowAddCharacterModal(true)}
       onRemoveCharacter={handleRemoveCharacter}
+      npcIds={campaign.npcIds}
     />
   );
 
