@@ -100,7 +100,21 @@ export default function CampaignChat({
           </button>
         </div>
       ) : null}
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 lg:space-y-4 lg:p-4">
+      <div
+        role="log"
+        aria-label="Conversa da mesa"
+        // Silent until the history is in, so only new messages are read out.
+        aria-live={loaded ? 'polite' : 'off'}
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 lg:space-y-4 lg:p-4"
+      >
+        {!loaded && !feedError ? (
+          <p className="inter py-6 text-center text-sm text-gray-400">Carregando conversa...</p>
+        ) : null}
+        {loaded && messages.length === 0 ? (
+          <p className="inter py-6 text-center text-sm text-gray-400">
+            Ainda não há mensagens. Role ou escreva para começar a cena.
+          </p>
+        ) : null}
         {messages.map((msg) => {
           const isCurrentUser = msg.userId === userId;
           return (

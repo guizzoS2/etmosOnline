@@ -8,10 +8,17 @@ type SettingsTabProps = {
   campaign: Campaign;
   onSave: (values: CampaignFormValues) => Promise<void>;
   onDelete: () => void;
+  /** Whether the form holds edits that are not saved yet. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 /** Campaign settings form and the danger zone. */
-export default function SettingsTab({ campaign, onSave, onDelete }: SettingsTabProps) {
+export default function SettingsTab({
+  campaign,
+  onSave,
+  onDelete,
+  onDirtyChange,
+}: SettingsTabProps) {
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<'saved' | 'failed' | null>(null);
 
@@ -47,6 +54,7 @@ export default function SettingsTab({ campaign, onSave, onDelete }: SettingsTabP
             requirements: campaign.requirements || '',
           }}
           onSubmit={handleSubmit}
+          onDirtyChange={onDirtyChange}
         />
         {result === 'saved' ? (
           <p role="status" className="inter mt-3 text-sm font-semibold text-green-400">

@@ -49,6 +49,15 @@ export function useCharacterSheet(characterId: string | undefined, campaignIdPar
         setError('Personagem não encontrado.');
       }
       setLoading(false);
+    }, (err) => {
+      console.error('Error loading character:', err);
+      setError(
+        (err as { code?: string }).code === 'permission-denied'
+          ? // The rules also refuse a sheet that does not exist, so this covers both.
+            'Personagem não encontrado ou sem acesso.'
+          : 'A ficha não carregou. Confira a conexão e tente de novo.'
+      );
+      setLoading(false);
     });
   }, [characterId, isNewCharacter, campaignIdParam]);
 

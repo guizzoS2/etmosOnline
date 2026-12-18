@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
+import StatusScreen from '../components/StatusScreen';
 import { useRollVisibility } from '../hooks/useRollVisibility';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService } from '../services/firestore';
@@ -21,6 +22,7 @@ import {
   ThresholdModal,
   sheetPageClass,
   sheetPrimaryBtnClass,
+  sheetSecondaryBtnClass,
   type ResourceKind,
   type SheetTabId,
 } from '../components/character-sheet';
@@ -169,16 +171,35 @@ export default function NewCharacterSheet() {
   }
 
   if (error || (!character && !isNewCharacter)) {
+    const missing = !error || error.includes('não encontrado');
+    const noAccess = Boolean(error?.includes('sem acesso'));
     return (
-      <div className={`${sheetPageClass} flex items-center justify-center px-4`}>
-        <div className="w-full max-w-md rounded-2xl border border-gold/20 bg-[#110E1B] p-8 text-center shadow-2xl">
-          <h1 className="playfair-display text-2xl font-bold text-red-300">Erro</h1>
-          <p className="inter mt-3 text-gray-300">{error || 'Personagem não encontrado'}</p>
-          <Link to="/dashboard" className={`${sheetPrimaryBtnClass} mt-6`}>
-            <FiChevronLeft /> Voltar ao Dashboard
-          </Link>
-        </div>
-      </div>
+      <StatusScreen
+        title={missing ? 'Ficha não encontrada' : 'Não deu para abrir a ficha'}
+        message={
+          noAccess
+            ? 'O link pode estar incompleto, ou a ficha é de alguém de uma mesa que não é sua.'
+            : missing
+              ? 'O link pode estar incompleto, ou a ficha foi excluída.'
+              : error
+        }
+      >
+        {missing ? null : (
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className={sheetPrimaryBtnClass}
+          >
+            Tentar de novo
+          </button>
+        )}
+        <Link
+          to="/dashboard"
+          className={missing ? sheetPrimaryBtnClass : sheetSecondaryBtnClass}
+        >
+          <FiChevronLeft aria-hidden /> Voltar ao painel
+        </Link>
+      </StatusScreen>
     );
   }
 

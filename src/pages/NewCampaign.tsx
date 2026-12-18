@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { campaignService, characterService, creatureService } from '../services/firestore';
 import type { Campaign, Character, Creature, MagicCard } from '../types';
@@ -11,6 +11,11 @@ import MagicBoard from '../components/campaign/MagicBoard';
 import ParticipantList from '../components/campaign/ParticipantList';
 import { buildRollSources } from '../components/campaign/rolls';
 import UndoToast from '../components/UndoToast';
+import StatusScreen from '../components/StatusScreen';
+import {
+  campaignPrimaryBtnClass,
+  campaignSecondaryBtnClass,
+} from '../components/campaign/campaignClasses';
 import BottomSheet from '../components/BottomSheet';
 import D6Icon from '../components/icons/D6Icon';
 import CampaignTabBar, { type CampaignTab } from '../components/campaign/CampaignTabBar';
@@ -27,7 +32,8 @@ export default function NewCampaign() {
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  /** Why the campaign cannot be shown: missing, closed to this user, or the load failed. */
+  const [error, setError] = useState<'missing' | 'denied' | 'failed' | null>(null);
   const [campaignCharacters, setCampaignCharacters] = useState<Character[]>([]);
   const [allUserCharacters, setAllUserCharacters] = useState<Character[]>([]);
   /** Creatures the GM can see; the campaign's are picked out for rolling. */
@@ -62,12 +68,12 @@ export default function NewCampaign() {
       campaignId,
       (campaignData) => {
         setCampaign(campaignData);
-        setError(campaignData ? null : 'Campanha não encontrada.');
+        setError(campaignData ? null : 'missing');
         setLoading(false);
       },
       (err) => {
         console.error('Error loading campaign:', err);
-        setError('Não foi possível carregar a campanha.');
+        setError((err as { code?: string }).code === 'permission-denied' ? 'denied' : 'failed');
         setLoading(false);
       }
     );
@@ -271,14 +277,55 @@ export default function NewCampaign() {
   };
 
   if (loading) {
-    return <div className="min-h-screen bg-[#0D0B14] p-24 text-center">Carregando campanha...</div>;
+    return <StatusScreen tone="loading" title="Abrindo a mesa..." />;
   }
-  if (error) {
-    return <div className="min-h-screen bg-[#0D0B14] p-24 text-center text-red-400">{error}</div>;
-  }
-  if (!campaign) {
+  if (error === 'failed') {
     return (
-      <div className="min-h-screen bg-[#0D0B14] p-24 text-center">Campanha não encontrada.</div>
+      <StatusScreen
+        title="Não deu para abrir a mesa"
+        message="A campanha não carregou. Confira a conexão e tente de novo."
+      >
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className={campaignPrimaryBtnClass}
+        >
+          Tentar de novo
+        </button>
+        <Link to="/dashboard" className={campaignSecondaryBtnClass}>
+          Voltar ao painel
+        </Link>
+      </StatusScreen>
+    );
+  }
+  if (error === 'denied') {
+    return (
+      <StatusScreen
+        title="Você não está nesta campanha"
+        message="Só quem participa abre a mesa. Peça ao Mestre para te aceitar, ou procure uma mesa aberta no Mural."
+      >
+        <Link to="/mural" className={campaignPrimaryBtnClass}>
+          Ver o Mural
+        </Link>
+        <Link to="/dashboard" className={campaignSecondaryBtnClass}>
+          Voltar ao painel
+        </Link>
+      </StatusScreen>
+    );
+  }
+  if (error || !campaign) {
+    return (
+      <StatusScreen
+        title="Campanha não encontrada"
+        message="O link pode estar incompleto, ou a campanha foi excluída pelo Mestre."
+      >
+        <Link to="/dashboard" className={campaignPrimaryBtnClass}>
+          Voltar ao painel
+        </Link>
+        <Link to="/mural" className={campaignSecondaryBtnClass}>
+          Ver o Mural
+        </Link>
+      </StatusScreen>
     );
   }
 

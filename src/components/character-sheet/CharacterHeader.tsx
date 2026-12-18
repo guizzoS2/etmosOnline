@@ -9,8 +9,7 @@ import ResourceBar from './ResourceBar';
 import SaveIndicator from './SaveIndicator';
 import type { AutoSaveStatus } from '../../hooks/useAutoSave';
 import {
-  calculateMaxEstresse,
-  calculateMaxFerimentos,
+  resourceMaxima,
   getEstresseCondition,
   getFerimentosCondition,
 } from './utils';
@@ -56,14 +55,7 @@ export default function CharacterHeader({
   onDecrementResource,
   onOpenThreshold,
 }: CharacterHeaderProps) {
-  const maxEstresse = calculateMaxEstresse(
-    character.atributos.alma,
-    character.fadiga.modifier || 0
-  );
-  const maxFerimentos = calculateMaxFerimentos(
-    character.atributos.corpo,
-    character.ferimentos.modifier || 0
-  );
+  const { estresse: maxEstresse, ferimentos: maxFerimentos } = resourceMaxima(character);
 
   return (
     <header className="space-y-4">

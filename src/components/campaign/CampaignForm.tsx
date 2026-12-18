@@ -41,6 +41,8 @@ type CampaignFormProps = {
   onSubmit: (values: CampaignFormValues) => void | Promise<void>;
   /** Compact layout for modals (no outer panel chrome) */
   embedded?: boolean;
+  /** Told whether the fields differ from `initialValues`, so the page can warn before leaving. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 export default function CampaignForm({
@@ -52,6 +54,7 @@ export default function CampaignForm({
   onCancel,
   onSubmit,
   embedded = false,
+  onDirtyChange,
 }: CampaignFormProps) {
   const [values, setValues] = useState<CampaignFormValues>({
     ...emptyCampaignForm,
@@ -69,6 +72,14 @@ export default function CampaignForm({
     initialValues?.maxPlayers,
     initialValues?.requirements,
   ]);
+
+  const baseline = { ...emptyCampaignForm, ...initialValues };
+  const dirty = (Object.keys(baseline) as (keyof CampaignFormValues)[]).some(
+    (key) => baseline[key] !== values[key]
+  );
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -218,6 +229,14 @@ export default function CampaignForm({
       </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        {mode === 'edit' && dirty && !submitting ? (
+          <p
+            role="status"
+            className="inter order-last text-sm text-gold sm:order-first sm:mr-auto sm:self-center"
+          >
+            Alterações não salvas
+          </p>
+        ) : null}
         {onCancel ? (
           <button
             type="button"

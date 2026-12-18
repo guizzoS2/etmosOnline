@@ -10,6 +10,7 @@ import {
   listNames,
   nextComplementUnlock,
   resourceField,
+  resourceMaxima,
   withComplementsForLevel,
   withDerivedMaxima,
 } from './utils';
@@ -79,6 +80,17 @@ describe('withDerivedMaxima', () => {
     expect(next).not.toBe(c);
     expect(next.ferimentos).toEqual({ current: 2, max: 7, modifier: 1 });
     expect(next.fadiga).toEqual({ current: 1, max: 9, modifier: 2 });
+  });
+});
+
+describe('resourceMaxima', () => {
+  it('ignores a stale stored max', () => {
+    const c = makeCharacter({
+      atributos: { alma: 4, corpo: 1, mente: 0 },
+      ferimentos: { current: 0, max: 5, modifier: 0 },
+      fadiga: { current: 0, max: 6, modifier: 0 },
+    });
+    expect(resourceMaxima(c)).toEqual({ estresse: 8, ferimentos: 4 });
   });
 });
 

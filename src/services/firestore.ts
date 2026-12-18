@@ -154,15 +154,23 @@ export const characterService = {
   },
 
   // Real-time listener for character changes
-  onCharacterChange(id: string, callback: (character: Character | null) => void) {
+  onCharacterChange(
+    id: string,
+    callback: (character: Character | null) => void,
+    onError?: (error: Error) => void
+  ) {
     const docRef = doc(db, 'characters', id);
-    return onSnapshot(docRef, (doc) => {
-      if (doc.exists()) {
-        callback({ id: doc.id, ...doc.data() } as Character);
-      } else {
-        callback(null);
-      }
-    });
+    return onSnapshot(
+      docRef,
+      (doc) => {
+        if (doc.exists()) {
+          callback({ id: doc.id, ...doc.data() } as Character);
+        } else {
+          callback(null);
+        }
+      },
+      onError
+    );
   },
 
   // Real-time listener for user's characters

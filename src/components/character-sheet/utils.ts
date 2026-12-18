@@ -9,6 +9,20 @@ export function calculateMaxEstresse(almaValue: number, modifier: number = 0) {
   return 4 + almaValue + modifier;
 }
 
+/**
+ * Stress and wound maxima as the rules define them, from Alma, Corpo and the
+ * sheet's modifiers. Every screen reads this, never the stored `max`, which
+ * only catches up when the sheet itself saves.
+ */
+export function resourceMaxima(
+  character: Pick<Character, 'atributos' | 'fadiga' | 'ferimentos'>
+): { estresse: number; ferimentos: number } {
+  return {
+    estresse: calculateMaxEstresse(character.atributos.alma, character.fadiga.modifier || 0),
+    ferimentos: calculateMaxFerimentos(character.atributos.corpo, character.ferimentos.modifier || 0),
+  };
+}
+
 export function getFerimentosCondition(current: number, max: number) {
   if (current <= max) return { text: 'Saudável', color: 'text-green-400' };
   const over = current - max;
@@ -75,14 +89,7 @@ type SheetStats = Pick<Character, 'atributos' | 'ferimentos' | 'fadiga'>;
 
 /** Recomputes the wound and stress maxima from Corpo, Alma and their modifiers. */
 export function withDerivedMaxima<T extends SheetStats>(character: T): T {
-  const maxFerimentos = calculateMaxFerimentos(
-    character.atributos.corpo,
-    character.ferimentos.modifier || 0
-  );
-  const maxEstresse = calculateMaxEstresse(
-    character.atributos.alma,
-    character.fadiga.modifier || 0
-  );
+  const { ferimentos: maxFerimentos, estresse: maxEstresse } = resourceMaxima(character);
   if (character.ferimentos.max === maxFerimentos && character.fadiga.max === maxEstresse) {
     return character;
   }

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { FiExternalLink, FiHeart, FiZap } from 'react-icons/fi';
 import type { Character } from '../../../types';
+import { resourceMaxima } from '../../character-sheet/utils';
 import { entityCardActionClass, entityCardClass, entityCardLinkClass } from '../campaignClasses';
 
 type CharacterSummaryCardProps = {
@@ -21,6 +22,7 @@ export default function CharacterSummaryCard({
   removeTitle,
   removeIcon,
 }: CharacterSummaryCardProps) {
+  const maxima = resourceMaxima(character);
   return (
     <div className={entityCardClass}>
       <div className="-mt-1 mb-2 flex min-h-11 items-center justify-between gap-2">
@@ -54,12 +56,12 @@ export default function CharacterSummaryCard({
         <div className="flex items-center gap-2">
           <FiZap className="text-yellow-400" size={14} aria-hidden />
           <span className="sr-only">Estresse:</span>
-          {character.fadiga.current}/{character.fadiga.max}
+          {character.fadiga.current}/{maxima.estresse}
         </div>
         <div className="flex items-center gap-2">
           <FiHeart className="text-red-400" size={14} aria-hidden />
           <span className="sr-only">Ferimentos:</span>
-          {character.ferimentos.current}/{character.ferimentos.max}
+          {character.ferimentos.current}/{maxima.ferimentos}
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 rounded-md border border-lilac/10 bg-[#0D0B14] p-2">

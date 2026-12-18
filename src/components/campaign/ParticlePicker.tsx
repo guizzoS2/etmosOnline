@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { trapTab } from '../../lib/focusTrap';
 import { FiChevronLeft, FiFilter, FiSearch, FiX } from 'react-icons/fi';
 import type { Character, MagicCard } from '../../types';
 import { preloadParticleImages } from '../../lib/imageUtils';
@@ -66,6 +67,8 @@ export default function ParticlePicker({
       // The panel shares the page, so it only takes Esc while it holds focus.
       const ours = !isPanelRef.current || rootRef.current?.contains(document.activeElement);
       if (e.key === 'Escape' && ours) closeRef.current();
+      // Full screen, it is modal: Tab stays inside.
+      if (!isPanelRef.current) trapTab(e, rootRef.current);
     };
     document.addEventListener('keydown', onKey);
     return () => {

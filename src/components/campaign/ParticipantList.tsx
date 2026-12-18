@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { FiChevronRight, FiEye, FiMoreVertical, FiPlus, FiUserMinus } from 'react-icons/fi';
 import type { Character } from '../../types';
 import { useConfirm } from '../../hooks/useConfirm';
+import { resourceMaxima } from '../character-sheet/utils';
 
 type ParticipantListProps = {
   characters: Character[];
@@ -129,11 +130,11 @@ export default function ParticipantList({
                   <>
                     <div>
                       <span className="text-gray-400">Estresse:</span> {character.fadiga.current}/
-                      {character.fadiga.max}
+                      {resourceMaxima(character).estresse}
                     </div>
                     <div>
                       <span className="text-gray-400">Ferimentos:</span>{' '}
-                      {character.ferimentos.current}/{character.ferimentos.max}
+                      {character.ferimentos.current}/{resourceMaxima(character).ferimentos}
                     </div>
                   </>
                 ) : null}
@@ -210,8 +211,8 @@ export default function ParticipantList({
                   <td className="p-3 text-gray-300">{character.anoEscolar}º</td>
                   {showsHealth(character) ? (
                     <>
-                      <td className="p-3 text-gray-300">{`${character.fadiga.current} / ${character.fadiga.max}`}</td>
-                      <td className="p-3 text-gray-300">{`${character.ferimentos.current} / ${character.ferimentos.max}`}</td>
+                      <td className="p-3 text-gray-300">{`${character.fadiga.current} / ${resourceMaxima(character).estresse}`}</td>
+                      <td className="p-3 text-gray-300">{`${character.ferimentos.current} / ${resourceMaxima(character).ferimentos}`}</td>
                     </>
                   ) : (
                     <>

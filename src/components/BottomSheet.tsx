@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { FiX } from 'react-icons/fi';
+import { trapTab } from '../lib/focusTrap';
 
 type BottomSheetProps = {
   title: string;
@@ -18,21 +19,7 @@ export default function BottomSheet({ title, onClose, children }: BottomSheetPro
     panelRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current();
-      if (e.key !== 'Tab' || !panelRef.current) return;
-      // Keep Tab inside the sheet.
-      const items = panelRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), select, input, [href], [tabindex]:not([tabindex="-1"])'
-      );
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
+      trapTab(e, panelRef.current);
     };
     document.addEventListener('keydown', onKey);
     return () => {

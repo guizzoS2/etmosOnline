@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useCampaignManage } from '../hooks/useCampaignManage';
@@ -17,6 +17,7 @@ import AddCreatureModal from '../components/campaign/manage/AddCreatureModal';
 import CreateNpcModal from '../components/campaign/manage/CreateNpcModal';
 import AddNpcModal from '../components/campaign/manage/AddNpcModal';
 import UndoToast from '../components/UndoToast';
+import { useConfirm } from '../hooks/useConfirm';
 
 export default function NewCampaignManage() {
   const { campaignId } = useParams<{ campaignId: string }>();
@@ -33,6 +34,33 @@ export default function NewCampaignManage() {
   /** Short notice at the bottom: what went wrong and what to do. */
   const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
   const notify = (message: string) => setNotice({ id: Date.now(), message });
+
+  // Unsaved edits in Configurações: ask before a tab switch or going back drops them.
+  const [settingsDirty, setSettingsDirty] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const confirmDiscard = useCallback(async () => {
+    if (!settingsDirty) return true;
+    const discard = await confirm({
+      title: 'Descartar alterações?',
+      description:
+        'Você mudou as Configurações e ainda não salvou. Se sair agora, essas mudanças se perdem.',
+      confirmLabel: 'Descartar',
+      tone: 'danger',
+    });
+    if (discard) setSettingsDirty(false);
+    return discard;
+  }, [settingsDirty, confirm]);
+  const changeTab = async (tab: CampaignManageTab) => {
+    if (tab === activeTab) return;
+    if (activeTab === 'settings' && !(await confirmDiscard())) return;
+    setActiveTab(tab);
+  };
+  useEffect(() => {
+    if (!settingsDirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [settingsDirty]);
 
   const handleCreateNpc = async (name: string) => {
     try {
@@ -113,7 +141,8 @@ export default function NewCampaignManage() {
         campaignName={campaign.name}
         status={status}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={changeTab}
+        confirmLeave={confirmDiscard}
       />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -159,6 +188,7 @@ export default function NewCampaignManage() {
             campaign={campaign}
             onSave={manage.saveSettings}
             onDelete={() => setIsDeleteModalOpen(true)}
+            onDirtyChange={setSettingsDirty}
           />
         )}
       </main>
@@ -193,6 +223,8 @@ export default function NewCampaignManage() {
           onClose={() => setShowAddNpcModal(false)}
         />
       )}
+
+      {confirmDialog}
 
       {notice ? (
         <UndoToast
