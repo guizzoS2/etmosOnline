@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
+import { useRollVisibility } from '../hooks/useRollVisibility';
 import { useAuth } from '../contexts/AuthContext';
 import { characterService, campaignService } from '../services/firestore';
 import { FiChevronLeft } from 'react-icons/fi';
@@ -41,7 +42,14 @@ export default function NewCharacterSheet() {
   const { character, campaignInfo, loading, error, isNewCharacter } = sheet;
   const dice = useSheetDice(character, campaignInfo, user);
 
-  const [isRollPublic, setIsRollPublic] = useState(true);
+  // One choice per campaign, shared with the roll composer in the campaign chat.
+  const isCampaignGM = Boolean(user?.id && campaignInfo?.gmId === user.id);
+  const [rollVisibility, setRollVisibility] = useRollVisibility(
+    character?.campaignId,
+    user?.id,
+    isCampaignGM
+  );
+  const isRollPublic = rollVisibility === 'public';
   const [isCreating, setIsCreating] = useState(false);
   const [newCharacterName, setNewCharacterName] = useState(nameParam || '');
   const [showNameModal, setShowNameModal] = useState(isNewCharacter);
@@ -211,14 +219,12 @@ export default function NewCharacterSheet() {
             isOwner={isOwner}
             isEditingName={isEditingName}
             tempName={tempName}
-            isRollPublic={isRollPublic}
             saveStatus={saveStatus}
             lastSavedAt={lastSavedAt}
             onTempNameChange={setTempName}
             onNameEdit={handleNameEdit}
             onNameSave={handleNameSave}
             onNameCancel={handleNameCancel}
-            onToggleRollPublic={() => setIsRollPublic((v) => !v)}
             onForceSave={forceSave}
             onIncrementResource={sheet.incrementResource}
             onDecrementResource={sheet.decrementResource}
@@ -232,6 +238,15 @@ export default function NewCharacterSheet() {
             isOwner={isOwner}
             onChange={sheet.setAttribute}
             onRoll={(value, name) => dice.rollAttribute(value, name, isRollPublic)}
+            rollVisibility={
+              character.campaignId
+                ? {
+                    isPublic: isRollPublic,
+                    privateLabel: isCampaignGM ? 'Secreta' : 'Só o Mestre',
+                    onToggle: () => setRollVisibility(isRollPublic ? 'private' : 'public'),
+                  }
+                : undefined
+            }
           />
 
           <CharacterSections activeTab={activeTab} onTabChange={setActiveTab}>

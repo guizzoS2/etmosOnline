@@ -62,4 +62,15 @@ export const MANAGE_TABS: { id: CampaignManageTab; label: string }[] = [
 
 /** Clickable card for a character, NPC or creature on the management screen. */
 export const entityCardClass =
-  'group relative cursor-pointer rounded-lg border border-lilac/15 bg-[#1A1625] p-3 transition-colors hover:border-gold/30 lg:p-4';
+  'group relative rounded-lg border border-lilac/15 bg-[#1A1625] p-3 transition-colors hover:border-gold/30 lg:p-4';
+
+/** The card's name as a link whose hit area covers the whole card (keyboard reaches it too). */
+export const entityCardLinkClass =
+  'inter text-sm font-bold text-gold after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-lilac lg:text-base';
+
+/**
+ * A card action that sits above the card link. On desktop it waits for hover,
+ * but shows whenever anything in the card has keyboard focus.
+ */
+export const entityCardActionClass =
+  'relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-500/10 hover:text-red-300 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100';

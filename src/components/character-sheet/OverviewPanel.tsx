@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { FiLock, FiMinus, FiPlus } from 'react-icons/fi';
 import type { Character } from '../../types';
-import {
-  ANO_ESCOLAR_OPTIONS,
-} from './utils';
+import { ANO_ESCOLAR_OPTIONS, complementsBetween, listNames, nextComplementUnlock } from './utils';
+import UndoToast from '../UndoToast';
 import {
   sheetCardNestedClass,
+  sheetIconBtnClass,
   sheetLabelClass,
   sheetNumberInputClass,
   sheetSelectClass,
@@ -35,6 +36,9 @@ type OverviewPanelProps = {
   ) => void;
 };
 
+const MIN_LEVEL = 1;
+const MAX_LEVEL = 20;
+
 export default function OverviewPanel({
   character,
   isOwner,
@@ -44,6 +48,36 @@ export default function OverviewPanel({
   onCustomRoll,
   onGrowthChange,
 }: OverviewPanelProps) {
+  const level = Math.max(MIN_LEVEL, character.nivel || MIN_LEVEL);
+  const [levelChange, setLevelChange] = useState<{ id: number; from: number; message: string } | null>(
+    null
+  );
+  const setLevel = (next: number) => {
+    const to = Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, next));
+    if (to === level) return;
+    // Autosave picks it up like any other edit; complements follow the level.
+    onInfoChange('nivel', to);
+    const moved = complementsBetween(level, to);
+    const what = moved.length
+      ? to < level
+        ? ` · sai${moved.length > 1 ? 'em' : ''} ${listNames(moved)}`
+        : ` · entra${moved.length > 1 ? 'm' : ''} ${listNames(moved)}`
+      : '';
+    setLevelChange((prev) => ({
+      id: Date.now(),
+      // Repeated taps fold into one undo back to where they started.
+      from: prev ? prev.from : level,
+      message: `Nível ${to}${what}`,
+    }));
+  };
+  const next = nextComplementUnlock(level);
+  const levelNote = next ? (
+    <span className="inline-flex items-start gap-1.5 text-gray-300">
+      <FiLock size={12} aria-hidden className="mt-0.5 shrink-0 text-lilac" />
+      No nível {next.level}: {listNames(next.cards)}.
+    </span>
+  ) : null;
+
   return (
     <div className="space-y-6">
       <div>
@@ -71,17 +105,35 @@ export default function OverviewPanel({
             )}
           </InfoRow>
 
-          <InfoRow label="Nível">
+          <InfoRow label="Nível" note={levelNote}>
             {isOwner ? (
-              <input
-                type="number"
-                value={character.nivel}
-                onChange={(e) =>
-                  onInfoChange('nivel', parseInt(e.target.value, 10) || 0)
-                }
-                onBlur={onForceSave}
-                className={sheetNumberInputClass}
-              />
+              // Steps, not free typing: a stray 0 or 1 would quietly lock chosen particles.
+              <div className="flex items-center gap-2" role="group" aria-label="Nível">
+                <button
+                  type="button"
+                  onClick={() => setLevel(level - 1)}
+                  disabled={level <= MIN_LEVEL}
+                  aria-label="Baixar nível"
+                  className={sheetIconBtnClass}
+                >
+                  <FiMinus size={18} />
+                </button>
+                <output
+                  aria-live="polite"
+                  className="inter min-w-[2ch] text-center text-lg font-bold tabular-nums text-gold"
+                >
+                  {level}
+                </output>
+                <button
+                  type="button"
+                  onClick={() => setLevel(level + 1)}
+                  disabled={level >= MAX_LEVEL}
+                  aria-label="Subir nível"
+                  className={sheetIconBtnClass}
+                >
+                  <FiPlus size={18} />
+                </button>
+              </div>
             ) : (
               <ValueText value={character.nivel} />
             )}
@@ -134,15 +186,39 @@ export default function OverviewPanel({
         isOwner={isOwner}
         onChange={onGrowthChange}
       />
+
+      {levelChange ? (
+        <UndoToast
+          key={levelChange.id}
+          message={levelChange.message}
+          onUndo={() => {
+            onInfoChange('nivel', levelChange.from);
+            setLevelChange(null);
+          }}
+          onDismiss={() => setLevelChange(null)}
+        />
+      ) : null}
     </div>
   );
 }
 
-function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+function InfoRow({
+  label,
+  note,
+  children,
+}: {
+  label: string;
+  /** A line under the row, e.g. what the current value means. */
+  note?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className={`${sheetCardNestedClass} flex items-center justify-between gap-3`}>
-      <span className={sheetLabelClass}>{label}</span>
-      {children}
+    <div className={sheetCardNestedClass}>
+      <div className="flex items-center justify-between gap-3">
+        <span className={sheetLabelClass}>{label}</span>
+        {children}
+      </div>
+      {note ? <p className="inter mt-2 text-xs">{note}</p> : null}
     </div>
   );
 }

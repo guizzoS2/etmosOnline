@@ -268,7 +268,7 @@ const AttributeRoller: React.FC<{ label: string, value: number, color: 'red' | '
         <div className="text-center group">
             <div className={`w-24 h-24 mx-auto rounded-full border-4 flex items-center justify-center relative ${colorClasses[color]}`}>
                 <span className="text-4xl font-bold">{value}</span>
-                <button onClick={onRoll} className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" title={`Rolar ${label}`}>
+                <button onClick={onRoll} className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" title={`Rolar ${label}`}>
                     <D6Icon size={32} />
                 </button>
             </div>

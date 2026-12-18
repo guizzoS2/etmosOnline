@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router-dom';
 import { FiPlus, FiTrash2, FiUser, FiUserMinus } from 'react-icons/fi';
 import type { Character } from '../../../types';
 import type { CampaignUser } from '../../../hooks/useCampaignManage';
@@ -37,7 +36,6 @@ export default function PlayersTab({
   onAddExistingNpc,
   onCreateNpc,
 }: PlayersTabProps) {
-  const navigate = useNavigate();
 
   const { confirm, dialog } = useConfirm();
 
@@ -51,7 +49,7 @@ export default function PlayersTab({
             <CharacterSummaryCard
               key={character.id}
               character={character}
-              onOpen={() => navigate(`/characters/${character.id}`)}
+              to={`/characters/${character.id}`}
               onRemove={async () => {
                 const ok = await confirm({
                   title: `Remover ${character.nome} da campanha?`,
@@ -62,7 +60,7 @@ export default function PlayersTab({
                 if (ok) onRemoveCharacter(character.id!);
               }}
               removeTitle="Remover personagem"
-              removeIcon={<FiUserMinus size={14} />}
+              removeIcon={<FiUserMinus size={16} />}
             />
           ))}
           {characters.length === 0 && (
@@ -86,7 +84,7 @@ export default function PlayersTab({
             <CharacterSummaryCard
               key={npc.id}
               character={npc}
-              onOpen={() => navigate(`/characters/${npc.id}?campaignId=${campaignId}`)}
+              to={`/characters/${npc.id}?campaignId=${campaignId}`}
               onRemove={async () => {
                 const ok = await confirm({
                   title: `Remover ${npc.nome} dos NPCs?`,
@@ -96,7 +94,7 @@ export default function PlayersTab({
                 if (ok) onRemoveNpc(npc.id!);
               }}
               removeTitle="Remover NPC"
-              removeIcon={<FiTrash2 size={14} />}
+              removeIcon={<FiTrash2 size={16} />}
             />
           ))}
           {npcs.length === 0 && (

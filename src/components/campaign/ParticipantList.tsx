@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { FiChevronRight, FiEye, FiMoreVertical, FiPlus, FiUserMinus } from 'react-icons/fi';
 import type { Character } from '../../types';
 import { useConfirm } from '../../hooks/useConfirm';
@@ -20,8 +20,6 @@ export default function ParticipantList({
   onAddCharacter,
   onRemoveCharacter,
 }: ParticipantListProps) {
-  const navigate = useNavigate();
-
   const { confirm, dialog } = useConfirm();
   /** Phone: the card whose options (remove) are showing. */
   const [openOptions, setOpenOptions] = useState<string | null>(null);
@@ -156,32 +154,26 @@ export default function ParticipantList({
               const isUserCharacter = character.userId === currentUserId;
               const canViewSheet = isUserCharacter || isOwner;
 
-              const handleRowClick = () => {
-                if (canViewSheet) {
-                  navigate(`/characters/${character.id}`);
-                }
-              };
-
-              const handleRemoveClick = (e: React.MouseEvent) => {
-                e.stopPropagation(); // Prevent row click when clicking remove button
-                void requestRemove(character);
-              };
-
               return (
                 <tr
                   key={character.id}
-                  onClick={handleRowClick}
-                  className={`border-b border-white/5 last:border-b-0 group transition-colors ${
-                    canViewSheet ? 'cursor-pointer hover:bg-white/10' : 'hover:bg-white/5'
-                  }`}
+                  className="group border-b border-white/5 transition-colors last:border-b-0 hover:bg-white/5"
                 >
                   <td className="p-3 font-medium text-white">
-                    {character.nome}
-                    {canViewSheet && (
-                      <FiEye
-                        className="inline-block ml-2 text-gray-400 group-hover:text-gold transition-colors"
-                        size={14}
-                      />
+                    {canViewSheet ? (
+                      <Link
+                        to={`/characters/${character.id}`}
+                        className="inline-flex items-center gap-2 rounded hover:text-gold"
+                      >
+                        {character.nome}
+                        <FiEye
+                          className="text-gray-400 transition-colors group-hover:text-gold"
+                          size={14}
+                          aria-hidden
+                        />
+                      </Link>
+                    ) : (
+                      character.nome
                     )}
                   </td>
                   <td className="p-3 text-gray-300">{character.anoEscolar}º</td>
@@ -189,11 +181,12 @@ export default function ParticipantList({
                   <td className="p-3 text-gray-300">{`${character.fadiga.current} / ${character.fadiga.max}`}</td>
                   <td className="p-3 text-gray-300">{character.idade}</td>
                   <td className="p-3">
-                    <div className="flex items-center gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-2 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
                       {(isOwner || isUserCharacter) && (
                         <button
-                          onClick={handleRemoveClick}
-                          className="text-red-400 hover:text-red-300 transition-colors p-1 rounded-full hover:bg-red-500/10"
+                          type="button"
+                          onClick={() => void requestRemove(character)}
+                          className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
                           title={
                             isOwner
                               ? `Remover ${character.nome} da campanha`

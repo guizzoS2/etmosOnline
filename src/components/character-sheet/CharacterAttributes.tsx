@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiCheck, FiEdit2 } from 'react-icons/fi';
+import { FiCheck, FiEdit2, FiEye, FiEyeOff } from 'react-icons/fi';
 import StatBlock from './StatBlock';
 import UndoToast from '../UndoToast';
 import { sheetCardClass, sheetSecondaryBtnClass, sheetTitleClass } from './sheetClasses';
@@ -13,6 +13,8 @@ type CharacterAttributesProps = {
   isOwner: boolean;
   onChange: (attr: AttributeKey, value: number) => void;
   onRoll: (value: number, name: string) => void;
+  /** In a campaign: who sees the rolls, switchable right next to the roll buttons. */
+  rollVisibility?: { isPublic: boolean; privateLabel: string; onToggle: () => void };
 };
 
 type LastChange = { id: number; key: AttributeKey; label: string; from: number; to: number };
@@ -24,6 +26,7 @@ export default function CharacterAttributes({
   isOwner,
   onChange,
   onRoll,
+  rollVisibility,
 }: CharacterAttributesProps) {
   // Attributes are locked during play; the owner opens them on purpose.
   const [isEditing, setIsEditing] = useState(false);
@@ -55,7 +58,7 @@ export default function CharacterAttributes({
 
   return (
     <section className={sheetCardClass} aria-labelledby="attributes-title">
-      <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h2 id="attributes-title" className={sheetTitleClass}>
             Atributos
@@ -66,22 +69,39 @@ export default function CharacterAttributes({
               : 'Cada rolagem é 2d6 + o atributo.'}
           </p>
         </div>
-        {isOwner ? (
-          <button
-            type="button"
-            onClick={() => {
-              setIsEditing((v) => !v);
-              setLastChange(null);
-            }}
-            aria-pressed={editing}
-            className={`${sheetSecondaryBtnClass} min-h-11 shrink-0 ${
-              editing ? 'border-gold text-gold' : ''
-            }`}
-          >
-            {editing ? <FiCheck size={16} /> : <FiEdit2 size={16} />}
-            {editing ? 'Concluir' : 'Editar atributos'}
-          </button>
-        ) : null}
+        <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
+          {rollVisibility && !editing ? (
+            <button
+              type="button"
+              onClick={rollVisibility.onToggle}
+              aria-label={`Quem vê as rolagens: ${
+                rollVisibility.isPublic ? 'todos' : rollVisibility.privateLabel.toLowerCase()
+              }. Trocar.`}
+              className={`${sheetSecondaryBtnClass} min-h-11 ${
+                rollVisibility.isPublic ? '' : 'border-lilac text-lilac'
+              }`}
+            >
+              {rollVisibility.isPublic ? <FiEye size={16} /> : <FiEyeOff size={16} />}
+              {rollVisibility.isPublic ? 'Todos veem' : rollVisibility.privateLabel}
+            </button>
+          ) : null}
+          {isOwner ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditing((v) => !v);
+                setLastChange(null);
+              }}
+              aria-pressed={editing}
+              className={`${sheetSecondaryBtnClass} min-h-11 shrink-0 ${
+                editing ? 'border-gold text-gold' : ''
+              }`}
+            >
+              {editing ? <FiCheck size={16} /> : <FiEdit2 size={16} />}
+              {editing ? 'Concluir' : 'Editar atributos'}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

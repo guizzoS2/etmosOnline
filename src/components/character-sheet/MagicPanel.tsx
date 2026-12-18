@@ -3,6 +3,7 @@ import { FiCheck, FiEdit2, FiLock, FiSearch, FiX } from 'react-icons/fi';
 import { magicCardsData } from '../../lib/magicCardsData';
 import { preloadParticleImages } from '../../lib/imageUtils';
 import { sheetLabelClass, sheetSecondaryBtnClass, sheetTitleClass } from './sheetClasses';
+import { listNames, nextComplementUnlock } from './utils';
 
 type Card = {
   id: string;
@@ -58,6 +59,8 @@ export default function MagicPanel({
   }));
   const total = chosenByCategory.reduce((n, c) => n + c.cards.length, 0);
   const editing = isOwner && editMode;
+  // Complements follow the level on their own; say what the next one brings.
+  const next = nextComplementUnlock(characterLevel);
 
   return (
     <div className="space-y-5">
@@ -82,6 +85,16 @@ export default function MagicPanel({
           </button>
         ) : null}
       </div>
+
+      {next ? (
+        <p className="inter flex items-start gap-2 text-sm text-gray-300">
+          <FiLock size={14} aria-hidden className="mt-0.5 shrink-0 text-lilac" />
+          <span>
+            Complementos seguem o nível. No nível {next.level} {next.cards.length > 1 ? 'entram' : 'entra'}{' '}
+            <span className="text-soft-white">{listNames(next.cards)}</span>.
+          </span>
+        </p>
+      ) : null}
 
       {editing ? (
         <MagicPicker selected={selected} characterLevel={characterLevel} onToggle={onToggle} />

@@ -2,8 +2,6 @@ import { Link } from 'react-router-dom';
 import {
   FiChevronLeft,
   FiEdit2,
-  FiEye,
-  FiEyeOff,
   FiSave,
   FiX,
 } from 'react-icons/fi';
@@ -29,14 +27,12 @@ type CharacterHeaderProps = {
   isOwner: boolean;
   isEditingName: boolean;
   tempName: string;
-  isRollPublic: boolean;
   saveStatus: AutoSaveStatus;
   lastSavedAt: Date | null;
   onTempNameChange: (value: string) => void;
   onNameEdit: () => void;
   onNameSave: () => void;
   onNameCancel: () => void;
-  onToggleRollPublic: () => void;
   onForceSave: () => void;
   onIncrementResource: (type: 'estresse' | 'ferimentos') => void;
   onDecrementResource: (type: 'estresse' | 'ferimentos') => void;
@@ -49,14 +45,12 @@ export default function CharacterHeader({
   isOwner,
   isEditingName,
   tempName,
-  isRollPublic,
   saveStatus,
   lastSavedAt,
   onTempNameChange,
   onNameEdit,
   onNameSave,
   onNameCancel,
-  onToggleRollPublic,
   onForceSave,
   onIncrementResource,
   onDecrementResource,
@@ -118,17 +112,6 @@ export default function CharacterHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            {character.campaignId ? (
-              <button
-                type="button"
-                onClick={onToggleRollPublic}
-                aria-label={`Quem vê as rolagens: ${isRollPublic ? 'todos' : 'só o Mestre'}. Trocar.`}
-                className={`${sheetSecondaryBtnClass} min-h-11`}
-              >
-                {isRollPublic ? <FiEye size={16} /> : <FiEyeOff size={16} />}
-                {isRollPublic ? 'Todos veem' : 'Só o Mestre'}
-              </button>
-            ) : null}
 
             {isOwner && !isEditingName ? (
               <button

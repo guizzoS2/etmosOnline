@@ -10,8 +10,8 @@ import {
   type AttributeKey,
   type Roll,
   type RollSource,
-  type RollVisibility,
 } from './rolls';
+import { useRollVisibility } from '../../hooks/useRollVisibility';
 
 type RollComposerProps = {
   campaignId: string;
@@ -29,20 +29,6 @@ const ATTRIBUTES: AttributeKey[] = ['alma', 'corpo', 'mente'];
 const stepperBtnClass =
   'inline-flex h-11 w-9 shrink-0 items-center justify-center text-soft-white transition-colors hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-lilac';
 
-const visibilityKey = (campaignId: string, userId: string) =>
-  `etmos.rollVisibility.${campaignId}.${userId}`;
-
-function readVisibility(campaignId: string, userId: string, isGM: boolean): RollVisibility {
-  try {
-    const saved = window.localStorage.getItem(visibilityKey(campaignId, userId));
-    if (saved === 'public' || saved === 'private') return saved;
-  } catch {
-    // Storage can be blocked; fall back to the default.
-  }
-  // The GM rolls in secret by default; players roll in the open.
-  return isGM ? 'private' : 'public';
-}
-
 /** Rolls 2d6 + attribute for a character, NPC or creature, straight into the campaign chat. */
 export default function RollComposer({
   campaignId,
@@ -57,9 +43,8 @@ export default function RollComposer({
   const [sourceId, setSourceId] = useState(sources[0]?.id ?? 'free');
   const [attribute, setAttribute] = useState<AttributeKey>('corpo');
   const [bonus, setBonus] = useState(0);
-  const [visibility, setVisibility] = useState<RollVisibility>(() =>
-    readVisibility(campaignId, userId, isGM)
-  );
+  // Shared with the character sheet, so both roll with the same choice.
+  const [visibility, setVisibility] = useRollVisibility(campaignId, userId, isGM);
   const [failed, setFailed] = useState<Roll | null>(null);
   const [sending, setSending] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -69,14 +54,6 @@ export default function RollComposer({
   useEffect(() => {
     if (source && source.id !== sourceId) setSourceId(source.id);
   }, [source, sourceId]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(visibilityKey(campaignId, userId), visibility);
-    } catch {
-      // Not remembered this time; nothing else to do.
-    }
-  }, [campaignId, userId, visibility]);
 
   const groups = useMemo(() => {
     const map = new Map<string, RollSource[]>();

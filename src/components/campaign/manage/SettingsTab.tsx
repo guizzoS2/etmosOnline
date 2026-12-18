@@ -13,12 +13,17 @@ type SettingsTabProps = {
 /** Campaign settings form and the danger zone. */
 export default function SettingsTab({ campaign, onSave, onDelete }: SettingsTabProps) {
   const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<'saved' | 'failed' | null>(null);
 
   const handleSubmit = async (values: CampaignFormValues) => {
+    setResult(null);
     try {
       setSaving(true);
       await onSave(values);
-      alert('Campanha atualizada com sucesso!');
+      setResult('saved');
+    } catch (err) {
+      console.error('Failed to save campaign:', err);
+      setResult('failed');
     } finally {
       setSaving(false);
     }
@@ -43,6 +48,16 @@ export default function SettingsTab({ campaign, onSave, onDelete }: SettingsTabP
           }}
           onSubmit={handleSubmit}
         />
+        {result === 'saved' ? (
+          <p role="status" className="inter mt-3 text-sm font-semibold text-green-400">
+            Alterações salvas.
+          </p>
+        ) : null}
+        {result === 'failed' ? (
+          <p role="alert" className="inter mt-3 text-sm text-red-300">
+            Não salvou. Confira a conexão e tente de novo; o que você preencheu continua aqui.
+          </p>
+        ) : null}
       </section>
 
       <section className={campaignPanelClass}>

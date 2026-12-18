@@ -16,6 +16,7 @@ import DeleteCampaignModal from '../components/campaign/manage/DeleteCampaignMod
 import AddCreatureModal from '../components/campaign/manage/AddCreatureModal';
 import CreateNpcModal from '../components/campaign/manage/CreateNpcModal';
 import AddNpcModal from '../components/campaign/manage/AddNpcModal';
+import UndoToast from '../components/UndoToast';
 
 export default function NewCampaignManage() {
   const { campaignId } = useParams<{ campaignId: string }>();
@@ -29,6 +30,9 @@ export default function NewCampaignManage() {
   const [isCreatureModalOpen, setIsCreatureModalOpen] = useState(false);
   const [isCreateNpcModalOpen, setIsCreateNpcModalOpen] = useState(false);
   const [showAddNpcModal, setShowAddNpcModal] = useState(false);
+  /** Short notice at the bottom: what went wrong and what to do. */
+  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+  const notify = (message: string) => setNotice({ id: Date.now(), message });
 
   const handleCreateNpc = async (name: string) => {
     try {
@@ -37,18 +41,28 @@ export default function NewCampaignManage() {
       navigate(`/characters/${newNpcId}?redirect=campaign-manage&campaignId=${campaignId}`);
     } catch (err) {
       console.error('Failed to create NPC:', err);
-      alert('Ocorreu um erro ao criar o NPC.');
+      notify('Não deu para criar o NPC. Confira a conexão e tente de novo.');
     }
   };
 
   const handleAddNpc = async (characterId: string) => {
-    await manage.addNpc(characterId);
-    setShowAddNpcModal(false);
+    try {
+      await manage.addNpc(characterId);
+      setShowAddNpcModal(false);
+    } catch (err) {
+      console.error('Failed to add NPC:', err);
+      notify('Não deu para adicionar o NPC. Confira a conexão e tente de novo.');
+    }
   };
 
   const handleAddCreature = async (creatureId: string) => {
-    const added = await manage.addCreature(creatureId);
-    if (!added) alert('Esta criatura já foi adicionada.');
+    try {
+      const added = await manage.addCreature(creatureId);
+      if (!added) notify('Essa criatura já está na campanha.');
+    } catch (err) {
+      console.error('Failed to add creature:', err);
+      notify('Não deu para adicionar a criatura. Confira a conexão e tente de novo.');
+    }
   };
 
   const handleDeleteCampaign = async () => {
@@ -57,7 +71,8 @@ export default function NewCampaignManage() {
       navigate('/dashboard');
     } catch (err) {
       console.error('Failed to delete campaign:', err);
-      alert('Houve um erro ao deletar a campanha.');
+      setIsDeleteModalOpen(false);
+      notify('Não deu para deletar a campanha. Confira a conexão e tente de novo.');
     }
   };
 
@@ -175,6 +190,15 @@ export default function NewCampaignManage() {
           onClose={() => setShowAddNpcModal(false)}
         />
       )}
+
+      {notice ? (
+        <UndoToast
+          key={notice.id}
+          message={notice.message}
+          duration={8000}
+          onDismiss={() => setNotice(null)}
+        />
+      ) : null}
     </div>
   );
 }

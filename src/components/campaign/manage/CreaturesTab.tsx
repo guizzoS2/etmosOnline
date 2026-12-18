@@ -1,11 +1,13 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { FiExternalLink, FiPlus, FiTrash2 } from 'react-icons/fi';
 import type { Creature } from '../../../types';
 import {
   campaignPanelClass,
   campaignPrimaryBtnClass,
   campaignTitleClass,
+  entityCardActionClass,
   entityCardClass,
+  entityCardLinkClass,
 } from '../campaignClasses';
 import { useConfirm } from '../../../hooks/useConfirm';
 
@@ -23,7 +25,6 @@ export default function CreaturesTab({
   onAdd,
   onRemove,
 }: CreaturesTabProps) {
-  const navigate = useNavigate();
   const { confirm, dialog } = useConfirm();
 
   return (
@@ -37,12 +38,7 @@ export default function CreaturesTab({
       <h2 className={`${campaignTitleClass} mb-4`}>Criaturas da Campanha</h2>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {creatures.map((creature) => {
-          const handleCreatureClick = () => {
-            navigate(`/campaigns/${campaignId}/creatures/${creature.id}`);
-          };
-
-          const handleRemoveClick = async (e: React.MouseEvent) => {
-            e.stopPropagation();
+          const handleRemoveClick = async () => {
             const ok = await confirm({
               title: `Tirar ${creature.nome} da campanha?`,
               description: 'A criatura sai desta campanha. Ela continua no bestiário.',
@@ -52,24 +48,28 @@ export default function CreaturesTab({
           };
 
           return (
-            <div key={creature.id} onClick={handleCreatureClick} className={entityCardClass}>
-              <div className="mb-1 flex items-start justify-between">
-                <h4 className="inter text-sm font-bold text-gold lg:text-base">{creature.nome}</h4>
+            <div key={creature.id} className={entityCardClass}>
+              <div className="-mt-1 flex min-h-11 items-center justify-between gap-2">
+                <Link
+                  to={`/campaigns/${campaignId}/creatures/${creature.id}`}
+                  className={`${entityCardLinkClass} inline-flex min-w-0 items-center gap-2`}
+                >
+                  <span className="truncate">{creature.nome}</span>
+                  <FiExternalLink
+                    size={14}
+                    aria-hidden
+                    className="shrink-0 text-gray-400 transition group-hover:text-soft-white"
+                  />
+                </Link>
                 <div className="flex items-center gap-1">
-                  <div
-                    className="rounded-full p-1 text-gray-400 opacity-100 transition group-hover:text-soft-white lg:p-2 lg:opacity-0 lg:group-hover:opacity-100"
-                    title="Abrir ficha"
-                  >
-                    <FiExternalLink size={14} />
-                  </div>
                   <button
                     type="button"
                     onClick={handleRemoveClick}
-                    className="rounded-full p-1 text-red-500 opacity-100 transition hover:bg-red-500/10 hover:text-red-400 lg:p-2 lg:opacity-0 lg:group-hover:opacity-100"
-                    title="Remover Criatura"
+                    className={entityCardActionClass}
+                    title="Tirar da campanha"
                     aria-label={`Tirar ${creature.nome} da campanha`}
                   >
-                    <FiTrash2 size={14} />
+                    <FiTrash2 size={16} />
                   </button>
                 </div>
               </div>

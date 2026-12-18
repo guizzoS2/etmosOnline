@@ -1,5 +1,6 @@
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiCopy } from 'react-icons/fi';
+import { FiCheck, FiCopy } from 'react-icons/fi';
 import D6Icon from '../../icons/D6Icon';
 import {
   STATUS_BADGE_CLASS,
@@ -26,9 +27,26 @@ export default function OverviewTab({
 }: OverviewTabProps) {
   const inviteLink = `${window.location.origin}/campaigns/${campaignId}`;
 
-  const copyInviteLink = () => {
-    navigator.clipboard.writeText(inviteLink);
-    alert('Link de convite copiado!');
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
+
+  // "Copiado" fades back to the icon after a moment.
+  useEffect(() => {
+    if (copyState !== 'copied') return;
+    const timer = window.setTimeout(() => setCopyState('idle'), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+
+  const copyInviteLink = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopyState('copied');
+    } catch {
+      // No clipboard access (permission, insecure origin): select it for a manual copy.
+      inputRef.current?.select();
+      setCopyState('failed');
+    }
   };
 
   return (
@@ -56,21 +74,32 @@ export default function OverviewTab({
           Compartilhe este link para que outros jogadores possam ver a campanha.
         </p>
         <div className="flex gap-2">
+          <label htmlFor={inputId} className="sr-only">
+            Link de convite
+          </label>
           <input
+            ref={inputRef}
+            id={inputId}
             type="text"
             readOnly
             value={inviteLink}
+            onFocus={(e) => e.currentTarget.select()}
             className={`${campaignInputClass} text-gray-400`}
           />
           <button
             type="button"
-            onClick={copyInviteLink}
-            className={campaignSecondaryBtnClass}
-            title="Copiar link"
+            onClick={() => void copyInviteLink()}
+            className={`${campaignSecondaryBtnClass} min-h-11 shrink-0`}
           >
-            <FiCopy />
+            {copyState === 'copied' ? <FiCheck aria-hidden /> : <FiCopy aria-hidden />}
+            {copyState === 'copied' ? 'Copiado' : 'Copiar'}
           </button>
         </div>
+        <p role="status" className="inter mt-2 min-h-5 text-sm text-gray-300">
+          {copyState === 'failed'
+            ? 'Não deu para copiar aqui. O link está selecionado: use Ctrl+C ou Copiar do seu aparelho.'
+            : ''}
+        </p>
       </section>
 
       <section className={`${campaignPanelClass} lg:col-span-2`}>

@@ -3,9 +3,12 @@ import { makeCharacter } from '../../test/fixtures';
 import {
   calculateMaxEstresse,
   calculateMaxFerimentos,
+  complementsBetween,
   getEstresseCondition,
   getFerimentosCondition,
   getTimeAgo,
+  listNames,
+  nextComplementUnlock,
   resourceField,
   withComplementsForLevel,
   withDerivedMaxima,
@@ -99,4 +102,26 @@ describe('withComplementsForLevel', () => {
 it('resourceField maps stress to fadiga', () => {
   expect(resourceField('estresse')).toBe('fadiga');
   expect(resourceField('ferimentos')).toBe('ferimentos');
+});
+
+describe('level changes and complements', () => {
+  const ids = (cards: { id: string }[]) => cards.map((c) => c.id);
+
+  it('names the complements that leave or arrive between two levels', () => {
+    expect(ids(complementsBetween(2, 1))).toEqual(['adicao']);
+    expect(ids(complementsBetween(2, 3))).toEqual(['variacao', 'negacao', 'derivacao']);
+    expect(complementsBetween(5, 6)).toEqual([]);
+  });
+
+  it('points at the next level that unlocks something', () => {
+    expect(nextComplementUnlock(1)).toMatchObject({ level: 2, cards: [{ id: 'adicao' }] });
+    expect(nextComplementUnlock(3)?.level).toBe(4);
+    expect(nextComplementUnlock(4)).toBeNull();
+  });
+
+  it('lists names the way the sheet reads them', () => {
+    expect(listNames([])).toBe('');
+    expect(listNames([{ name: 'Adição' }])).toBe('Adição');
+    expect(listNames([{ name: 'A' }, { name: 'B' }, { name: 'C' }])).toBe('A, B e C');
+  });
 });

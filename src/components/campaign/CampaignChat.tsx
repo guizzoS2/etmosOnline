@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FiSend } from 'react-icons/fi';
+import { FiAlertTriangle, FiSend } from 'react-icons/fi';
 import type { Character, ChatMessage } from '../../types';
 import { useCampaignChat } from '../../hooks/useCampaignChat';
 import RollComposer from './RollComposer';
@@ -41,8 +41,10 @@ export default function CampaignChat({
   active = true,
   onMessageCount,
 }: CampaignChatProps) {
-  const { messages, loaded, sendMessage } = useCampaignChat(campaignId, userId, isGM);
+  const { messages, loaded, feedError, sendMessage } = useCampaignChat(campaignId, userId, isGM);
   const [newMessage, setNewMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,11 +55,26 @@ export default function CampaignChat({
     if (loaded) onMessageCount?.(messages.length);
   }, [loaded, messages.length, onMessageCount]);
 
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const send = async () => {
+    const text = newMessage;
+    if (!text.trim() || sending) return;
+    setSending(true);
+    setSendFailed(false);
+    try {
+      await sendMessage(text, userName);
+      // Clear only what was sent; anything typed meanwhile stays.
+      setNewMessage((current) => (current === text ? '' : current));
+    } catch (err) {
+      console.error('Error sending chat message:', err);
+      setSendFailed(true);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim()) return;
-    await sendMessage(newMessage, userName);
-    setNewMessage('');
+    void send();
   };
 
   return (
@@ -67,7 +84,23 @@ export default function CampaignChat({
         'lg:col-span-1 h-full flex flex-col bg-[#1A1625] rounded-lg max-h-[calc(100vh-8rem)] lg:max-h-[calc(100vh-8rem)] max-h-[50vh]'
       }
     >
-      <div className="flex-1 p-3 lg:p-4 overflow-y-auto space-y-3 lg:space-y-4">
+      {feedError ? (
+        <div
+          role="alert"
+          className="inter m-3 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-1.5 text-sm text-red-200 lg:mx-4"
+        >
+          <FiAlertTriangle size={14} aria-hidden className="shrink-0" />
+          <span className="min-w-0 flex-1">O chat parou de atualizar.</span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="min-h-11 font-semibold text-soft-white underline underline-offset-2 hover:text-gold"
+          >
+            Recarregar
+          </button>
+        </div>
+      ) : null}
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 lg:space-y-4 lg:p-4">
         {messages.map((msg) => {
           const isCurrentUser = msg.userId === userId;
           return (
@@ -113,19 +146,39 @@ export default function CampaignChat({
         />
       ) : null}
       <form onSubmit={handleSendMessage} className="px-3 pb-3 lg:px-4 lg:pb-4">
+        {sendFailed ? (
+          <div
+            role="alert"
+            className="inter mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-1.5 text-sm text-red-200"
+          >
+            <FiAlertTriangle size={14} aria-hidden className="shrink-0" />
+            <span className="min-w-0 flex-1">Não foi enviada. Confira a conexão; o texto ficou aqui.</span>
+            <button
+              type="button"
+              onClick={() => void send()}
+              disabled={sending}
+              className="min-h-11 font-semibold text-soft-white underline underline-offset-2 hover:text-gold disabled:opacity-50"
+            >
+              Tentar de novo
+            </button>
+          </div>
+        ) : null}
         <div className="flex items-center gap-2">
           <input
             type="text"
             value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
+            onChange={(e) => {
+              setNewMessage(e.target.value);
+              if (sendFailed && !e.target.value.trim()) setSendFailed(false);
+            }}
             placeholder="Mensagem para a mesa"
             aria-label="Mensagem para a mesa"
             className="inter min-h-11 w-full rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 text-sm text-soft-white placeholder-gray-400 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold lg:px-4 lg:text-base"
           />
           <button
             type="submit"
-            aria-label="Enviar mensagem"
-            disabled={!newMessage.trim()}
+            aria-label={sending ? 'Enviando mensagem' : 'Enviar mensagem'}
+            disabled={!newMessage.trim() || sending}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-lilac text-deep-purple transition-colors hover:bg-gold disabled:bg-[#1A1625] disabled:text-gray-400"
           >
             <FiSend size={16} />

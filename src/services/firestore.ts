@@ -413,7 +413,13 @@ export const chatService = {
    * a player listens to three queries the rules can prove (public messages,
    * their own, and those sent to them) and the GM to the whole campaign.
    */
-  onChatMessages(campaignId: string, userId: string, isGM: boolean, callback: (messages: ChatMessage[]) => void) {
+  onChatMessages(
+    campaignId: string,
+    userId: string,
+    isGM: boolean,
+    callback: (messages: ChatMessage[]) => void,
+    onError?: (err: unknown) => void
+  ) {
     const chat = collection(db, 'chat_messages');
     const inCampaign = where('campaignId', '==', campaignId);
     const queries = isGM
@@ -435,7 +441,10 @@ export const chatService = {
           answered[i] = true;
           if (answered.every(Boolean)) callback(mergeChatMessages(lists));
         },
-        (err) => console.error('Error listening to campaign chat:', err)
+        (err) => {
+          console.error('Error listening to campaign chat:', err);
+          onError?.(err);
+        }
       )
     );
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());

@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { FiExternalLink, FiHeart, FiZap } from 'react-icons/fi';
 import type { Character } from '../../../types';
-import { entityCardClass } from '../campaignClasses';
+import { entityCardActionClass, entityCardClass, entityCardLinkClass } from '../campaignClasses';
 
 type CharacterSummaryCardProps = {
   character: Character;
-  onOpen: () => void;
+  /** Where the card leads: the character's sheet. */
+  to: string;
   onRemove: () => void;
   removeTitle: string;
   removeIcon: ReactNode;
@@ -14,31 +16,27 @@ type CharacterSummaryCardProps = {
 /** Clickable summary of a player character or NPC: level, health and attributes. */
 export default function CharacterSummaryCard({
   character,
-  onOpen,
+  to,
   onRemove,
   removeTitle,
   removeIcon,
 }: CharacterSummaryCardProps) {
-  const handleRemoveClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onRemove();
-  };
-
   return (
-    <div onClick={onOpen} className={entityCardClass}>
-      <div className="mb-3 flex items-start justify-between">
-        <h4 className="inter text-sm font-bold text-gold lg:text-base">{character.nome}</h4>
+    <div className={entityCardClass}>
+      <div className="-mt-1 mb-2 flex min-h-11 items-center justify-between gap-2">
+        <Link to={to} className={`${entityCardLinkClass} inline-flex min-w-0 items-center gap-2`}>
+          <span className="truncate">{character.nome}</span>
+          <FiExternalLink
+            size={14}
+            aria-hidden
+            className="shrink-0 text-gray-400 transition group-hover:text-soft-white"
+          />
+        </Link>
         <div className="flex items-center gap-1">
-          <div
-            className="rounded-full p-1 text-gray-400 opacity-100 transition group-hover:text-soft-white lg:p-2 lg:opacity-0 lg:group-hover:opacity-100"
-            title="Abrir ficha"
-          >
-            <FiExternalLink size={14} />
-          </div>
           <button
             type="button"
-            onClick={handleRemoveClick}
-            className="rounded-full p-1 text-red-500 opacity-100 transition hover:bg-red-500/10 hover:text-red-400 lg:p-2 lg:opacity-0 lg:group-hover:opacity-100"
+            onClick={onRemove}
+            className={entityCardActionClass}
             title={removeTitle}
             aria-label={`${removeTitle}: ${character.nome}`}
           >

@@ -121,3 +121,34 @@ export type ResourceKind = 'estresse' | 'ferimentos';
 /** Character field that stores a resource: stress lives in `fadiga`. */
 export const resourceField = (kind: ResourceKind) =>
   kind === 'estresse' ? ('fadiga' as const) : ('ferimentos' as const);
+
+type LevelledCard = { id: string; name: string; requiredLevel?: number };
+
+/** Complements that come in (raising) or go out (lowering) when the level moves from `from` to `to`. */
+export function complementsBetween(from: number, to: number): LevelledCard[] {
+  const [low, high] = from < to ? [from, to] : [to, from];
+  return (magicCardsData.complementos as LevelledCard[]).filter(
+    (c) => c.requiredLevel !== undefined && c.requiredLevel > low && c.requiredLevel <= high
+  );
+}
+
+/** "Adição", "Variação e Negação", "Variação, Negação e Derivação". */
+export const listNames = (cards: { name: string }[]) =>
+  cards.length <= 1
+    ? (cards[0]?.name ?? '')
+    : `${cards
+        .slice(0, -1)
+        .map((c) => c.name)
+        .join(', ')} e ${cards[cards.length - 1].name}`;
+
+/** The next level that unlocks complements, and which ones; null at the top. */
+export function nextComplementUnlock(
+  level: number
+): { level: number; cards: LevelledCard[] } | null {
+  const ahead = (magicCardsData.complementos as LevelledCard[]).filter(
+    (c) => c.requiredLevel !== undefined && c.requiredLevel > level
+  );
+  if (ahead.length === 0) return null;
+  const next = Math.min(...ahead.map((c) => c.requiredLevel!));
+  return { level: next, cards: ahead.filter((c) => c.requiredLevel === next) };
+}
