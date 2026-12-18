@@ -8,6 +8,7 @@ export { default as SkillsPanel } from './SkillsPanel';
 export { default as InventoryPanel } from './InventoryPanel';
 export { default as BiographyPanel } from './BiographyPanel';
 export { default as MagicPanel } from './MagicPanel';
+export { default as SheetRollDock } from './SheetRollDock';
 export { default as DiceResultsDisplay } from './DiceResultsDisplay';
 export { default as ThresholdModal } from './ThresholdModal';
 export { default as CreateNameModal } from './CreateNameModal';

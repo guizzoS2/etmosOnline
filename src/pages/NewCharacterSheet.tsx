@@ -18,6 +18,7 @@ import {
   InventoryPanel,
   MagicPanel,
   OverviewPanel,
+  SheetRollDock,
   SkillsPanel,
   ThresholdModal,
   sheetPageClass,
@@ -235,20 +236,29 @@ export default function NewCharacterSheet() {
   }
 
   const isOwner = user?.id === character.userId;
+  const sheetCampaign =
+    campaignInfo?.id && character.campaignId === campaignInfo.id
+      ? { id: campaignInfo.id, name: campaignInfo.name || 'Campanha' }
+      : null;
+  const rollVisibilityControl = character.campaignId
+    ? {
+        isPublic: isRollPublic,
+        privateLabel: isCampaignGM ? 'Secreta' : 'Só o Mestre',
+        onToggle: () => setRollVisibility(isRollPublic ? 'private' : 'public'),
+      }
+    : undefined;
+  const rollAttribute = (value: number, name: string) =>
+    dice.rollAttribute(value, name, isRollPublic);
 
   return (
     <div className={sheetPageClass}>
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <main className="mx-auto max-w-7xl px-4 pt-6 pb-28 sm:px-6 sm:py-8 lg:px-8">
         <div className="space-y-6">
           <CharacterHeader
             character={character}
             backLink={getBackLink()}
             backLabel={getBackLabel()}
-            campaign={
-              campaignInfo?.id && character.campaignId === campaignInfo.id
-                ? { id: campaignInfo.id, name: campaignInfo.name || 'Campanha' }
-                : null
-            }
+            campaign={sheetCampaign}
             isOwner={isOwner}
             isEditingName={isEditingName}
             tempName={tempName}
@@ -270,16 +280,8 @@ export default function NewCharacterSheet() {
             mente={character.atributos.mente}
             isOwner={isOwner}
             onChange={sheet.setAttribute}
-            onRoll={(value, name) => dice.rollAttribute(value, name, isRollPublic)}
-            rollVisibility={
-              character.campaignId
-                ? {
-                    isPublic: isRollPublic,
-                    privateLabel: isCampaignGM ? 'Secreta' : 'Só o Mestre',
-                    onToggle: () => setRollVisibility(isRollPublic ? 'private' : 'public'),
-                  }
-                : undefined
-            }
+            onRoll={rollAttribute}
+            rollVisibility={rollVisibilityControl}
           />
 
           <CharacterSections activeTab={activeTab} onTabChange={setActiveTab}>
@@ -333,6 +335,17 @@ export default function NewCharacterSheet() {
           </CharacterSections>
         </div>
       </main>
+
+      <SheetRollDock
+        attributes={[
+          { label: 'Alma', value: character.atributos.alma },
+          { label: 'Corpo', value: character.atributos.corpo },
+          { label: 'Mente', value: character.atributos.mente },
+        ]}
+        onRoll={rollAttribute}
+        campaign={sheetCampaign}
+        rollVisibility={rollVisibilityControl}
+      />
 
       <DiceResultsDisplay results={dice.results} onClear={dice.clear} />
 

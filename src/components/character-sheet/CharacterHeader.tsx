@@ -114,10 +114,6 @@ export default function CharacterHeader({
             </Link>
 
             <div className="min-w-0 flex-1">
-              <p className="inter text-xs font-semibold uppercase tracking-wider text-lilac">
-                Ficha de personagem
-              </p>
-
               {isEditingName ? (
                 <input
                   type="text"
@@ -127,12 +123,12 @@ export default function CharacterHeader({
                     if (e.key === 'Enter') onNameSave();
                     if (e.key === 'Escape') onNameCancel();
                   }}
-                  className={`${sheetInputClass} playfair-display mt-2 text-2xl font-bold sm:text-3xl`}
+                  className={`${sheetInputClass} playfair-display text-2xl font-bold sm:text-3xl`}
                   aria-label="Nome do personagem"
                   autoFocus
                 />
               ) : (
-                <h1 className="playfair-display mt-1 truncate text-2xl font-bold text-soft-white sm:text-3xl md:text-4xl">
+                <h1 className="playfair-display truncate text-2xl font-bold text-soft-white sm:text-3xl md:text-4xl">
                   {character.nome}
                 </h1>
               )}
