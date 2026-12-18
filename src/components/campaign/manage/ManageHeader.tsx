@@ -55,7 +55,7 @@ export default function ManageHeader({
           <p className="inter truncate text-xs text-gray-400 sm:text-sm">{campaignName}</p>
         </div>
         <span
-          className={`inter hidden shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold sm:inline ${STATUS_BADGE_CLASS[status] || STATUS_BADGE_CLASS.planning}`}
+          className={`inter shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE_CLASS[status] || STATUS_BADGE_CLASS.planning}`}
         >
           {STATUS_LABEL[status] || status}
         </span>

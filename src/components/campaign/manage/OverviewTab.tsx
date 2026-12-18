@@ -3,10 +3,7 @@ import { Link } from 'react-router-dom';
 import { FiCheck, FiCopy } from 'react-icons/fi';
 import D6Icon from '../../icons/D6Icon';
 import {
-  STATUS_BADGE_CLASS,
-  STATUS_LABEL,
   campaignInputClass,
-  campaignLabelClass,
   campaignNestedClass,
   campaignPanelClass,
   campaignSecondaryBtnClass,
@@ -16,14 +13,12 @@ import {
 type OverviewTabProps = {
   campaignId: string;
   description: string;
-  status: string;
 };
 
 /** Lore, invite link and the way back to the table, where the GM rolls. */
 export default function OverviewTab({
   campaignId,
   description,
-  status,
 }: OverviewTabProps) {
   const inviteLink = `${window.location.origin}/campaigns/${campaignId}`;
 
@@ -58,14 +53,7 @@ export default function OverviewTab({
             {description || 'Nenhuma descrição definida.'}
           </p>
         </div>
-        <div className="mt-4 flex items-center gap-2">
-          <span className={campaignLabelClass}>Status</span>
-          <span
-            className={`inter rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE_CLASS[status] || STATUS_BADGE_CLASS.planning}`}
-          >
-            {STATUS_LABEL[status] || status}
-          </span>
-        </div>
+
       </section>
 
       <section className={campaignPanelClass}>

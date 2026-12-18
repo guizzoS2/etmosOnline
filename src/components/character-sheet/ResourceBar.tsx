@@ -1,5 +1,5 @@
 import { FiDroplet, FiMinus, FiPlus, FiSettings, FiZap } from 'react-icons/fi';
-import { sheetIconBtnGoldClass, sheetLabelClass, sheetTitleClass } from './sheetClasses';
+import { sheetIconBtnClass, sheetLabelClass, sheetTitleClass } from './sheetClasses';
 
 type ResourceBarProps = {
   type: 'estresse' | 'ferimentos';
@@ -37,14 +37,14 @@ export default function ResourceBar({
     <div className="rounded-xl border border-lilac/20 bg-[#110E1B] p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h3 className={`${sheetTitleClass} flex items-center gap-2`}>
+          <h2 className={`${sheetTitleClass} flex items-center gap-2`}>
             {type === 'ferimentos' ? (
               <FiDroplet className="text-red-400" aria-hidden />
             ) : (
               <FiZap className="text-yellow-400" aria-hidden />
             )}
             {label}
-          </h3>
+          </h2>
           {isOwner ? (
             <button
               type="button"
@@ -67,7 +67,7 @@ export default function ResourceBar({
           <button
             type="button"
             onClick={onDecrement}
-            className={sheetIconBtnGoldClass}
+            className={sheetIconBtnClass}
             disabled={isDecrementDisabled}
             aria-label={`Diminuir ${label}`}
           >
@@ -113,7 +113,7 @@ export default function ResourceBar({
           <button
             type="button"
             onClick={onIncrement}
-            className={sheetIconBtnGoldClass}
+            className={sheetIconBtnClass}
             disabled={isIncrementDisabled}
             aria-label={`Aumentar ${label}`}
           >

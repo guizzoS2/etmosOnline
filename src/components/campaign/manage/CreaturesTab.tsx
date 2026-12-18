@@ -30,12 +30,12 @@ export default function CreaturesTab({
   return (
     <section className={campaignPanelClass}>
       {dialog}
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className={campaignTitleClass}>Criaturas da campanha</h2>
         <button type="button" onClick={onAdd} className={campaignPrimaryBtnClass}>
-          <FiPlus /> Adicionar Criatura
+          <FiPlus aria-hidden /> Adicionar criatura
         </button>
       </div>
-      <h2 className={`${campaignTitleClass} mb-4`}>Criaturas da Campanha</h2>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {creatures.map((creature) => {
           const handleRemoveClick = async () => {

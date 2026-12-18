@@ -17,6 +17,12 @@
 }
 
 @layer base {
+  /* One keyboard focus ring for the whole app; components may still draw their own. */
+  :focus-visible {
+    outline: 2px solid #b19cd9;
+    outline-offset: 2px;
+  }
+
   body {
     @apply bg-etmos-dark text-white min-h-screen m-0 font-sans;
   }

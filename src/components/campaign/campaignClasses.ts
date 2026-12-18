@@ -73,4 +73,4 @@ export const entityCardLinkClass =
  * but shows whenever anything in the card has keyboard focus.
  */
 export const entityCardActionClass =
-  'relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-500/10 hover:text-red-300 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100';
+  'relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-500/10 hover:text-red-300';

@@ -4,7 +4,7 @@ import {
   calculateMaxFerimentos,
 } from './utils';
 import {
-  sheetIconBtnGoldClass,
+  sheetIconBtnClass,
   sheetPrimaryBtnClass,
   sheetSecondaryBtnClass,
   sheetTitleClass,
@@ -68,7 +68,7 @@ export default function ThresholdModal({
             <button
               type="button"
               onClick={() => onModifierChange(thresholdModifier - 1)}
-              className={sheetIconBtnGoldClass}
+              className={sheetIconBtnClass}
               aria-label="Diminuir modificador"
             >
               <FiMinus size={18} />
@@ -79,7 +79,7 @@ export default function ThresholdModal({
             <button
               type="button"
               onClick={() => onModifierChange(thresholdModifier + 1)}
-              className={sheetIconBtnGoldClass}
+              className={sheetIconBtnClass}
               aria-label="Aumentar modificador"
             >
               <FiPlus size={18} />

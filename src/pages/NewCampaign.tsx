@@ -250,9 +250,10 @@ export default function NewCampaign() {
       return count;
     });
   }, []);
+  const chatInView = isMobile ? mobileTab === 'chat' : sidePanel === 'chat';
   useEffect(() => {
-    if (mobileTab === 'chat' && chatCount !== null) setSeenChatCount(chatCount);
-  }, [mobileTab, chatCount]);
+    if (chatInView && chatCount !== null) setSeenChatCount(chatCount);
+  }, [chatInView, chatCount]);
   const unreadChat = chatCount === null ? 0 : Math.max(0, chatCount - seenChatCount);
 
   const handleReorderCard = (boardId: string, fromIndex: number, toIndex: number) => {
@@ -461,7 +462,7 @@ export default function NewCampaign() {
         />
 
         <main
-          className={`content-safe ${
+          className={`content-safe [--navbar-top-offset:0rem] ${
             onChat ? 'pb-[calc(env(safe-area-inset-bottom)+4.5rem)]' : 'pb-[calc(env(safe-area-inset-bottom)+9rem)]'
           }`}
         >
@@ -488,6 +489,7 @@ export default function NewCampaign() {
             {...chatProps}
             active={onChat}
             onMessageCount={handleChatCount}
+            onOpenRoll={openRollSheet}
             className={
               onChat
                 ? 'flex h-[calc(100dvh-var(--navbar-clearance)-var(--safe-area-inset-top)-var(--safe-area-inset-bottom)-5.5rem)] flex-col rounded-lg bg-[#1A1625]'
@@ -571,8 +573,10 @@ export default function NewCampaign() {
         activePanel={sidePanel}
         onToggleChat={() => setSidePanel(sidePanel === 'chat' ? null : 'chat')}
         onToggleDrawer={toggleParticles}
+        unreadChat={sidePanel === 'chat' ? 0 : unreadChat}
+        // The chat holds a roll composer; with it open, a second one in the header would only repeat it.
         rollAction={
-          user?.id ? (
+          user?.id && sidePanel !== 'chat' ? (
             <RollPopover
               campaignId={campaign.id!}
               userId={user.id}
@@ -580,14 +584,14 @@ export default function NewCampaign() {
               isGM={isOwner}
               gmId={campaign.gmId}
               sources={rollSources}
-              // With the chat open, its log reads the new roll out already.
-              announceResult={sidePanel !== 'chat'}
+              // Shown only while the chat is closed, so the popover reads the result out itself.
+              announceResult
             />
           ) : null
         }
       />
 
-      <main className="content-safe h-screen pb-4">
+      <main className="content-safe h-screen pb-4 [--navbar-top-offset:0rem]">
         <div className="mx-auto h-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div
             className={`grid h-full gap-4 lg:gap-6 ${
@@ -610,6 +614,7 @@ export default function NewCampaign() {
               <CampaignChat
                 {...chatProps}
                 active={sidePanel === 'chat'}
+                onMessageCount={handleChatCount}
                 className={
                   sidePanel === 'chat' ? 'flex h-full min-h-0 flex-col rounded-lg bg-[#1A1625]' : 'hidden'
                 }

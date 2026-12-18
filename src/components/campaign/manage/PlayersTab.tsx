@@ -43,7 +43,10 @@ export default function PlayersTab({
     <div className="space-y-6">
       {dialog}
       <section className={campaignPanelClass}>
-        <h2 className={`${campaignTitleClass} mb-4`}>Jogadores na Campanha</h2>
+        <h2 className={campaignTitleClass}>Personagens dos jogadores</h2>
+        <p className="inter mb-4 mt-1 text-sm text-gray-400">
+          Tirar um personagem não tira a pessoa: ela continua na mesa e pode trazer outro.
+        </p>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {characters.map((character) => (
             <CharacterSummaryCard
@@ -70,15 +73,17 @@ export default function PlayersTab({
       </section>
 
       <section className={campaignPanelClass}>
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onAddExistingNpc} className={campaignSecondaryBtnClass}>
-            <FiPlus /> Adicionar Existente
-          </button>
-          <button type="button" onClick={onCreateNpc} className={campaignPrimaryBtnClass}>
-            <FiPlus /> Criar Novo NPC
-          </button>
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className={campaignTitleClass}>NPCs</h2>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button type="button" onClick={onAddExistingNpc} className={campaignSecondaryBtnClass}>
+              <FiPlus aria-hidden /> Usar um personagem seu
+            </button>
+            <button type="button" onClick={onCreateNpc} className={campaignPrimaryBtnClass}>
+              <FiPlus aria-hidden /> Criar NPC
+            </button>
+          </div>
         </div>
-        <h2 className={`${campaignTitleClass} mb-4`}>Gerenciar NPCs</h2>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {npcs.map((npc) => (
             <CharacterSummaryCard
@@ -104,9 +109,16 @@ export default function PlayersTab({
       </section>
 
       <section className={campaignPanelClass}>
-        <h2 className={`${campaignTitleClass} mb-4`}>Gerenciar Usuários</h2>
+        <h2 className={campaignTitleClass}>Pessoas na mesa</h2>
+        <p className="inter mb-4 mt-1 text-sm text-gray-400">
+          Remover uma pessoa tira ela e todos os personagens dela da campanha. As fichas não são apagadas.
+        </p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {users.map((u) => (
+          {/* The Mestre is not someone to manage here. */}
+          {users.filter((u) => u.userId !== gmId).length === 0 ? (
+            <p className="inter col-span-full text-gray-400">Ainda não há jogadores.</p>
+          ) : null}
+          {users.filter((u) => u.userId !== gmId).map((u) => (
             <div
               key={u.userId}
               className="flex items-center justify-between rounded-lg border border-lilac/15 bg-[#1A1625] p-3"

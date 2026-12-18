@@ -296,7 +296,7 @@ export default function Mesa({
   return (
     <section id="mesa-boards" aria-labelledby="mesa-title" className="scroll-mt-2">
       <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
-        <h2 id="mesa-title" className="text-lg font-bold text-soft-white">
+        <h2 id="mesa-title" className="text-base font-bold text-soft-white sm:text-lg">
           Mesa
         </h2>
         {action}

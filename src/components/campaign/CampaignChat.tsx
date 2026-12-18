@@ -3,6 +3,7 @@ import { FiAlertTriangle, FiSend } from 'react-icons/fi';
 import type { Character, ChatMessage } from '../../types';
 import { useCampaignChat } from '../../hooks/useCampaignChat';
 import RollComposer from './RollComposer';
+import D6Icon from '../icons/D6Icon';
 import RollResultCard from './RollResultCard';
 import { privateRollLabel, type RollSource } from './rolls';
 
@@ -22,6 +23,8 @@ type CampaignChatProps = {
   active?: boolean;
   /** How many messages from other people the chat holds, for the unread badge. */
   onMessageCount?: (count: number) => void;
+  /** Phone: rolling opens the roll sheet, so the log keeps the room (no composer in the chat). */
+  onOpenRoll?: () => void;
 };
 
 function rollerName(msg: ChatMessage, gmId: string, characters: Character[]): string {
@@ -42,6 +45,7 @@ export default function CampaignChat({
   className,
   active = true,
   onMessageCount,
+  onOpenRoll,
 }: CampaignChatProps) {
   const { messages, loaded, feedError, sendMessage } = useCampaignChat(campaignId, userId, isGM);
   const [newMessage, setNewMessage] = useState('');
@@ -153,7 +157,18 @@ export default function CampaignChat({
         })}
         <div ref={chatEndRef} />
       </div>
-      {userId ? (
+      {userId && onOpenRoll ? (
+        <div className="px-3 pt-2">
+          <button
+            type="button"
+            onClick={onOpenRoll}
+            className="inter inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-gold/50 bg-[#110E1B] text-sm font-semibold text-gold transition-colors active:bg-gold/10"
+          >
+            <D6Icon size={16} />
+            Rolar dados
+          </button>
+        </div>
+      ) : userId ? (
         <RollComposer
           campaignId={campaignId}
           userId={userId}
