@@ -46,7 +46,13 @@ export default function NewCampaign() {
   const [selectedCard, setSelectedCard] = useState<MagicCard | null>(null);
   const panelBeforeParticles = useRef<'chat' | null>('chat');
   /** Short notice at the bottom, with Desfazer when the action can be taken back. */
-  const [toast, setToast] = useState<{ id: number; message: string; onUndo?: () => void } | null>(null);
+  const [toast, setToast] = useState<{
+    id: number;
+    message: string;
+    onUndo?: () => void;
+    actionLabel?: string;
+  } | null>(null);
+  const [addingCharacter, setAddingCharacter] = useState(false);
   /** A card just placed: its board scrolls into view and the card is outlined. */
   const [highlight, setHighlight] = useState<{ id: number; boardId: string; index: number } | null>(null);
   // Phone: tabs, the full-screen particle picker and the roll sheet.
@@ -151,6 +157,23 @@ export default function NewCampaign() {
       ? 'do Mestre'
       : `de ${campaignCharacters.find((c) => c.id === boardId)?.nome ?? 'personagem'}`;
 
+  /**
+   * Writes a board; the screen already shows the change (the listener sees it locally),
+   * so a failed write takes the notice back and offers to try again.
+   */
+  const commitBoard = (
+    boardId: string,
+    cards: MagicCard[],
+    failure: string,
+    retry: () => void = () => void commitBoard(boardId, cards, failure)
+  ): Promise<void> =>
+    saveBoard(boardId, cards).catch((err) => {
+      console.error('Error saving board:', err);
+      setHighlight(null);
+      setAnnouncement(`${failure}.`);
+      setToast({ id: Date.now(), message: failure, onUndo: retry, actionLabel: 'Tentar de novo' });
+    });
+
   const handleRemoveCard = (boardId: string, cardIndex: number) => {
     const cards = [...(boards[boardId] || [])];
     if (cardIndex < 0 || cardIndex >= cards.length) return;
@@ -164,10 +187,12 @@ export default function NewCampaign() {
         now.splice(Math.min(cardIndex, now.length), 0, card);
         setAnnouncement(`${card.name} voltou para a frente ${ofSeat(boardId)}.`);
         setToast(null);
-        void saveBoard(boardId, now);
+        void commitBoard(boardId, now, `Não deu para devolver ${card.name}`);
       },
     });
-    return saveBoard(boardId, cards);
+    return commitBoard(boardId, cards, `Não deu para remover ${card.name}`, () =>
+      handleRemoveCard(boardId, cardIndex)
+    );
   };
 
   const handleDropCard = (boardId: string, card: MagicCard) => {
@@ -185,10 +210,12 @@ export default function NewCampaign() {
         now.splice(index, 1);
         setAnnouncement(`${card.name} tirada da frente ${seat}.`);
         setToast(null);
-        void saveBoard(boardId, now);
+        void commitBoard(boardId, now, `Não deu para tirar ${card.name}`);
       },
     });
-    return saveBoard(boardId, [...(boards[boardId] || []), card]);
+    return commitBoard(boardId, [...(boards[boardId] || []), card], `Não deu para colocar ${card.name}`, () =>
+      handleDropCard(boardId, card)
+    );
   };
 
   // Bring a just-placed card into view, then let the outline go.
@@ -241,7 +268,9 @@ export default function NewCampaign() {
     }
     const [moved] = cards.splice(fromIndex, 1);
     cards.splice(toIndex, 0, moved);
-    return saveBoard(boardId, cards);
+    return commitBoard(boardId, cards, `Não deu para mover ${moved.name}`, () =>
+      handleReorderCard(boardId, fromIndex, toIndex)
+    );
   };
 
   const handleBoardTap = (boardId: string) => {
@@ -250,11 +279,15 @@ export default function NewCampaign() {
 
   const addCharacterToCampaign = async (characterId: string) => {
     if (!characterId || !campaignId) return;
+    setAddingCharacter(true);
     try {
       await characterService.update(characterId, { campaignId });
       setShowAddCharacterModal(false);
     } catch (err) {
       console.error('Error adding character to campaign:', err);
+      setToast({ id: Date.now(), message: 'Não deu para adicionar o personagem. Confira a conexão e tente de novo.' });
+    } finally {
+      setAddingCharacter(false);
     }
   };
 
@@ -270,6 +303,7 @@ export default function NewCampaign() {
       await characterService.update(characterId, { campaignId: '' });
     } catch (err) {
       console.error('Error removing character from campaign:', err);
+      setToast({ id: Date.now(), message: 'Não deu para tirar o personagem da mesa. Tente de novo.' });
     }
   };
 
@@ -383,6 +417,7 @@ export default function NewCampaign() {
           key={toast.id}
           message={toast.message}
           onUndo={toast.onUndo}
+          actionLabel={toast.actionLabel}
           onDismiss={() => setToast(null)}
         />
       ) : null}
@@ -392,6 +427,7 @@ export default function NewCampaign() {
           onAdd={addCharacterToCampaign}
           onCreate={createAndAddCharacter}
           onClose={() => setShowAddCharacterModal(false)}
+          busy={addingCharacter}
         />
       )}
     </>

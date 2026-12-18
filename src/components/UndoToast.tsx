@@ -5,6 +5,8 @@ type UndoToastProps = {
   message: string;
   /** Without it the toast is a plain notice. */
   onUndo?: () => void;
+  /** The action's label; "Desfazer" unless the toast offers something else (e.g. "Tentar de novo"). */
+  actionLabel?: string;
   onDismiss: () => void;
   /** How long the offer stays, in ms. */
   duration?: number;
@@ -14,6 +16,7 @@ type UndoToastProps = {
 export default function UndoToast({
   message,
   onUndo,
+  actionLabel = 'Desfazer',
   onDismiss,
   duration = 6000,
 }: UndoToastProps) {
@@ -40,7 +43,7 @@ export default function UndoToast({
             onClick={onUndo}
             className="min-h-11 rounded-lg px-3 font-semibold text-gold transition-colors hover:bg-[#110E1B]"
           >
-            Desfazer
+            {actionLabel}
           </button>
         ) : null}
       </div>
