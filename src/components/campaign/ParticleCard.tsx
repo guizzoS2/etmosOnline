@@ -10,25 +10,17 @@ export type TouchDropEvent = Event & { card: MagicCard; boardId: string };
 
 type ParticleCardProps = {
   card: MagicCard;
-  onDragStart?: (e: React.DragEvent, card: MagicCard) => void;
-  isTableau?: boolean;
   style?: React.CSSProperties;
-  isSelected?: boolean;
-  onTap?: (card: MagicCard) => void;
   index?: number;
   boardId?: string;
   onReorder?: (boardId: string, fromIndex: number, toIndex: number) => void;
   canReorder?: boolean;
 };
 
-/** One particle card: in the drawer (drag or tap to place) or on a board. */
+/** One particle card on a board; the board's owner can drag it to reorder. */
 export default function ParticleCard({
   card,
-  onDragStart,
-  isTableau = false,
   style,
-  isSelected = false,
-  onTap,
   index,
   boardId,
   onReorder,
@@ -41,7 +33,7 @@ export default function ParticleCard({
 
   // Enhanced drag start for reordering
   const handleDragStart = (e: React.DragEvent) => {
-    if (isTableau && canReorder && index !== undefined && boardId) {
+    if (canReorder && index !== undefined && boardId) {
       // This is a reorder operation within a board
       e.dataTransfer.setData(
         'application/json',
@@ -52,16 +44,12 @@ export default function ParticleCard({
           isReorder: true,
         })
       );
-    } else if (onDragStart) {
-      // This is a regular drag from the drawer
-      onDragStart(e, card);
     }
   };
 
   // Touch drag and drop implementation for both placing and reordering
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (isMobile && isTableau && !canReorder) return; // Don't allow touch drag for view-only boards
-    if (!onDragStart && !canReorder) return;
+    if (!canReorder) return; // view-only boards
 
     e.preventDefault();
     setIsDragging(true);
@@ -71,8 +59,8 @@ export default function ParticleCard({
     const preview = document.createElement('div');
     preview.className =
       'fixed pointer-events-none z-[70] opacity-80 transform -translate-x-1/2 -translate-y-1/2';
-    preview.style.width = isTableau ? '96px' : '128px';
-    preview.style.height = isTableau ? '144px' : '176px';
+    preview.style.width = '96px';
+    preview.style.height = '144px';
     preview.style.backgroundImage = `url(${particleImageMap[card.id]})`;
     preview.style.backgroundSize = 'cover';
     preview.style.backgroundPosition = 'center';
@@ -145,7 +133,7 @@ export default function ParticleCard({
       const targetIndex = dropZone.getAttribute('data-card-index');
 
       if (targetBoardId) {
-        if (isTableau && canReorder && index !== undefined && boardId && targetIndex !== null) {
+        if (canReorder && index !== undefined && boardId && targetIndex !== null) {
           // This is a reorder operation
           const toIndex = parseInt(targetIndex);
           if (targetBoardId === boardId && toIndex !== index && onReorder) {
@@ -165,14 +153,14 @@ export default function ParticleCard({
 
   // Enhanced drag handlers for desktop reordering
   const handleCardDragOver = (e: React.DragEvent) => {
-    if (isTableau && canReorder) {
+    if (canReorder) {
       e.preventDefault();
       e.stopPropagation();
     }
   };
 
   const handleCardDrop = (e: React.DragEvent) => {
-    if (isTableau && canReorder && index !== undefined && boardId && onReorder) {
+    if (canReorder && index !== undefined && boardId && onReorder) {
       e.preventDefault();
       e.stopPropagation();
 
@@ -195,26 +183,6 @@ export default function ParticleCard({
 
   const label = `${card.name} (${card.abbr}), ${card.category}`;
   const image = { backgroundImage: `url(${particleImageMap[card.id]})`, ...style };
-
-  // In the drawer: a button that selects the card (any device, keyboard too);
-  // on desktop it can also be dragged onto a board.
-  if (!isTableau) {
-    return (
-      <button
-        type="button"
-        draggable={!isMobile && !!onDragStart}
-        onDragStart={!isMobile ? handleDragStart : undefined}
-        onClick={onTap ? () => onTap(card) : undefined}
-        aria-label={label}
-        aria-pressed={isSelected}
-        title={card.name}
-        className={`relative h-44 w-32 flex-shrink-0 rounded-lg bg-cover bg-center shadow-lg transition-transform duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-lilac ${
-          isMobile ? '' : 'cursor-grab hover:-translate-y-1 active:cursor-grabbing'
-        } ${isSelected ? 'ring-4 ring-gold' : ''}`}
-        style={image}
-      />
-    );
-  }
 
   return (
     <div

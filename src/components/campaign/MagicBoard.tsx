@@ -138,7 +138,6 @@ export default function MagicBoard({
           >
             <ParticleCard
               card={card}
-              isTableau={true}
               index={index}
               boardId={boardId}
               onReorder={onReorderCard}
@@ -169,7 +168,7 @@ export default function MagicBoard({
               : canDrop
                 ? isMobile
                   ? 'Use “Colocar partícula” para pôr uma aqui'
-                  : 'Arraste uma partícula ou escolha uma na gaveta'
+                  : 'Abra Partículas e arraste uma até aqui'
                 : 'Nenhuma partícula em jogo'}
           </p>
         )}

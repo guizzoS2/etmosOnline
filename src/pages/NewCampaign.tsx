@@ -8,7 +8,6 @@ import AddCharacterModal from '../components/campaign/AddCharacterModal';
 import CampaignChat from '../components/campaign/CampaignChat';
 import CampaignHeader from '../components/campaign/CampaignHeader';
 import MagicBoard from '../components/campaign/MagicBoard';
-import MagicDrawer from '../components/campaign/MagicDrawer';
 import ParticipantList from '../components/campaign/ParticipantList';
 import { buildRollSources } from '../components/campaign/rolls';
 import UndoToast from '../components/UndoToast';
@@ -34,11 +33,12 @@ export default function NewCampaign() {
   /** Creatures the GM can see; the campaign's are picked out for rolling. */
   const [visibleCreatures, setVisibleCreatures] = useState<Creature[]>([]);
 
-  const [isChatVisible, setIsChatVisible] = useState(!isMobile);
-  const [isMagicDrawerOpen, setMagicDrawerOpen] = useState(false);
+  /** Desktop: the column beside the boards shows the chat, the particles, or nothing. */
+  const [sidePanel, setSidePanel] = useState<'chat' | 'particles' | null>('chat');
   const [showAddCharacterModal, setShowAddCharacterModal] = useState(false);
-  /** Card picked in the drawer on mobile, placed by tapping a board. */
+  /** Card picked in the particle panel, placed by clicking a board. */
   const [selectedCard, setSelectedCard] = useState<MagicCard | null>(null);
+  const panelBeforeParticles = useRef<'chat' | null>('chat');
   /** Short notice at the bottom, with Desfazer when the action can be taken back. */
   const [toast, setToast] = useState<{ id: number; message: string; onUndo?: () => void } | null>(null);
   /** A card just placed: its board scrolls into view and the card is outlined. */
@@ -51,11 +51,6 @@ export default function NewCampaign() {
   const [seenChatCount, setSeenChatCount] = useState(0);
   /** Read out by screen readers after a card is placed or removed. */
   const [announcement, setAnnouncement] = useState('');
-
-  // The chat starts collapsed on small screens.
-  useEffect(() => {
-    if (isMobile) setIsChatVisible(false);
-  }, [isMobile]);
 
   useEffect(() => {
     if (!campaignId || !user?.id) {
@@ -208,6 +203,16 @@ export default function NewCampaign() {
     };
   }, [highlight]);
 
+  // Phone: notices float above the tab bar and the Rolar button.
+  useEffect(() => {
+    if (!isMobile) return;
+    const root = document.documentElement;
+    root.style.setProperty('--floating-stack-offset', '7.5rem');
+    return () => {
+      root.style.removeProperty('--floating-stack-offset');
+    };
+  }, [isMobile]);
+
   // Phone chat tab: count what arrived while another tab was open.
   const handleChatCount = useCallback((count: number) => {
     setChatCount((prev) => {
@@ -234,10 +239,6 @@ export default function NewCampaign() {
     const [moved] = cards.splice(fromIndex, 1);
     cards.splice(toIndex, 0, moved);
     return saveBoard(boardId, cards);
-  };
-
-  const handleCardSelect = (card: MagicCard) => {
-    setSelectedCard(selectedCard?.id === card.id ? null : card);
   };
 
   const handleBoardTap = (boardId: string) => {
@@ -384,9 +385,6 @@ export default function NewCampaign() {
           message={toast.message}
           onUndo={toast.onUndo}
           onDismiss={() => setToast(null)}
-          bottomClass={
-            isMobile ? 'bottom-[calc(env(safe-area-inset-bottom)+8.25rem)]' : 'bottom-3'
-          }
         />
       ) : null}
       {showAddCharacterModal && (
@@ -514,58 +512,84 @@ export default function NewCampaign() {
     );
   }
 
+  // Desktop: the boards lead; chat or the particle panel sits beside them.
+  const toggleParticles = () => {
+    if (sidePanel === 'particles') {
+      closeParticles();
+      return;
+    }
+    panelBeforeParticles.current = sidePanel;
+    setSidePanel('particles');
+    // The boards are where cards go: bring them up beside the open panel.
+    requestAnimationFrame(() =>
+      document.getElementById('mesa-boards')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
+  };
+  function closeParticles() {
+    setSelectedCard(null);
+    setSidePanel(panelBeforeParticles.current ?? 'chat');
+  }
+
   return (
     <div className="min-h-screen bg-[#0D0B14] font-sans text-gray-200">
       <CampaignHeader
         campaign={campaign}
         isOwner={isOwner}
-        onToggleChat={() => setIsChatVisible(!isChatVisible)}
-        onToggleDrawer={() => setMagicDrawerOpen(!isMagicDrawerOpen)}
+        activePanel={sidePanel}
+        onToggleChat={() => setSidePanel(sidePanel === 'chat' ? null : 'chat')}
+        onToggleDrawer={toggleParticles}
       />
 
-      <main
-        className={`content-safe transition-all duration-500 ${
-          isMagicDrawerOpen ? 'min-h-screen pb-[20rem]' : 'h-screen pb-4'
-        }`}
-      >
+      <main className="content-safe h-screen pb-4">
         <div className="mx-auto h-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div
             className={`grid h-full gap-4 lg:gap-6 ${
-              isChatVisible ? 'grid-cols-1 lg:grid-cols-4' : 'grid-cols-1'
+              sidePanel
+                ? 'lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]'
+                : 'grid-cols-1'
             }`}
           >
-            <div
-              className={`scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent flex h-full max-h-[calc(100vh-8rem)] flex-col gap-4 overflow-y-auto lg:gap-6 ${
-                isChatVisible ? 'lg:col-span-3' : 'lg:col-span-4'
-              }`}
-            >
+            <div className="scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent flex h-full max-h-[calc(100vh-8rem)] min-w-0 flex-col gap-4 overflow-y-auto lg:gap-6">
               {participantList}
 
-              <div className="rounded-lg bg-[#1A1625] p-4">
-                <h3 className="mb-4 text-lg font-bold text-gold">Tabuleiros de Partículas</h3>
+              <section
+                id="mesa-boards"
+                aria-labelledby="mesa-boards-title"
+                className="scroll-mt-2 rounded-lg bg-[#1A1625] p-4"
+              >
+                <h2 id="mesa-boards-title" className="playfair-display mb-4 text-lg font-bold text-gold">
+                  Tabuleiros de Partículas
+                </h2>
                 {boardList}
-              </div>
+              </section>
             </div>
 
-            {isChatVisible && <CampaignChat {...chatProps} />}
+            <div className={sidePanel ? 'h-full max-h-[calc(100vh-8rem)] min-h-0' : 'hidden'}>
+              {/* Mounted while hidden, so a draft or the scroll position survives a switch. */}
+              <CampaignChat
+                {...chatProps}
+                active={sidePanel === 'chat'}
+                className={
+                  sidePanel === 'chat' ? 'flex h-full min-h-0 flex-col rounded-lg bg-[#1A1625]' : 'hidden'
+                }
+              />
+              {sidePanel === 'particles' ? (
+                <ParticlePicker
+                  variant="panel"
+                  onClose={closeParticles}
+                  isOwner={isOwner}
+                  userCharacters={userCharacters}
+                  campaignCharacters={campaignCharacters}
+                  placementTargets={placementTargets}
+                  picked={selectedCard}
+                  onPickedChange={setSelectedCard}
+                  onPlace={(boardId, card) => void handleDropCard(boardId, card)}
+                />
+              ) : null}
+            </div>
           </div>
         </div>
       </main>
-
-      <MagicDrawer
-        isOpen={isMagicDrawerOpen}
-        onClose={() => {
-          setMagicDrawerOpen(false);
-          setSelectedCard(null);
-        }}
-        userCharacters={userCharacters}
-        campaignCharacters={campaignCharacters}
-        isOwner={isOwner}
-        onCardSelect={handleCardSelect}
-        selectedCard={selectedCard}
-        placementTargets={placementTargets}
-        onPlace={handleBoardTap}
-      />
 
       {shared}
     </div>

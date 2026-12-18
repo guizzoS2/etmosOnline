@@ -7,7 +7,16 @@ type CampaignHeaderProps = {
   isOwner: boolean;
   onToggleChat: () => void;
   onToggleDrawer: () => void;
+  /** Desktop: which side panel is showing, so its button reads as pressed. */
+  activePanel?: 'chat' | 'particles' | null;
 };
+
+const panelButton = (on: boolean) =>
+  `inter hidden lg:inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+    on
+      ? 'border-gold/60 bg-[#1A1625] text-gold'
+      : 'border-lilac/30 bg-[#1A1625] text-soft-white hover:border-gold hover:text-gold'
+  }`;
 
 /** Fixed top bar of the play screen: back link, title, role and actions. */
 export default function CampaignHeader({
@@ -15,6 +24,7 @@ export default function CampaignHeader({
   isOwner,
   onToggleChat,
   onToggleDrawer,
+  activePanel = null,
 }: CampaignHeaderProps) {
   return (
     <nav className="fixed left-0 top-0 z-50 w-full border-b border-lilac/20 bg-[#0D0B14] shadow-2xl">
@@ -52,20 +62,20 @@ export default function CampaignHeader({
           <button
             type="button"
             onClick={onToggleChat}
-            aria-label="Chat da campanha"
-            className="inter hidden lg:inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
+            aria-pressed={activePanel === 'chat'}
+            className={panelButton(activePanel === 'chat')}
           >
-            <FiMessageSquare size={16} />
-            <span className="hidden sm:inline">Chat</span>
+            <FiMessageSquare size={16} aria-hidden />
+            Chat
           </button>
           <button
             type="button"
             onClick={onToggleDrawer}
-            aria-label="Partículas"
-            className="inter hidden lg:inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-lilac/30 bg-[#1A1625] px-2 py-2 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold sm:gap-2 sm:px-3 lg:px-4"
+            aria-pressed={activePanel === 'particles'}
+            className={panelButton(activePanel === 'particles')}
           >
-            <FiBookOpen size={16} />
-            <span className="hidden sm:inline">Partículas</span>
+            <FiBookOpen size={16} aria-hidden />
+            Partículas
           </button>
           {isOwner ? (
             <Link

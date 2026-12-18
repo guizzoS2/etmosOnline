@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import FloatingStack from './FloatingStack';
 
 type UndoToastProps = {
   message: string;
@@ -7,8 +8,6 @@ type UndoToastProps = {
   onDismiss: () => void;
   /** How long the offer stays, in ms. */
   duration?: number;
-  /** Lifts the toast above fixed bars (e.g. the phone tab bar). */
-  bottomClass?: string;
 };
 
 /** "Removido · Desfazer" after an action that is cheap to reverse, or a short notice. */
@@ -17,7 +16,6 @@ export default function UndoToast({
   onUndo,
   onDismiss,
   duration = 6000,
-  bottomClass = 'bottom-3',
 }: UndoToastProps) {
   // The offer runs out once per toast; remount (new key) to restart it.
   const dismissRef = useRef(onDismiss);
@@ -28,10 +26,10 @@ export default function UndoToast({
   }, [duration]);
 
   return (
-    <div className={`pointer-events-none fixed inset-x-3 ${bottomClass} z-[80] flex justify-center`}>
+    <FloatingStack order="bottom">
       <div
         role="status"
-        className={`pointer-events-auto inter flex min-h-11 items-center gap-3 rounded-xl border border-lilac/25 bg-[#1A1625] py-1 pl-4 text-sm text-soft-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] ${
+        className={`pointer-events-auto inter flex min-h-11 items-center justify-between gap-3 rounded-xl border border-lilac/25 bg-[#1A1625] py-1 pl-4 text-sm text-soft-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] ${
           onUndo ? 'pr-1' : 'pr-4'
         }`}
       >
@@ -46,6 +44,6 @@ export default function UndoToast({
           </button>
         ) : null}
       </div>
-    </div>
+    </FloatingStack>
   );
 }
