@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { FiBookOpen, FiChevronLeft, FiMessageSquare, FiSettings } from 'react-icons/fi';
 import type { Campaign } from '../../types';
@@ -9,6 +10,8 @@ type CampaignHeaderProps = {
   onToggleDrawer: () => void;
   /** Desktop: which side panel is showing, so its button reads as pressed. */
   activePanel?: 'chat' | 'particles' | null;
+  /** Desktop: the always-available Rolar button, first among the actions. */
+  rollAction?: ReactNode;
 };
 
 const panelButton = (on: boolean) =>
@@ -25,6 +28,7 @@ export default function CampaignHeader({
   onToggleChat,
   onToggleDrawer,
   activePanel = null,
+  rollAction,
 }: CampaignHeaderProps) {
   return (
     <nav className="fixed left-0 top-0 z-50 w-full border-b border-lilac/20 bg-[#0D0B14] shadow-2xl">
@@ -59,6 +63,7 @@ export default function CampaignHeader({
           </div>
         </div>
         <div className="flex items-center gap-1 sm:gap-2 lg:gap-3">
+          {rollAction}
           <button
             type="button"
             onClick={onToggleChat}

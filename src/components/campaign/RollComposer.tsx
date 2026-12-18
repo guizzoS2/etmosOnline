@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { FiEye, FiEyeOff, FiMinus, FiPlus } from 'react-icons/fi';
 import D6Icon from '../icons/D6Icon';
 import { chatService } from '../../services/firestore';
@@ -12,6 +12,8 @@ import {
   type RollSource,
 } from './rolls';
 import { useRollVisibility } from '../../hooks/useRollVisibility';
+import { useRollChoice } from '../../hooks/useRollChoice';
+import RollResultCard from './RollResultCard';
 
 type RollComposerProps = {
   campaignId: string;
@@ -20,14 +22,24 @@ type RollComposerProps = {
   isGM: boolean;
   gmId: string;
   sources: RollSource[];
-  /** Called after the roll reached the chat, with a short summary ("11 em Mente · Todos veem"). */
-  onRolled?: (summary: string) => void;
+  /**
+   * Show the latest roll above the controls, with "Rolar de novo" (phone sheet,
+   * header popover). The chat's own footer leaves this off: the roll lands right above it.
+   */
+  showResult?: boolean;
+  /**
+   * Read the result out to screen readers. Off where the chat log is on screen,
+   * since the log already reads the new roll.
+   */
+  announceResult?: boolean;
 };
+
+type LastRoll = { roll: Roll; label: string; isPrivate: boolean; configKey: string };
 
 const ATTRIBUTES: AttributeKey[] = ['alma', 'corpo', 'mente'];
 
 const stepperBtnClass =
-  'inline-flex h-11 w-9 shrink-0 items-center justify-center text-soft-white transition-colors hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-lilac';
+  'inline-flex h-11 w-11 shrink-0 items-center justify-center text-soft-white transition-colors hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-lilac';
 
 /** Rolls 2d6 + attribute for a character, NPC or creature, straight into the campaign chat. */
 export default function RollComposer({
@@ -37,23 +49,23 @@ export default function RollComposer({
   isGM,
   gmId,
   sources,
-  onRolled,
+  showResult = false,
+  announceResult = true,
 }: RollComposerProps) {
   const sourceFieldId = useId();
-  const [sourceId, setSourceId] = useState(sources[0]?.id ?? 'free');
-  const [attribute, setAttribute] = useState<AttributeKey>('corpo');
+  // Remembered per campaign and shared with the other composer on the page.
+  const [choice, setChoice] = useRollChoice(campaignId, userId);
+  const attribute = choice.attribute;
   const [bonus, setBonus] = useState(0);
+  const [lastRoll, setLastRoll] = useState<LastRoll | null>(null);
   // Shared with the character sheet, so both roll with the same choice.
   const [visibility, setVisibility] = useRollVisibility(campaignId, userId, isGM);
   const [failed, setFailed] = useState<Roll | null>(null);
   const [sending, setSending] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
-  // A source can disappear (creature taken out of the campaign).
-  const source = sources.find((s) => s.id === sourceId) ?? sources[0];
-  useEffect(() => {
-    if (source && source.id !== sourceId) setSourceId(source.id);
-  }, [source, sourceId]);
+  // A remembered source can be gone (creature taken out of the campaign): fall back to the first.
+  const source = sources.find((s) => s.id === choice.sourceId) ?? sources[0];
 
   const groups = useMemo(() => {
     const map = new Map<string, RollSource[]>();
@@ -68,6 +80,8 @@ export default function RollComposer({
   const isPrivate = visibility === 'private';
   const visibilityLabel = isPrivate ? (isGM ? 'Secreta' : 'Só o Mestre') : 'Todos veem';
   const rollName = isFree ? 'Rolagem livre' : `${ATTRIBUTE_LABELS[attribute]} de ${source.name}`;
+  const configKey = `${source.id}|${isFree ? '' : attribute}`;
+  const sameAsLast = showResult && lastRoll?.configKey === configKey && bonus === 0;
 
   const send = async (roll: Roll) => {
     setSending(true);
@@ -77,8 +91,14 @@ export default function RollComposer({
         campaignId,
         rollMessage(roll, { userId, userName, isGM, gmId, visibility })
       );
-      setAnnouncement(`${rollName}: ${roll.total}`);
-      onRolled?.(`${roll.total} em ${roll.attribute} · ${visibilityLabel}`);
+      if (announceResult) setAnnouncement(`${rollName}: ${roll.total}`);
+      setLastRoll({
+        roll,
+        // Who sees it, as the roller reads it (matches the chat's badges).
+        label: isPrivate ? (isGM ? 'Secreta · só você vê' : 'Só o Mestre vê') : 'Todos veem',
+        isPrivate,
+        configKey,
+      });
     } catch (err) {
       console.error('Error sending roll to campaign chat:', err);
       setFailed(roll);
@@ -95,7 +115,24 @@ export default function RollComposer({
   };
 
   return (
-    <section aria-label="Rolar dados" className="space-y-2 border-t border-white/10 p-3 lg:p-4">
+    <section
+      aria-label="Rolar dados"
+      className={`space-y-2 p-3 lg:p-4 ${showResult ? '' : 'border-t border-white/10'}`}
+    >
+      {showResult && lastRoll ? (
+        <div className="pb-2">
+          <RollResultCard
+            name={lastRoll.roll.source}
+            attribute={lastRoll.roll.attribute}
+            dice1={lastRoll.roll.dice1}
+            dice2={lastRoll.roll.dice2}
+            bonus={lastRoll.roll.bonus}
+            total={lastRoll.roll.total}
+            visibilityLabel={lastRoll.label}
+            isPrivate={lastRoll.isPrivate}
+          />
+        </div>
+      ) : null}
       <div className="flex items-center gap-2">
         <label htmlFor={sourceFieldId} className="sr-only">
           Rolar como
@@ -104,7 +141,7 @@ export default function RollComposer({
           id={sourceFieldId}
           value={source.id}
           onChange={(e) => {
-            setSourceId(e.target.value);
+            setChoice({ ...choice, sourceId: e.target.value });
             setBonus(0);
           }}
           className="inter min-h-11 min-w-0 flex-1 rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 text-sm text-soft-white focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold"
@@ -151,7 +188,7 @@ export default function RollComposer({
                 key={key}
                 type="button"
                 aria-pressed={selected}
-                onClick={() => setAttribute(key)}
+                onClick={() => setChoice({ sourceId: source.id, attribute: key })}
                 className={`inter min-h-11 rounded-lg border px-1 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac ${
                   selected
                     ? 'border-gold bg-gold/10 font-semibold text-gold'
@@ -196,12 +233,13 @@ export default function RollComposer({
           type="button"
           onClick={handleRoll}
           disabled={sending}
-          aria-label={`Rolar ${rollName}, 2d6${formatModifier(modifier)}`}
+          aria-label={`${sameAsLast ? 'Rolar de novo' : 'Rolar'} ${rollName}, 2d6${formatModifier(modifier)}`}
           className="inter inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-gold px-3 text-sm font-semibold text-deep-purple transition-colors active:bg-gold/80 disabled:opacity-60 [@media(hover:hover)]:hover:bg-lilac focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac"
         >
           <D6Icon size={18} />
           <span className="truncate">
-            Rolar <span className="font-normal opacity-80">2d6{formatModifier(modifier)}</span>
+            {sending ? 'Rolando...' : sameAsLast ? 'Rolar de novo' : 'Rolar'}{' '}
+            <span className="font-normal opacity-80">2d6{formatModifier(modifier)}</span>
           </span>
         </button>
       </div>

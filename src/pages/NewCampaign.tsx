@@ -21,6 +21,7 @@ import D6Icon from '../components/icons/D6Icon';
 import CampaignTabBar, { type CampaignTab } from '../components/campaign/CampaignTabBar';
 import ParticlePicker from '../components/campaign/ParticlePicker';
 import RollComposer from '../components/campaign/RollComposer';
+import RollPopover from '../components/campaign/RollPopover';
 
 const GM_BOARD = 'gm';
 
@@ -446,6 +447,21 @@ export default function NewCampaign() {
     </>
   );
 
+  // A notice belongs to the view it was raised in: it goes when the view changes,
+  // so it never sits on top of the next screen's controls.
+  const goToTab = (tab: CampaignTab) => {
+    if (tab !== mobileTab) setToast(null);
+    setMobileTab(tab);
+  };
+  const openPicker = () => {
+    setToast(null);
+    setPickerOpen(true);
+  };
+  const openRollSheet = () => {
+    setToast(null);
+    setRollSheetOpen(true);
+  };
+
   // Phone: one section at a time, switched from a tab bar in thumb reach.
   if (isMobile) {
     const onChat = mobileTab === 'chat';
@@ -454,8 +470,8 @@ export default function NewCampaign() {
         <CampaignHeader
           campaign={campaign}
           isOwner={isOwner}
-          onToggleChat={() => setMobileTab('chat')}
-          onToggleDrawer={() => setPickerOpen(true)}
+          onToggleChat={() => goToTab('chat')}
+          onToggleDrawer={openPicker}
         />
 
         <main
@@ -472,7 +488,7 @@ export default function NewCampaign() {
                 {placementTargets.length > 0 ? (
                   <button
                     type="button"
-                    onClick={() => setPickerOpen(true)}
+                    onClick={openPicker}
                     className="inter inline-flex min-h-11 items-center rounded-lg bg-lilac px-4 text-sm font-semibold text-deep-purple active:bg-lilac/80"
                   >
                     Colocar partícula
@@ -513,7 +529,7 @@ export default function NewCampaign() {
         {!onChat && user?.id ? (
           <button
             type="button"
-            onClick={() => setRollSheetOpen(true)}
+            onClick={openRollSheet}
             className="inter fixed bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full bg-gold px-5 text-sm font-semibold text-deep-purple shadow-[0_8px_24px_rgba(0,0,0,0.5)] active:bg-gold/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac"
           >
             <D6Icon size={18} />
@@ -521,7 +537,7 @@ export default function NewCampaign() {
           </button>
         ) : null}
 
-        <CampaignTabBar active={mobileTab} onChange={setMobileTab} unreadChat={unreadChat} />
+        <CampaignTabBar active={mobileTab} onChange={goToTab} unreadChat={unreadChat} />
 
         {isRollSheetOpen && user?.id ? (
           <BottomSheet title="Rolar dados" onClose={() => setRollSheetOpen(false)}>
@@ -532,10 +548,9 @@ export default function NewCampaign() {
               isGM={isOwner}
               gmId={campaign.gmId}
               sources={rollSources}
-              onRolled={(summary) => {
-                setRollSheetOpen(false);
-                setToast({ id: Date.now(), message: summary });
-              }}
+              showResult
+              // On the Chat tab the log reads the new roll out already.
+              announceResult={!onChat}
             />
           </BottomSheet>
         ) : null}
@@ -586,6 +601,20 @@ export default function NewCampaign() {
         activePanel={sidePanel}
         onToggleChat={() => setSidePanel(sidePanel === 'chat' ? null : 'chat')}
         onToggleDrawer={toggleParticles}
+        rollAction={
+          user?.id ? (
+            <RollPopover
+              campaignId={campaign.id!}
+              userId={user.id}
+              userName={user.displayName || 'Anônimo'}
+              isGM={isOwner}
+              gmId={campaign.gmId}
+              sources={rollSources}
+              // With the chat open, its log reads the new roll out already.
+              announceResult={sidePanel !== 'chat'}
+            />
+          ) : null
+        }
       />
 
       <main className="content-safe h-screen pb-4">

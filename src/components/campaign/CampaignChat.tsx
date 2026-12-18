@@ -3,6 +3,7 @@ import { FiAlertTriangle, FiSend } from 'react-icons/fi';
 import type { Character, ChatMessage } from '../../types';
 import { useCampaignChat } from '../../hooks/useCampaignChat';
 import RollComposer from './RollComposer';
+import RollResultCard from './RollResultCard';
 import { privateRollLabel, type RollSource } from './rolls';
 
 type CampaignChatProps = {
@@ -19,6 +20,7 @@ type CampaignChatProps = {
   className?: string;
   /** False while hidden behind another phone tab. */
   active?: boolean;
+  /** How many messages from other people the chat holds, for the unread badge. */
   onMessageCount?: (count: number) => void;
 };
 
@@ -51,9 +53,11 @@ export default function CampaignChat({
     if (active) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, active]);
 
+  // Only other people's messages count toward "unread": your own roll is not news to you.
+  const othersCount = messages.filter((m) => m.userId !== userId).length;
   useEffect(() => {
-    if (loaded) onMessageCount?.(messages.length);
-  }, [loaded, messages.length, onMessageCount]);
+    if (loaded) onMessageCount?.(othersCount);
+  }, [loaded, othersCount, onMessageCount]);
 
   const send = async () => {
     const text = newMessage;
@@ -157,6 +161,7 @@ export default function CampaignChat({
           isGM={isGM}
           gmId={gmId}
           sources={rollSources}
+          announceResult={false}
         />
       ) : null}
       <form onSubmit={handleSendMessage} className="px-3 pb-3 lg:px-4 lg:pb-4">
@@ -213,28 +218,16 @@ function DiceCard({
   privateLabel: string | null;
 }) {
   const r = msg.diceResult!;
-  const bonus = r.bonus >= 0 ? `+ ${r.bonus}` : `− ${Math.abs(r.bonus)}`;
   return (
-    <div
-      className={`w-full rounded-lg border p-3 ${
-        privateLabel ? 'border-lilac/40 bg-lilac/5' : 'border-gold/30 bg-black/40'
-      }`}
-    >
-      <p className="inter text-sm text-soft-white">
-        <span className="font-semibold">{name}</span>
-        <span className="text-gray-400"> · {r.attribute}</span>
-      </p>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="playfair-display text-3xl font-bold tabular-nums text-gold">{r.total}</span>
-        <span className="inter text-sm tabular-nums text-gray-300">
-          {r.dice1} + {r.dice2} {bonus}
-        </span>
-        {privateLabel ? (
-          <span className="inter ml-auto rounded-full border border-lilac/40 px-2 py-0.5 text-xs font-semibold text-lilac">
-            {privateLabel}
-          </span>
-        ) : null}
-      </div>
-    </div>
+    <RollResultCard
+      name={name}
+      attribute={r.attribute}
+      dice1={r.dice1}
+      dice2={r.dice2}
+      bonus={r.bonus}
+      total={r.total}
+      visibilityLabel={privateLabel}
+      isPrivate={Boolean(privateLabel)}
+    />
   );
 }
