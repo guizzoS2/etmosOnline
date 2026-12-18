@@ -79,7 +79,10 @@ export default function NewCampaign() {
     );
     const unsubscribeCharacters = characterService.onCampaignCharactersChange(
       campaignId,
-      setCampaignCharacters
+      setCampaignCharacters,
+      // The rules refuse this list exactly when they refuse the campaign, and
+      // the campaign listener above already shows that; just show no sheets.
+      () => setCampaignCharacters([])
     );
     const unsubscribeUserCharacters = characterService.onUserCharactersChange(
       user.id,

@@ -45,7 +45,9 @@ export function useCampaignManage(campaignId: string | undefined, userId: string
     );
     const unsubscribeCharacters = characterService.onCampaignCharactersChange(
       campaignId,
-      setCampaignCharacters
+      setCampaignCharacters,
+      // Refused exactly when the campaign is, which the listener above reports.
+      () => setCampaignCharacters([])
     );
     const unsubscribeGmCharacters = characterService.onUserCharactersChange(
       userId,

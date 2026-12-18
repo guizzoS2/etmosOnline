@@ -194,20 +194,28 @@ export const characterService = {
   },
 
   // Real-time listener for all characters in a campaign
-  onCampaignCharactersChange(campaignId: string, callback: (characters: Character[]) => void) {
+  onCampaignCharactersChange(
+    campaignId: string,
+    callback: (characters: Character[]) => void,
+    onError?: (error: Error) => void
+  ) {
     const q = query(
       collection(db, 'characters'), 
       where('campaignId', '==', campaignId)
     );
     
-    return onSnapshot(q, (querySnapshot) => {
-      const characters = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as Character[];
-      
-      callback(characters);
-    });
+    return onSnapshot(
+      q,
+      (querySnapshot) => {
+        const characters = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        })) as Character[];
+        
+        callback(characters);
+      },
+      onError
+    );
   }
 };
 
