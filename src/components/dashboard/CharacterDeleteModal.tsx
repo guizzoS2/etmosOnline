@@ -4,6 +4,8 @@ type CharacterDeleteModalProps = {
   open: boolean;
   characterName: string;
   loading?: boolean;
+  /** Why the last attempt failed and what to do. */
+  error?: string;
   onClose: () => void;
   onConfirm: () => void;
 };
@@ -12,6 +14,7 @@ export default function CharacterDeleteModal({
   open,
   characterName,
   loading = false,
+  error,
   onClose,
   onConfirm,
 }: CharacterDeleteModalProps) {
@@ -62,6 +65,12 @@ export default function CharacterDeleteModal({
           Tem certeza que deseja deletar o personagem{' '}
           <strong className="text-gold">{characterName}</strong>?
         </p>
+
+        {error ? (
+          <p role="alert" className="inter mt-3 text-sm text-red-300">
+            {error}
+          </p>
+        ) : null}
 
         <div className="mt-5 flex justify-end gap-3">
           <button

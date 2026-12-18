@@ -14,9 +14,10 @@ import {
 } from '../components/dashboard';
 
 const JOIN_ERRORS: Record<Exclude<JoinCampaignResult, { ok: true }>['reason'], string> = {
-  invalid_link: 'Link de campanha inválido. Verifique se copiou o link completo.',
-  not_found: 'Campanha não encontrada. Verifique se o link está correto.',
-  already_member: 'Você já faz parte desta campanha.',
+  invalid_link: 'Esse não é um link de campanha. Copie o convite completo e cole de novo.',
+  not_found:
+    'Não achamos essa campanha. Ela pode ter sido apagada; peça um link novo a quem mestra.',
+  already_member: 'Você já participa desta campanha. Ela está na sua lista de campanhas.',
 };
 
 export default function NewDashboard() {
@@ -40,6 +41,7 @@ export default function NewDashboard() {
   const [isCharacterModalOpen, setIsCharacterModalOpen] = useState(false);
   const [characterToDelete, setCharacterToDelete] = useState<Character | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
 
   const handleCreateCharacter = async (name: string) => {
     const newCharacterId = await createCharacter(name);
@@ -55,29 +57,28 @@ export default function NewDashboard() {
 
   const handleJoinCampaign = async (joinLink: string) => {
     const result = await joinCampaign(joinLink);
-    if (!result.ok) {
-      window.alert(JOIN_ERRORS[result.reason]);
-      throw new Error(result.reason);
-    }
+    if (!result.ok) return JOIN_ERRORS[result.reason];
+    // Opening the campaign is the confirmation.
     setIsCampaignModalOpen(false);
-    window.alert('Você entrou na campanha com sucesso!');
     navigate(`/campaigns/${result.campaignId}`);
   };
 
   const closeDeleteModal = () => {
     if (isDeleting) return;
     setCharacterToDelete(null);
+    setDeleteFailed(false);
   };
 
   const handleDeleteCharacter = async () => {
     if (!characterToDelete?.id) return;
     try {
       setIsDeleting(true);
+      setDeleteFailed(false);
       await deleteCharacter(characterToDelete.id);
       setCharacterToDelete(null);
     } catch (error) {
       console.error('Error deleting character:', error);
-      window.alert('Erro ao deletar personagem. Tente novamente.');
+      setDeleteFailed(true);
     } finally {
       setIsDeleting(false);
     }
@@ -133,6 +134,11 @@ export default function NewDashboard() {
         open={characterToDelete !== null}
         characterName={characterToDelete?.nome || ''}
         loading={isDeleting}
+        error={
+          deleteFailed
+            ? 'Não deu para deletar o personagem. Confira a conexão e tente de novo.'
+            : undefined
+        }
         onClose={closeDeleteModal}
         onConfirm={handleDeleteCharacter}
       />

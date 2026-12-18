@@ -18,7 +18,7 @@ export default function NewLogin() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { signIn, user } = useAuth();
+  const { signIn, user, sessionEndedReason } = useAuth();
 
   useEffect(() => {
     if (user) {
@@ -57,6 +57,14 @@ export default function NewLogin() {
   return (
     <AuthLayout title="Entrar" subtitle="Continue sua jornada em Etmos">
       <form onSubmit={handleSubmit} className="space-y-5">
+        {sessionEndedReason && !error ? (
+          <p
+            role="status"
+            className="inter rounded-lg border border-lilac/30 bg-[#0D0B14] p-3 text-center text-sm text-gray-300"
+          >
+            {sessionEndedReason} Entre de novo para continuar.
+          </p>
+        ) : null}
         {error ? (
           <div className="inter rounded-lg border border-red-500/40 bg-[#0D0B14] p-3 text-center text-sm text-red-300">
             {error}

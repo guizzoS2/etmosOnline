@@ -15,6 +15,7 @@ import {
   FiLock,
 } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
+import UndoToast from '../components/UndoToast';
 import {
   PARTICLE_CATEGORIES,
   groupParticlesByCategory,
@@ -42,6 +43,9 @@ export default function NewCreatureSheet() {
   const [creatorName, setCreatorName] = useState('');
   const [loading, setLoading] = useState(true);
   const [isFavorited, setIsFavorited] = useState(false);
+  /** Short notice at the bottom: what went wrong and what to do. */
+  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+  const notify = (message: string) => setNotice({ id: Date.now(), message });
 
   useEffect(() => {
     if (!id) return;
@@ -67,22 +71,35 @@ export default function NewCreatureSheet() {
     fetchCreature();
   }, [id, user?.id]);
 
-  const handleVote = (voteType: 'up' | 'down') => {
-    if (!user) return alert('Você precisa estar logado para votar.');
-    if (!creature) return;
-    creatureService.vote(creature.id!, user.id, voteType).then(() => {
-      creatureService.getById(id!).then(setCreature);
-    });
+  // Signed-out visitors get a sign-in link instead of the vote and favorite buttons.
+  const handleVote = async (voteType: 'up' | 'down') => {
+    if (!user || !creature) return;
+    try {
+      await creatureService.vote(creature.id!, user.id, voteType);
+      setCreature(await creatureService.getById(creature.id!));
+    } catch (error) {
+      console.error('Failed to vote:', error);
+      notify('Não deu para registrar o voto. Confira a conexão e tente de novo.');
+    }
   };
 
-  const handleFavorite = () => {
-    if (!user) return alert('Você precisa estar logado para favoritar.');
-    if (!creature) return;
-
-    if (isFavorited) {
-      creatureService.unfavorite(creature.id!, user.id).then(() => setIsFavorited(false));
-    } else {
-      creatureService.favorite(creature.id!, user.id).then(() => setIsFavorited(true));
+  const handleFavorite = async () => {
+    if (!user || !creature) return;
+    try {
+      if (isFavorited) {
+        await creatureService.unfavorite(creature.id!, user.id);
+        setIsFavorited(false);
+      } else {
+        await creatureService.favorite(creature.id!, user.id);
+        setIsFavorited(true);
+      }
+    } catch (error) {
+      console.error('Failed to update favorite:', error);
+      notify(
+        isFavorited
+          ? 'Não deu para tirar dos favoritos. Confira a conexão e tente de novo.'
+          : 'Não deu para favoritar a criatura. Confira a conexão e tente de novo.'
+      );
     }
   };
 
@@ -99,7 +116,7 @@ export default function NewCreatureSheet() {
         navigate(listPath);
       } catch (error) {
         console.error('Failed to delete creature:', error);
-        alert('Erro ao excluir a criatura.');
+        notify('Não deu para deletar a criatura. Confira a conexão e tente de novo.');
       }
     }
   };
@@ -184,36 +201,47 @@ export default function NewCreatureSheet() {
                 <span className="mx-1 hidden h-6 w-px bg-lilac/20 sm:block" />
               </>
             ) : null}
-            <button
-              type="button"
-              onClick={() => handleVote('up')}
-              className={`rounded-lg p-2 transition-colors hover:bg-[#1A1625] ${
-                userVote === 'up' ? 'text-green-400' : 'text-gray-400 hover:text-green-400'
-              }`}
-            >
-              <FiThumbsUp />
-            </button>
-            <span className="inter w-6 text-center text-sm font-semibold tabular-nums text-soft-white">
-              {score}
-            </span>
-            <button
-              type="button"
-              onClick={() => handleVote('down')}
-              className={`rounded-lg p-2 transition-colors hover:bg-[#1A1625] ${
-                userVote === 'down' ? 'text-red-300' : 'text-gray-400 hover:text-red-300'
-              }`}
-            >
-              <FiThumbsDown />
-            </button>
-            <button
-              type="button"
-              onClick={handleFavorite}
-              className={`rounded-lg p-2 transition-colors hover:bg-[#1A1625] ${
-                isFavorited ? 'text-gold' : 'text-gray-400 hover:text-gold'
-              }`}
-            >
-              <FiStar />
-            </button>
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleVote('up')}
+                  className={`rounded-lg p-2 transition-colors hover:bg-[#1A1625] ${
+                    userVote === 'up' ? 'text-green-400' : 'text-gray-400 hover:text-green-400'
+                  }`}
+                >
+                  <FiThumbsUp />
+                </button>
+                <span className="inter w-6 text-center text-sm font-semibold tabular-nums text-soft-white">
+                  {score}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleVote('down')}
+                  className={`rounded-lg p-2 transition-colors hover:bg-[#1A1625] ${
+                    userVote === 'down' ? 'text-red-300' : 'text-gray-400 hover:text-red-300'
+                  }`}
+                >
+                  <FiThumbsDown />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFavorite}
+                  className={`rounded-lg p-2 transition-colors hover:bg-[#1A1625] ${
+                    isFavorited ? 'text-gold' : 'text-gray-400 hover:text-gold'
+                  }`}
+                >
+                  <FiStar />
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="inter rounded-lg px-2 py-2 text-sm font-semibold text-lilac transition-colors hover:bg-[#1A1625] hover:text-gold"
+              >
+                Entre para votar
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -329,6 +357,14 @@ export default function NewCreatureSheet() {
           </Link>
         </footer>
       </main>
+      {notice ? (
+        <UndoToast
+          key={notice.id}
+          message={notice.message}
+          duration={8000}
+          onDismiss={() => setNotice(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -24,7 +24,8 @@ type CampaignActionModalProps = {
     maxPlayers?: number;
     requirements?: string;
   }) => Promise<void>;
-  onJoin: (link: string) => Promise<void>;
+  /** Resolves with why the link did not work, or nothing once joined. */
+  onJoin: (link: string) => Promise<string | void>;
 };
 
 function isValidCampaignLink(value: string): boolean {
@@ -89,9 +90,10 @@ export default function CampaignActionModal({
     setSubmitting(true);
     setError('');
     try {
-      await onJoin(joinLink.trim());
+      const problem = await onJoin(joinLink.trim());
+      if (problem) setError(problem);
     } catch {
-      setError('Não foi possível entrar na campanha. Tente novamente.');
+      setError('Não deu para entrar na campanha. Confira a conexão e tente de novo.');
     } finally {
       setSubmitting(false);
     }
@@ -236,7 +238,11 @@ export default function CampaignActionModal({
               ) : null}
             </div>
 
-            {error ? <p className="inter text-sm text-red-300">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="inter text-sm text-red-300">
+                {error}
+              </p>
+            ) : null}
 
             <div className="flex justify-end gap-3 pt-1">
               <button

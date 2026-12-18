@@ -30,6 +30,8 @@ interface AuthContextType {
   timeUntilLogout: number | null;
   showWarning: boolean;
   dismissWarning: () => void;
+  /** Why the app signed the user out, shown on the login page until they sign in again. */
+  sessionEndedReason: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -53,7 +55,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Session timeout states
   const [timeUntilLogout, setTimeUntilLogout] = useState<number | null>(null);
   const [showWarning, setShowWarning] = useState(false);
-  
+  const [sessionEndedReason, setSessionEndedReason] = useState<string | null>(null);
+
   // Session timeout configuration (in milliseconds)
   const INACTIVITY_TIMEOUT = 60 * 60 * 1000; // 1 hour
   const ABSOLUTE_TIMEOUT = 24 * 60 * 60 * 1000; // 24 hours
@@ -88,18 +91,20 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setShowWarning(false);
   }, []);
 
-  // Force logout with message
-  const forceLogout = useCallback(async (reason: string) => {
-    clearAllTimers();
-    try {
-      await signOut(auth);
-      setUser(null);
-      // Show logout message (you could use a toast library here)
-      alert(`Sessão encerrada: ${reason}`);
-    } catch (error) {
-      console.error('Error during forced logout:', error);
-    }
-  }, [clearAllTimers]);
+  // Force logout; the login page (where the route guards send the user) explains why.
+  const forceLogout = useCallback(
+    async (reason: string) => {
+      clearAllTimers();
+      try {
+        setSessionEndedReason(reason);
+        await signOut(auth);
+        setUser(null);
+      } catch (error) {
+        console.error('Error during forced logout:', error);
+      }
+    },
+    [clearAllTimers]
+  );
 
   // Start warning countdown
   const startWarningCountdown = useCallback(() => {
@@ -109,7 +114,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     countdownIntervalRef.current = setInterval(() => {
       setTimeUntilLogout(prev => {
         if (prev && prev <= 1000) {
-          forceLogout('Tempo de inatividade esgotado');
+          forceLogout('Você saiu da conta depois de 1 hora sem atividade.');
           return null;
         }
         return prev ? prev - 1000 : null;
@@ -143,7 +148,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     
     // Set inactivity timer (full timeout)
     inactivityTimerRef.current = setTimeout(() => {
-      forceLogout('Tempo de inatividade esgotado');
+      forceLogout('Você saiu da conta depois de 1 hora sem atividade.');
     }, INACTIVITY_TIMEOUT);
   }, [user, INACTIVITY_TIMEOUT, WARNING_TIME, startWarningCountdown, forceLogout]);
 
@@ -174,11 +179,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Start session timers when user logs in
   const startSessionTimers = useCallback(() => {
     sessionStartTimeRef.current = Date.now();
+    setSessionEndedReason(null);
     resetInactivityTimer();
     
     // Set absolute timeout (24 hours)
     absoluteTimerRef.current = setTimeout(() => {
-      forceLogout('Sessão expirou após 24 horas');
+      forceLogout('Por segurança, a sessão termina após 24 horas.');
     }, ABSOLUTE_TIMEOUT);
   }, [resetInactivityTimer, forceLogout, ABSOLUTE_TIMEOUT]);
 
@@ -459,6 +465,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     timeUntilLogout,
     showWarning,
     dismissWarning,
+    sessionEndedReason,
   };
 
   return (

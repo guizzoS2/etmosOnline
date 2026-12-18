@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { Creature } from '../../types';
 import {
   FiThumbsUp,
@@ -20,6 +20,8 @@ type CreatureCardProps = {
   creatorName: string;
   listSearch: string;
   onDelete: () => void;
+  /** Shows what went wrong and how to recover (the page owns the notice). */
+  onError: (message: string) => void;
 };
 
 export default function CreatureCard({
@@ -28,6 +30,7 @@ export default function CreatureCard({
   creatorName,
   listSearch,
   onDelete,
+  onError,
 }: CreatureCardProps) {
   const navigate = useNavigate();
 
@@ -43,10 +46,8 @@ export default function CreatureCard({
 
   const handleVote = async (e: MouseEvent, voteType: 'up' | 'down') => {
     e.stopPropagation();
-    if (!userId) {
-      alert('Você precisa estar logado para votar.');
-      return;
-    }
+    // Signed-out visitors get a sign-in link instead of these buttons.
+    if (!userId) return;
 
     const originalState = { ...voteState };
 
@@ -95,30 +96,31 @@ export default function CreatureCard({
       await creatureService.vote(creature.id!, userId, voteType);
     } catch (error) {
       console.error('Failed to vote:', error);
-      alert('Ocorreu um erro ao registrar seu voto. Tente novamente.');
+      onError('Não deu para registrar o voto. Confira a conexão e tente de novo.');
       setVoteState(originalState);
     }
   };
 
-  const handleFavorite = (e: MouseEvent) => {
+  const handleFavorite = async (e: MouseEvent) => {
     e.stopPropagation();
-    if (!userId) {
-      alert('Você precisa estar logado para favoritar.');
-      return;
-    }
+    if (!userId) return;
 
     const originalFavorited = isFavorited;
     setIsFavorited(!originalFavorited);
 
     try {
       if (originalFavorited) {
-        creatureService.unfavorite(creature.id!, userId);
+        await creatureService.unfavorite(creature.id!, userId);
       } else {
-        creatureService.favorite(creature.id!, userId);
+        await creatureService.favorite(creature.id!, userId);
       }
     } catch (error) {
       console.error('Failed to update favorite:', error);
-      alert('Erro ao favoritar. Tente novamente.');
+      onError(
+        originalFavorited
+          ? 'Não deu para tirar dos favoritos. Confira a conexão e tente de novo.'
+          : 'Não deu para favoritar a criatura. Confira a conexão e tente de novo.'
+      );
       setIsFavorited(originalFavorited);
     }
   };
@@ -203,36 +205,49 @@ export default function CreatureCard({
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={(e) => handleVote(e, 'up')}
-              className={`rounded-lg p-2 transition-colors hover:bg-[#0D0B14] ${
-                userVote === 'up' ? 'text-green-400' : 'text-gray-400 hover:text-green-400'
-              }`}
-              aria-label="Curtir"
-            >
-              <FiThumbsUp />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => handleVote(e, 'down')}
-              className={`rounded-lg p-2 transition-colors hover:bg-[#0D0B14] ${
-                userVote === 'down' ? 'text-red-300' : 'text-gray-400 hover:text-red-300'
-              }`}
-              aria-label="Não curtir"
-            >
-              <FiThumbsDown />
-            </button>
-            <button
-              type="button"
-              onClick={handleFavorite}
-              className={`rounded-lg p-2 transition-colors hover:bg-[#0D0B14] ${
-                isFavorited ? 'text-gold' : 'text-gray-400 hover:text-gold'
-              }`}
-              aria-label="Favoritar"
-            >
-              <FiStar />
-            </button>
+            {userId ? (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => handleVote(e, 'up')}
+                  className={`rounded-lg p-2 transition-colors hover:bg-[#0D0B14] ${
+                    userVote === 'up' ? 'text-green-400' : 'text-gray-400 hover:text-green-400'
+                  }`}
+                  aria-label="Curtir"
+                >
+                  <FiThumbsUp />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => handleVote(e, 'down')}
+                  className={`rounded-lg p-2 transition-colors hover:bg-[#0D0B14] ${
+                    userVote === 'down' ? 'text-red-300' : 'text-gray-400 hover:text-red-300'
+                  }`}
+                  aria-label="Não curtir"
+                >
+                  <FiThumbsDown />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFavorite}
+                  className={`rounded-lg p-2 transition-colors hover:bg-[#0D0B14] ${
+                    isFavorited ? 'text-gold' : 'text-gray-400 hover:text-gold'
+                  }`}
+                  aria-label="Favoritar"
+                >
+                  <FiStar />
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+                className="inter rounded-lg px-2 py-2 text-sm font-semibold text-lilac transition-colors hover:bg-[#0D0B14] hover:text-gold"
+              >
+                Entre para votar
+              </Link>
+            )}
             {userId === creature.createdBy ? (
               <button
                 type="button"

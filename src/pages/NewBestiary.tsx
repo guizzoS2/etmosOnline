@@ -5,6 +5,7 @@ import type { Creature } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import Header from '../components/Header';
 import Modal from '../components/Modal';
+import UndoToast from '../components/UndoToast';
 import {
   BestiaryToolbar,
   CreatureCard,
@@ -23,6 +24,10 @@ export default function NewBestiary() {
   const [loading, setLoading] = useState(true);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [creatureToDelete, setCreatureToDelete] = useState<Creature | null>(null);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  /** Short notice at the bottom: what went wrong and what to do. */
+  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+  const notify = (message: string) => setNotice({ id: Date.now(), message });
 
   const searchTerm = searchParams.get('q') ?? '';
   const sortByParam = searchParams.get('sort') ?? 'Recentes';
@@ -113,6 +118,7 @@ export default function NewBestiary() {
 
   const handleDeleteRequest = (creature: Creature) => {
     setCreatureToDelete(creature);
+    setDeleteFailed(false);
     setIsDeleteModalOpen(true);
   };
 
@@ -124,7 +130,7 @@ export default function NewBestiary() {
       setCreatureToDelete(null);
     } catch (error) {
       console.error('Failed to delete creature:', error);
-      alert('Erro ao excluir a criatura.');
+      setDeleteFailed(true);
     }
   };
 
@@ -165,6 +171,7 @@ export default function NewBestiary() {
                     creatorName={creators[creature.createdBy]?.displayName || 'Desconhecido'}
                     listSearch={listSearch}
                     onDelete={() => handleDeleteRequest(creature)}
+                    onError={notify}
                   />
                 ))}
               </div>
@@ -190,6 +197,11 @@ export default function NewBestiary() {
             <strong className="text-soft-white">{creatureToDelete?.nome}</strong>? Ação
             irreversível.
           </p>
+          {deleteFailed ? (
+            <p role="alert" className="inter text-sm text-red-300">
+              Não deu para deletar a criatura. Confira a conexão e tente de novo.
+            </p>
+          ) : null}
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"
@@ -208,6 +220,15 @@ export default function NewBestiary() {
           </div>
         </div>
       </Modal>
+
+      {notice ? (
+        <UndoToast
+          key={notice.id}
+          message={notice.message}
+          duration={8000}
+          onDismiss={() => setNotice(null)}
+        />
+      ) : null}
     </div>
   );
 }

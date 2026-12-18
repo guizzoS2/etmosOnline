@@ -86,15 +86,7 @@ export default function CharacterGrid({
 
             <button
               type="button"
-              onClick={() => {
-                if (atLimit) {
-                  window.alert(
-                    `Você atingiu o limite máximo de ${characterLimit} personagens.`
-                  );
-                  return;
-                }
-                onCreate();
-              }}
+              onClick={onCreate}
               disabled={atLimit}
               className={`inter flex min-h-[18rem] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-5 shadow-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
                 atLimit

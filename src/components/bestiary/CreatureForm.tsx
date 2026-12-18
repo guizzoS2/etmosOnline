@@ -36,6 +36,8 @@ type CreatureFormProps = {
   initialCustomTags?: string;
   listPath: string;
   isSubmitting: boolean;
+  /** Why the last save failed and what to do; shown under the save bar. */
+  submitError?: ReactNode;
   onSubmit: (values: CreatureFormValues, customTags: string) => void;
 };
 
@@ -45,6 +47,7 @@ export default function CreatureForm({
   initialCustomTags = '',
   listPath,
   isSubmitting,
+  submitError,
   onSubmit,
 }: CreatureFormProps) {
   const [creature, setCreature] = useState<CreatureFormValues>(initialValues);
@@ -133,6 +136,14 @@ export default function CreatureForm({
               </span>
             </button>
           </div>
+          {submitError ? (
+            <p
+              role="alert"
+              className="inter mx-auto max-w-5xl px-4 pb-3 text-sm text-red-300 sm:px-6"
+            >
+              {submitError}
+            </p>
+          ) : null}
         </header>
 
         <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
