@@ -74,7 +74,7 @@ export default function CampaignChat({
                   <p>{msg.message}</p>
                 </div>
               )}
-              <span className={`text-xs text-gray-500 mt-1 ${isCurrentUser ? 'mr-2' : 'ml-2'}`}>
+              <span className={`text-xs text-gray-400 mt-1 ${isCurrentUser ? 'mr-2' : 'ml-2'}`}>
                 {new Date(msg.timestamp?.toDate()).toLocaleTimeString('pt-BR', {
                   hour: '2-digit',
                   minute: '2-digit',
@@ -101,12 +101,15 @@ export default function CampaignChat({
             type="text"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="Digite sua mensagem..."
-            className="inter w-full rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 py-2 text-sm text-soft-white placeholder-gray-500 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold lg:px-4 lg:text-base"
+            placeholder="Mensagem para a mesa"
+            aria-label="Mensagem para a mesa"
+            className="inter min-h-11 w-full rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 text-sm text-soft-white placeholder-gray-400 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold lg:px-4 lg:text-base"
           />
           <button
             type="submit"
-            className="rounded-lg bg-lilac p-2 font-semibold text-deep-purple transition-colors hover:bg-gold lg:p-3"
+            aria-label="Enviar mensagem"
+            disabled={!newMessage.trim()}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-lilac text-deep-purple transition-colors hover:bg-gold disabled:bg-[#1A1625] disabled:text-gray-400"
           >
             <FiSend size={16} />
           </button>

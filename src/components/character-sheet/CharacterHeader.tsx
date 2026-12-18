@@ -118,20 +118,27 @@ export default function CharacterHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            <button
-              type="button"
-              onClick={onToggleRollPublic}
-              className={sheetSecondaryBtnClass}
-              title={isRollPublic ? 'Rolagens públicas' : 'Rolagens privadas'}
-            >
-              {isRollPublic ? <FiEye size={16} /> : <FiEyeOff size={16} />}
-              <span className="hidden sm:inline">{isRollPublic ? 'Público' : 'Privado'}</span>
-            </button>
+            {character.campaignId ? (
+              <button
+                type="button"
+                onClick={onToggleRollPublic}
+                aria-label={`Quem vê as rolagens: ${isRollPublic ? 'todos' : 'só o Mestre'}. Trocar.`}
+                className={`${sheetSecondaryBtnClass} min-h-11`}
+              >
+                {isRollPublic ? <FiEye size={16} /> : <FiEyeOff size={16} />}
+                {isRollPublic ? 'Todos veem' : 'Só o Mestre'}
+              </button>
+            ) : null}
 
             {isOwner && !isEditingName ? (
-              <button type="button" onClick={onNameEdit} className={sheetSecondaryBtnClass}>
+              <button
+                type="button"
+                onClick={onNameEdit}
+                aria-label="Renomear personagem"
+                className={`${sheetSecondaryBtnClass} min-h-11`}
+              >
                 <FiEdit2 size={16} />
-                <span className="hidden sm:inline">Editar</span>
+                <span className="hidden sm:inline">Renomear</span>
               </button>
             ) : null}
 

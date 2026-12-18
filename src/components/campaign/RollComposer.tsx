@@ -149,7 +149,7 @@ export default function RollComposer({
           type="button"
           onClick={() => setVisibility(isPrivate ? 'public' : 'private')}
           aria-label={`Visibilidade: ${visibilityLabel}. Trocar.`}
-          className={`inter inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+          className={`inter inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac ${
             isPrivate
               ? 'border-lilac/60 bg-lilac/10 text-lilac'
               : 'border-lilac/30 bg-[#0D0B14] text-soft-white hover:border-gold hover:text-gold'
@@ -161,17 +161,16 @@ export default function RollComposer({
       </div>
 
       {source.atributos ? (
-        <div role="radiogroup" aria-label="Atributo" className="grid grid-cols-3 gap-1.5">
+        <div role="group" aria-label="Atributo" className="grid grid-cols-3 gap-1.5">
           {ATTRIBUTES.map((key) => {
             const selected = key === attribute;
             return (
               <button
                 key={key}
                 type="button"
-                role="radio"
-                aria-checked={selected}
+                aria-pressed={selected}
                 onClick={() => setAttribute(key)}
-                className={`inter min-h-11 rounded-lg border px-1 text-sm transition-colors ${
+                className={`inter min-h-11 rounded-lg border px-1 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac ${
                   selected
                     ? 'border-gold bg-gold/10 font-semibold text-gold'
                     : 'border-lilac/25 bg-[#0D0B14] text-gray-300 hover:border-lilac/60 hover:text-soft-white'
@@ -216,7 +215,7 @@ export default function RollComposer({
           onClick={handleRoll}
           disabled={sending}
           aria-label={`Rolar ${rollName}, 2d6${formatModifier(modifier)}`}
-          className="inter inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-gold px-3 text-sm font-semibold text-deep-purple transition-colors active:bg-gold/80 disabled:opacity-60 [@media(hover:hover)]:hover:bg-lilac"
+          className="inter inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-gold px-3 text-sm font-semibold text-deep-purple transition-colors active:bg-gold/80 disabled:opacity-60 [@media(hover:hover)]:hover:bg-lilac focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac"
         >
           <D6Icon size={18} />
           <span className="truncate">

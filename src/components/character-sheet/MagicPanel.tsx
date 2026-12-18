@@ -162,7 +162,7 @@ function MagicPicker({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar por nome ou sigla"
-          className="inter min-h-11 w-full rounded-lg border border-lilac/30 bg-[#0D0B14] pl-9 pr-10 text-soft-white placeholder-gray-500 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold [&::-webkit-search-cancel-button]:appearance-none"
+          className="inter min-h-11 w-full rounded-lg border border-lilac/30 bg-[#0D0B14] pl-9 pr-10 text-soft-white placeholder-gray-400 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold [&::-webkit-search-cancel-button]:appearance-none"
         />
         {query ? (
           <button
@@ -177,7 +177,7 @@ function MagicPicker({
       </div>
 
       {!q ? (
-        <div role="tablist" aria-label="Categorias" className="grid grid-cols-2 gap-1 sm:flex">
+        <div role="group" aria-label="Categoria" className="grid grid-cols-2 gap-1 sm:flex">
           {CATEGORIES.map((cat) => {
             const active = cat.key === tab;
             const n = countIn(cat.key);
@@ -185,10 +185,9 @@ function MagicPicker({
               <button
                 key={cat.key}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setTab(cat.key)}
-                className={`inter min-h-11 rounded-lg border px-3 text-sm font-semibold transition-colors ${
+                className={`inter min-h-11 rounded-lg border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac ${
                   active
                     ? 'border-gold/40 bg-[#1A1625] text-gold'
                     : 'border-transparent text-gray-300 hover:bg-[#1A1625]/60 hover:text-soft-white'
@@ -209,7 +208,6 @@ function MagicPicker({
       )}
 
       <div
-        role={q ? undefined : 'tabpanel'}
         className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
       >
         {visible.map((card) => {
@@ -222,7 +220,7 @@ function MagicPicker({
               aria-pressed={on}
               disabled={locked}
               onClick={() => onToggle(card.id)}
-              className={`inter flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+              className={`inter flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac ${
                 locked
                   ? 'cursor-not-allowed border-lilac/10 text-gray-400'
                   : on
