@@ -244,6 +244,11 @@ export default function NewCharacterSheet() {
             character={character}
             backLink={getBackLink()}
             backLabel={getBackLabel()}
+            campaign={
+              campaignInfo?.id && character.campaignId === campaignInfo.id
+                ? { id: campaignInfo.id, name: campaignInfo.name || 'Campanha' }
+                : null
+            }
             isOwner={isOwner}
             isEditingName={isEditingName}
             tempName={tempName}

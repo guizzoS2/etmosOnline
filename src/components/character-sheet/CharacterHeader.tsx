@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import UndoToast from '../UndoToast';
 import {
   FiChevronLeft,
   FiEdit2,
+  FiGrid,
   FiSave,
   FiX,
 } from 'react-icons/fi';
@@ -25,6 +28,8 @@ type CharacterHeaderProps = {
   backLink: string;
   /** Where Voltar goes, read out to screen readers ("Voltar para A Torre de Vidro"). */
   backLabel: string;
+  /** The campaign this character sits at, if any: shown as a way back to the table. */
+  campaign?: { id: string; name: string } | null;
   isOwner: boolean;
   isEditingName: boolean;
   tempName: string;
@@ -44,6 +49,7 @@ export default function CharacterHeader({
   character,
   backLink,
   backLabel,
+  campaign = null,
   isOwner,
   isEditingName,
   tempName,
@@ -58,6 +64,39 @@ export default function CharacterHeader({
   onDecrementResource,
   onOpenThreshold,
 }: CharacterHeaderProps) {
+  /** The last Estresse/Ferimentos change, offered back; repeated taps on one bar fold together. */
+  const [lastResource, setLastResource] = useState<{
+    id: number;
+    kind: 'estresse' | 'ferimentos';
+    label: string;
+    from: number;
+    to: number;
+  } | null>(null);
+
+  const stepResource = (
+    kind: 'estresse' | 'ferimentos',
+    label: string,
+    current: number,
+    delta: 1 | -1
+  ) => {
+    if (delta > 0) onIncrementResource(kind);
+    else onDecrementResource(kind);
+    const to = Math.max(0, current + delta);
+    setLastResource((prev) =>
+      prev && prev.kind === kind
+        ? { ...prev, id: prev.id + 1, to }
+        : { id: (prev?.id ?? 0) + 1, kind, label, from: current, to }
+    );
+  };
+
+  const undoResource = () => {
+    if (!lastResource) return;
+    const { kind, from, to } = lastResource;
+    const step = to > from ? onDecrementResource : onIncrementResource;
+    for (let i = 0; i < Math.abs(to - from); i++) step(kind);
+    setLastResource(null);
+  };
+
   const { estresse: maxEstresse, ferimentos: maxFerimentos } = resourceMaxima(character);
 
   return (
@@ -100,11 +139,26 @@ export default function CharacterHeader({
 
               <p className="inter mt-1 text-sm text-gray-300">
                 Ano {character.anoEscolar}
-                <span className="mx-2 text-lilac/50">·</span>
-                Nível <span className="text-gold font-semibold">{character.nivel}</span>
-                <span className="mx-2 text-lilac/50">·</span>
+                <span aria-hidden className="mx-2 text-lilac/70">
+                  ·
+                </span>
+                Nível <span className="font-semibold text-soft-white">{character.nivel}</span>
+                <span aria-hidden className="mx-2 text-lilac/70">
+                  ·
+                </span>
                 {character.idade} anos
               </p>
+              {campaign ? (
+                <Link
+                  to={`/campaigns/${campaign.id}`}
+                  className="inter mt-2 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-lilac/30 px-3 text-sm text-gray-300 transition-colors hover:border-lilac/70 hover:text-soft-white"
+                >
+                  <FiGrid size={14} aria-hidden className="shrink-0 text-lilac" />
+                  <span className="truncate">
+                    Na mesa: <span className="font-semibold text-soft-white">{campaign.name}</span>
+                  </span>
+                </Link>
+              ) : null}
             </div>
           </div>
 
@@ -160,8 +214,8 @@ export default function CharacterHeader({
           label="Estresse"
           fillClass="fill-yellow-500"
           condition={getEstresseCondition(character.fadiga.current, maxEstresse)}
-          onIncrement={() => onIncrementResource('estresse')}
-          onDecrement={() => onDecrementResource('estresse')}
+          onIncrement={() => stepResource('estresse', 'Estresse', character.fadiga.current, 1)}
+          onDecrement={() => stepResource('estresse', 'Estresse', character.fadiga.current, -1)}
           onOpenConfig={() => onOpenThreshold('estresse')}
           isOwner={isOwner}
           formulaHint="Máximo = 4 + Alma"
@@ -173,13 +227,21 @@ export default function CharacterHeader({
           label="Ferimentos"
           fillClass="fill-red-500"
           condition={getFerimentosCondition(character.ferimentos.current, maxFerimentos)}
-          onIncrement={() => onIncrementResource('ferimentos')}
-          onDecrement={() => onDecrementResource('ferimentos')}
+          onIncrement={() => stepResource('ferimentos', 'Ferimentos', character.ferimentos.current, 1)}
+          onDecrement={() => stepResource('ferimentos', 'Ferimentos', character.ferimentos.current, -1)}
           onOpenConfig={() => onOpenThreshold('ferimentos')}
           isOwner={isOwner}
           formulaHint="Máximo = 4 + Corpo÷2"
         />
       </div>
+      {lastResource ? (
+        <UndoToast
+          key={lastResource.id}
+          message={`${lastResource.label}: ${lastResource.from} → ${lastResource.to}`}
+          onUndo={undoResource}
+          onDismiss={() => setLastResource(null)}
+        />
+      ) : null}
     </header>
   );
 }

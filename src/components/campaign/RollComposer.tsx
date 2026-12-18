@@ -82,6 +82,8 @@ export default function RollComposer({
   const rollName = isFree ? 'Rolagem livre' : `${ATTRIBUTE_LABELS[attribute]} de ${source.name}`;
   const configKey = `${source.id}|${isFree ? '' : attribute}`;
   const sameAsLast = showResult && lastRoll?.configKey === configKey && bonus === 0;
+  // A private setting is remembered between rolls, so the button says it out loud.
+  const verb = `${sameAsLast ? 'Rolar de novo' : 'Rolar'}${isPrivate ? ' em segredo' : ''}`;
 
   const send = async (roll: Roll) => {
     setSending(true);
@@ -236,12 +238,12 @@ export default function RollComposer({
           type="button"
           onClick={handleRoll}
           disabled={sending}
-          aria-label={`${sameAsLast ? 'Rolar de novo' : 'Rolar'} ${rollName}, 2d6${formatModifier(modifier)}`}
+          aria-label={`${verb} ${rollName}, 2d6${formatModifier(modifier)}`}
           className="inter inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-gold px-3 text-sm font-semibold text-deep-purple transition-colors active:bg-gold/80 disabled:opacity-60 [@media(hover:hover)]:hover:bg-lilac focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac"
         >
           <D6Icon size={18} />
           <span className="truncate">
-            {sending ? 'Rolando...' : sameAsLast ? 'Rolar de novo' : 'Rolar'}{' '}
+            {sending ? 'Rolando...' : verb}{' '}
             <span className="font-normal opacity-80">2d6{formatModifier(modifier)}</span>
           </span>
         </button>

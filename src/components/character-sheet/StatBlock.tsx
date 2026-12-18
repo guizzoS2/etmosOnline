@@ -1,4 +1,4 @@
-import { FiMinus, FiPlus } from 'react-icons/fi';
+import { FiEyeOff, FiMinus, FiPlus } from 'react-icons/fi';
 import D6Icon from '../icons/D6Icon';
 import { sheetLabelClass } from './sheetClasses';
 
@@ -10,6 +10,8 @@ type StatBlockProps = {
   onRoll?: () => void;
   /** Shows the ± steppers; off during play so a stray tap can't change the stat. */
   editable?: boolean;
+  /** The roll goes out private (a remembered choice): the button shows it. */
+  secret?: boolean;
 };
 
 const stepperClass =
@@ -22,6 +24,7 @@ export default function StatBlock({
   onIncrement,
   onRoll,
   editable = false,
+  secret = false,
 }: StatBlockProps) {
   const modifier = value >= 0 ? `+${value}` : `${value}`;
 
@@ -72,9 +75,10 @@ export default function StatBlock({
           onClick={onRoll}
           className="inter inline-flex min-h-11 w-auto flex-1 items-center sm:w-full justify-center gap-2 rounded-lg bg-gold px-3 text-sm font-semibold text-deep-purple transition-colors active:bg-gold/80 [@media(hover:hover)]:hover:bg-lilac focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac"
         >
-          <D6Icon size={18} />
+          {secret ? <FiEyeOff size={18} aria-hidden /> : <D6Icon size={18} />}
           <span>
             Rolar {label}
+            {secret ? <span className="sr-only"> em segredo</span> : null}
             <span className="font-normal opacity-80"> · 2d6{modifier}</span>
           </span>
         </button>

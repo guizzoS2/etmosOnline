@@ -111,6 +111,7 @@ export default function CharacterAttributes({
             label={attr.label}
             value={attr.value}
             editable={editing}
+            secret={Boolean(rollVisibility && !rollVisibility.isPublic)}
             onDecrement={() => change(attr.key, attr.label, attr.value, attr.value - 1)}
             onIncrement={() => change(attr.key, attr.label, attr.value, attr.value + 1)}
             onRoll={() => onRoll(attr.value, attr.label)}

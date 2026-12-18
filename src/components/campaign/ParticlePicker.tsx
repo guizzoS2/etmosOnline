@@ -53,6 +53,8 @@ export default function ParticlePicker({
   const picked = pickedProp !== undefined ? pickedProp : ownPick;
   const setPicked = onPickedChange ?? setOwnPick;
   const isPanel = variant === 'panel';
+  /** Phone only: the single seat a card can go to, if there is just one. */
+  const soleTarget = !isPanel && placementTargets.length === 1 ? placementTargets[0] : null;
   const ids = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -233,7 +235,11 @@ export default function ParticlePicker({
                 <li key={card.id}>
                   <button
                     type="button"
-                    onClick={() => setPicked(on ? null : card)}
+                    onClick={() => {
+                      // One seat to put it on: the tap places it (Desfazer is right there).
+                      if (soleTarget) onPlace(soleTarget.id, card);
+                      else setPicked(on ? null : card);
+                    }}
                     draggable={isPanel}
                     onDragStart={isPanel ? (e) => handleDragStart(e, card) : undefined}
                     aria-pressed={on}
@@ -296,7 +302,9 @@ export default function ParticlePicker({
           <p className="inter py-2.5 text-center text-sm text-gray-300">
             {isPanel
               ? 'Clique numa partícula e escolha onde colocá-la, ou arraste-a até um assento seu.'
-              : 'Toque numa partícula para escolher onde colocá-la.'}
+              : soleTarget
+                ? `Toque numa partícula para colocá-la diante de ${soleTarget.title}.`
+                : 'Toque numa partícula para escolher onde colocá-la.'}
           </p>
         )}
       </div>
