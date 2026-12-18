@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { FiLock, FiMinus, FiPlus } from 'react-icons/fi';
 import type { Character } from '../../types';
 import { ANO_ESCOLAR_OPTIONS, complementsBetween, listNames, nextComplementUnlock } from './utils';
@@ -70,6 +70,7 @@ export default function OverviewPanel({
       message: `Nível ${to}${what}`,
     }));
   };
+  const fieldId = useId();
   const next = nextComplementUnlock(level);
   const levelNote = next ? (
     <span className="inline-flex items-start gap-1.5 text-gray-300">
@@ -86,9 +87,10 @@ export default function OverviewPanel({
           Ano, nível, idade e dados de empenho
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <InfoRow label="Ano escolar">
+          <InfoRow label="Ano escolar" htmlFor={isOwner ? `${fieldId}-ano` : undefined}>
             {isOwner ? (
               <select
+                id={`${fieldId}-ano`}
                 value={String(character.anoEscolar)}
                 onChange={(e) => onInfoChange('anoEscolar', e.target.value)}
                 onBlur={onForceSave}
@@ -139,9 +141,10 @@ export default function OverviewPanel({
             )}
           </InfoRow>
 
-          <InfoRow label="Idade">
+          <InfoRow label="Idade" htmlFor={isOwner ? `${fieldId}-idade` : undefined}>
             {isOwner ? (
               <input
+                id={`${fieldId}-idade`}
                 type="number"
                 value={character.idade}
                 onChange={(e) =>
@@ -155,9 +158,10 @@ export default function OverviewPanel({
             )}
           </InfoRow>
 
-          <InfoRow label="Dados de empenho">
+          <InfoRow label="Dados de empenho" htmlFor={isOwner ? `${fieldId}-empenho` : undefined}>
             {isOwner ? (
               <input
+                id={`${fieldId}-empenho`}
                 type="number"
                 value={character.dadosEmpenho}
                 onChange={(e) =>
@@ -204,10 +208,13 @@ export default function OverviewPanel({
 
 function InfoRow({
   label,
+  htmlFor,
   note,
   children,
 }: {
   label: string;
+  /** The field this row edits, so the label names it for screen readers. */
+  htmlFor?: string;
   /** A line under the row, e.g. what the current value means. */
   note?: ReactNode;
   children: ReactNode;
@@ -215,7 +222,13 @@ function InfoRow({
   return (
     <div className={sheetCardNestedClass}>
       <div className="flex items-center justify-between gap-3">
-        <span className={sheetLabelClass}>{label}</span>
+        {htmlFor ? (
+          <label htmlFor={htmlFor} className={sheetLabelClass}>
+            {label}
+          </label>
+        ) : (
+          <span className={sheetLabelClass}>{label}</span>
+        )}
         {children}
       </div>
       {note ? <p className="inter mt-2 text-xs">{note}</p> : null}

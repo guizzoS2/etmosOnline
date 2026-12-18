@@ -16,10 +16,10 @@ export const sheetInputClass =
   'inter w-full rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 py-2.5 text-soft-white placeholder-gray-500 transition-colors focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold disabled:cursor-not-allowed disabled:opacity-60';
 
 export const sheetNumberInputClass =
-  'inter w-20 rounded-lg border border-lilac/30 bg-[#0D0B14] px-2 py-2 text-center text-soft-white transition-colors focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+  'inter min-h-11 w-20 rounded-lg border border-lilac/30 bg-[#0D0B14] px-2 py-2 text-center text-soft-white transition-colors focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
 
 export const sheetSelectClass =
-  'inter w-40 rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 py-2 text-soft-white transition-colors focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold';
+  'inter min-h-11 w-40 rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 py-2 text-soft-white transition-colors focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold';
 
 export const sheetTextareaClass =
   'inter w-full min-h-[4.5rem] rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 py-2.5 text-soft-white placeholder-gray-500 transition-colors focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold resize-y';
@@ -37,7 +37,7 @@ export const sheetIconBtnGoldClass =
   'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold text-deep-purple transition-colors hover:bg-lilac disabled:cursor-not-allowed disabled:bg-[#1A1625] disabled:text-gray-500';
 
 export const sheetTabActiveClass =
-  'inter rounded-lg bg-[#1A1625] px-3 py-2 text-sm font-semibold text-gold border border-gold/30';
+  'inter min-h-11 rounded-lg bg-[#1A1625] px-3 py-2 text-sm font-semibold text-gold border border-gold/30';
 
 export const sheetTabIdleClass =
-  'inter rounded-lg px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:text-soft-white hover:bg-[#1A1625]/60';
+  'inter min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:text-soft-white hover:bg-[#1A1625]/60';

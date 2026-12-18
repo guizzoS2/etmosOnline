@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   sheetLabelClass,
   sheetTextareaClass,
@@ -20,10 +21,14 @@ export default function SheetTextArea({
   rows = 3,
   readOnly = false,
 }: SheetTextAreaProps) {
+  const id = useId();
   return (
     <div>
-      <label className={`${sheetLabelClass} mb-2 block`}>{label}</label>
+      <label htmlFor={id} className={`${sheetLabelClass} mb-2 block`}>
+        {label}
+      </label>
       <textarea
+        id={id}
         value={value}
         onChange={(e) => onUpdate(e.target.value)}
         onBlur={onBlur}

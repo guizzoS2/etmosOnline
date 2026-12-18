@@ -25,16 +25,16 @@ export const campaignSelectClass =
   'inter w-full rounded-lg border border-lilac/30 bg-[#0D0B14] px-3 py-2.5 text-soft-white transition-colors focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold';
 
 export const campaignPrimaryBtnClass =
-  'inter inline-flex items-center justify-center gap-2 rounded-lg bg-lilac px-4 py-2.5 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:bg-[#1A1625] disabled:text-gray-500';
+  'inter inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-lilac px-4 py-2.5 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:bg-[#1A1625] disabled:text-gray-500';
 
 export const campaignSecondaryBtnClass =
-  'inter inline-flex items-center justify-center gap-2 rounded-lg border border-lilac/40 bg-[#1A1625] px-4 py-2.5 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold disabled:opacity-50';
+  'inter inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-lilac/40 bg-[#1A1625] px-4 py-2.5 text-sm font-semibold text-soft-white transition-colors hover:border-gold hover:text-gold disabled:opacity-50';
 
 export const campaignTabActiveClass =
-  'inter shrink-0 rounded-lg border border-gold/30 bg-[#1A1625] px-3 py-2 text-sm font-semibold text-gold';
+  'inter min-h-11 shrink-0 rounded-lg border border-gold/30 bg-[#1A1625] px-3 py-2 text-sm font-semibold text-gold';
 
 export const campaignTabIdleClass =
-  'inter shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:bg-[#1A1625]/60 hover:text-soft-white';
+  'inter min-h-11 shrink-0 rounded-lg border border-transparent px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:bg-[#1A1625]/60 hover:text-soft-white';
 
 export const STATUS_LABEL: Record<string, string> = {
   active: 'Ativa',

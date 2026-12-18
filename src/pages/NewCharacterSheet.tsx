@@ -156,6 +156,12 @@ export default function NewCharacterSheet() {
     }
     return '/dashboard';
   };
+  /** Says where Voltar goes: the same branches as getBackLink. */
+  const getBackLabel = () => {
+    if (redirectParam === 'campaign-manage' && campaignIdParam) return 'Voltar para Gerenciar campanha';
+    if (campaignInfo?.id) return `Voltar para ${campaignInfo.name || 'a mesa'}`;
+    return 'Voltar ao painel';
+  };
 
   if (loading) {
     return (
@@ -237,6 +243,7 @@ export default function NewCharacterSheet() {
           <CharacterHeader
             character={character}
             backLink={getBackLink()}
+            backLabel={getBackLabel()}
             isOwner={isOwner}
             isEditingName={isEditingName}
             tempName={tempName}

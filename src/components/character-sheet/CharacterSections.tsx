@@ -16,7 +16,8 @@ export default function CharacterSections({
   return (
     <section className="space-y-4">
       <nav
-        className="flex gap-1 overflow-x-auto rounded-xl border border-lilac/20 bg-[#110E1B] p-1.5 shadow-xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        // Wraps instead of scrolling: on a phone every section stays in sight.
+        className="flex flex-wrap gap-1 rounded-xl border border-lilac/20 bg-[#110E1B] p-1.5 shadow-xl"
         aria-label="Seções da ficha"
       >
         {SHEET_TABS.map((tab) => (

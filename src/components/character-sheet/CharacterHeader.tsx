@@ -23,6 +23,8 @@ import {
 type CharacterHeaderProps = {
   character: Character;
   backLink: string;
+  /** Where Voltar goes, read out to screen readers ("Voltar para A Torre de Vidro"). */
+  backLabel: string;
   isOwner: boolean;
   isEditingName: boolean;
   tempName: string;
@@ -41,6 +43,7 @@ type CharacterHeaderProps = {
 export default function CharacterHeader({
   character,
   backLink,
+  backLabel,
   isOwner,
   isEditingName,
   tempName,
@@ -64,10 +67,11 @@ export default function CharacterHeader({
           <div className="flex min-w-0 items-start gap-3">
             <Link
               to={backLink}
-              className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-lilac/30 bg-[#1A1625] text-soft-white transition-colors hover:border-gold hover:text-gold"
-              title="Voltar"
+              className="mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-lilac/30 bg-[#1A1625] text-soft-white transition-colors hover:border-gold hover:text-gold"
+              title={backLabel}
+              aria-label={backLabel}
             >
-              <FiChevronLeft size={20} />
+              <FiChevronLeft size={20} aria-hidden />
             </Link>
 
             <div className="min-w-0 flex-1">
@@ -85,6 +89,7 @@ export default function CharacterHeader({
                     if (e.key === 'Escape') onNameCancel();
                   }}
                   className={`${sheetInputClass} playfair-display mt-2 text-2xl font-bold sm:text-3xl`}
+                  aria-label="Nome do personagem"
                   autoFocus
                 />
               ) : (
@@ -122,13 +127,19 @@ export default function CharacterHeader({
                 <button
                   type="button"
                   onClick={onNameSave}
-                  className="inter inline-flex items-center gap-2 rounded-lg bg-lilac px-4 py-2 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold"
+                  aria-label="Salvar nome"
+                  className="inter inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-lilac px-3 py-2 text-sm font-semibold text-deep-purple transition-colors hover:bg-gold sm:px-4"
                 >
-                  <FiSave size={16} />
+                  <FiSave size={16} aria-hidden />
                   <span className="hidden sm:inline">Salvar</span>
                 </button>
-                <button type="button" onClick={onNameCancel} className={sheetSecondaryBtnClass}>
-                  <FiX size={16} />
+                <button
+                  type="button"
+                  onClick={onNameCancel}
+                  aria-label="Cancelar renomear"
+                  className={`${sheetSecondaryBtnClass} min-h-11 min-w-11`}
+                >
+                  <FiX size={16} aria-hidden />
                   <span className="hidden sm:inline">Cancelar</span>
                 </button>
               </>

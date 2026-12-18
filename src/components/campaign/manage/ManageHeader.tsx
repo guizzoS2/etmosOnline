@@ -42,10 +42,11 @@ export default function ManageHeader({
               if (leave) navigate(tableUrl);
             });
           }}
-          className="flex-shrink-0 rounded-lg border border-lilac/30 bg-[#1A1625] p-2 text-soft-white transition-colors hover:border-gold hover:text-gold"
+          className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg border border-lilac/30 bg-[#1A1625] text-soft-white transition-colors hover:border-gold hover:text-gold"
           title="Voltar para a Mesa"
+          aria-label="Voltar para a Mesa"
         >
-          <FiChevronLeft size={20} />
+          <FiChevronLeft size={20} aria-hidden />
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="playfair-display truncate text-lg font-bold text-gold sm:text-xl">
@@ -61,7 +62,8 @@ export default function ManageHeader({
       </div>
 
       <nav
-        className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-3 sm:px-6 lg:px-8"
+        // Wraps instead of scrolling: on a phone every tab stays in sight.
+        className="mx-auto flex max-w-7xl flex-wrap gap-1 px-4 pb-3 sm:px-6 lg:px-8"
         aria-label="Abas de gerenciamento"
       >
         {MANAGE_TABS.map((tab) => (
@@ -69,6 +71,7 @@ export default function ManageHeader({
             key={tab.id}
             type="button"
             onClick={() => onTabChange(tab.id)}
+            aria-current={activeTab === tab.id ? 'page' : undefined}
             className={activeTab === tab.id ? campaignTabActiveClass : campaignTabIdleClass}
           >
             {tab.label}

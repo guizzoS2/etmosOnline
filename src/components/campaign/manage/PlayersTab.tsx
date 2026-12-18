@@ -1,4 +1,4 @@
-import { FiPlus, FiTrash2, FiUser, FiUserMinus } from 'react-icons/fi';
+import { FiPlus, FiTrash2, FiUser, FiUserMinus, FiUserX } from 'react-icons/fi';
 import type { Character } from '../../../types';
 import type { CampaignUser } from '../../../hooks/useCampaignManage';
 import {
@@ -139,10 +139,11 @@ export default function PlayersTab({
                     if (ok) onRemoveUser(u.userId);
                   }}
                   aria-label={`Remover ${u.userName} da campanha`}
-                  className="rounded-full p-2 text-red-500 transition hover:bg-red-500/10 hover:text-red-400"
-                  title="Remover usuário"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-500/10 hover:text-red-300"
+                  title="Remover jogador"
                 >
-                  <FiUserMinus size={14} />
+                  {/* Not FiUserMinus: that one takes a character out, this one the person. */}
+                  <FiUserX size={18} aria-hidden />
                 </button>
               )}
             </div>
