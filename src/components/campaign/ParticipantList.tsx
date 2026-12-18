@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiChevronRight, FiEye, FiMoreVertical, FiPlus, FiUserMinus } from 'react-icons/fi';
+import { FiChevronRight, FiMoreVertical, FiPlus, FiUserMinus } from 'react-icons/fi';
 import type { Character } from '../../types';
 import { useConfirm } from '../../hooks/useConfirm';
 import { resourceMaxima } from '../character-sheet/utils';
@@ -202,9 +202,10 @@ export default function ParticipantList({
                       >
                         {character.nome}
                         {isNpc(character) ? <NpcBadge /> : null}
-                        <FiEye
-                          className="text-gray-400 transition-colors group-hover:text-gold"
-                          size={14}
+                        {/* The same "opens the sheet" chevron as the phone cards; the eye means "Todos veem". */}
+                        <FiChevronRight
+                          className="shrink-0 text-gray-400 transition-colors group-hover:text-gold"
+                          size={16}
                           aria-hidden
                         />
                       </Link>

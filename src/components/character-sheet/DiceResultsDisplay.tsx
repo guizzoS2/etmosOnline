@@ -92,7 +92,10 @@ export default function DiceResultsDisplay({ results, onClear }: DiceResultsDisp
             <div className="inter min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-soft-white">{latest.attribute}</p>
               <p className="text-sm text-gray-300 tabular-nums">
-                {latest.dice1} + {latest.dice2} + {latest.attributeValue}
+                {latest.dice1} + {latest.dice2}{' '}
+                {latest.attributeValue >= 0
+                  ? `+ ${latest.attributeValue}`
+                  : `− ${Math.abs(latest.attributeValue)}`}
               </p>
               <p
                 className={`mt-0.5 inline-flex items-center gap-1 text-xs ${
