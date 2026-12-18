@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { FiExternalLink, FiHeart, FiZap } from 'react-icons/fi';
+import { FiDroplet, FiExternalLink, FiZap } from 'react-icons/fi';
 import type { Character } from '../../../types';
 import { resourceMaxima } from '../../character-sheet/utils';
 import { entityCardActionClass, entityCardClass, entityCardLinkClass } from '../campaignClasses';
@@ -54,27 +54,27 @@ export default function CharacterSummaryCard({
           <span className="text-gray-400">Idade:</span> {character.idade}
         </div>
         <div className="flex items-center gap-2">
-          <FiZap className="text-yellow-400" size={14} aria-hidden />
-          <span className="sr-only">Estresse:</span>
+          <FiZap className="text-lilac/80" size={14} aria-hidden />
+          <span className="text-gray-400">Estresse</span>
           {character.fadiga.current}/{maxima.estresse}
         </div>
         <div className="flex items-center gap-2">
-          <FiHeart className="text-red-400" size={14} aria-hidden />
-          <span className="sr-only">Ferimentos:</span>
+          <FiDroplet className="text-lilac/80" size={14} aria-hidden />
+          <span className="text-gray-400">Ferimentos</span>
           {character.ferimentos.current}/{maxima.ferimentos}
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 rounded-md border border-lilac/10 bg-[#0D0B14] p-2">
         <div className="text-center">
-          <div className="text-xs text-red-400">Alma</div>
+          <div className="text-xs text-gray-400">Alma</div>
           <div className="font-bold">{character.atributos.alma}</div>
         </div>
         <div className="text-center">
-          <div className="text-xs text-yellow-400">Corpo</div>
+          <div className="text-xs text-gray-400">Corpo</div>
           <div className="font-bold">{character.atributos.corpo}</div>
         </div>
         <div className="text-center">
-          <div className="text-xs text-blue-400">Mente</div>
+          <div className="text-xs text-gray-400">Mente</div>
           <div className="font-bold">{character.atributos.mente}</div>
         </div>
       </div>

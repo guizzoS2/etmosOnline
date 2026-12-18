@@ -32,13 +32,15 @@ describe('maxima', () => {
 
 describe('conditions', () => {
   it('wounds: healthy up to max, unconscious up to 4 over, then dead', () => {
-    expect(getFerimentosCondition(5, 5).text).toBe('Saudável');
+    expect(getFerimentosCondition(4, 5).text).toBe('Saudável');
+    expect(getFerimentosCondition(5, 5).text).toBe('No limite');
     expect(getFerimentosCondition(9, 5).text).toBe('Inconsciente');
     expect(getFerimentosCondition(10, 5).text).toBe('Morto');
   });
 
   it('stress: tired, exhausted, then spent', () => {
-    expect(getEstresseCondition(6, 6).text).toBe('Saudável');
+    expect(getEstresseCondition(5, 6).text).toBe('Saudável');
+    expect(getEstresseCondition(6, 6).text).toBe('No limite');
     expect(getEstresseCondition(11, 6).text).toBe('Cansado');
     expect(getEstresseCondition(14, 6).text).toBe('Exausto');
     expect(getEstresseCondition(15, 6).text).toBe('Esgotado');

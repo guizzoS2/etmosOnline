@@ -597,7 +597,12 @@ export default function NewCampaign() {
             }`}
           >
             <div className="scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent flex h-full max-h-[calc(100vh-8rem)] min-w-0 flex-col gap-4 overflow-y-auto lg:gap-6">
-              <Mesa {...mesaProps} />
+              <Mesa
+                {...mesaProps}
+                onPlaceHere={() => {
+                  if (sidePanel !== 'particles') toggleParticles();
+                }}
+              />
             </div>
 
             <div className={sidePanel ? 'h-full max-h-[calc(100vh-8rem)] min-h-0' : 'hidden'}>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FiExternalLink, FiPlus, FiTrash2 } from 'react-icons/fi';
+import { FiExternalLink, FiMinusCircle, FiPlus } from 'react-icons/fi';
 import type { Creature } from '../../../types';
 import {
   campaignPanelClass,
@@ -69,7 +69,7 @@ export default function CreaturesTab({
                     title="Tirar da campanha"
                     aria-label={`Tirar ${creature.nome} da campanha`}
                   >
-                    <FiTrash2 size={16} />
+                    <FiMinusCircle size={16} />
                   </button>
                 </div>
               </div>

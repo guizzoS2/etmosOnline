@@ -69,7 +69,9 @@ export default function SettingsTab({
       </section>
 
       <section className={campaignPanelClass}>
-        <h2 className={`${campaignTitleClass} mb-2`}>Zona de Perigo</h2>
+        <h2 className="playfair-display mb-2 text-lg font-bold text-red-300 sm:text-xl">
+          Zona de perigo
+        </h2>
         <p className="inter mb-4 text-sm text-gray-400">
           Ações aqui não podem ser desfeitas. Tenha certeza do que está fazendo.
         </p>

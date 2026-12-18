@@ -1,4 +1,4 @@
-import { FiHeart, FiMinus, FiPlus, FiSettings, FiZap } from 'react-icons/fi';
+import { FiDroplet, FiMinus, FiPlus, FiSettings, FiZap } from 'react-icons/fi';
 import { sheetIconBtnGoldClass, sheetLabelClass, sheetTitleClass } from './sheetClasses';
 
 type ResourceBarProps = {
@@ -39,7 +39,7 @@ export default function ResourceBar({
         <div className="flex items-center gap-2">
           <h3 className={`${sheetTitleClass} flex items-center gap-2`}>
             {type === 'ferimentos' ? (
-              <FiHeart className="text-red-400" aria-hidden />
+              <FiDroplet className="text-red-400" aria-hidden />
             ) : (
               <FiZap className="text-yellow-400" aria-hidden />
             )}

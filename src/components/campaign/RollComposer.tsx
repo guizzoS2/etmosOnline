@@ -209,6 +209,9 @@ export default function RollComposer({
           role="group"
           aria-label={isFree ? 'Bônus' : 'Bônus extra'}
         >
+          <span aria-hidden className="inter pl-2.5 text-xs text-gray-400">
+            bônus
+          </span>
           <button
             type="button"
             onClick={() => setBonus((b) => b - 1)}

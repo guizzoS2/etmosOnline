@@ -1,4 +1,4 @@
-import { FiPlus, FiTrash2, FiUser, FiUserMinus, FiUserX } from 'react-icons/fi';
+import { FiPlus, FiUser, FiUserMinus, FiUserX } from 'react-icons/fi';
 import type { Character } from '../../../types';
 import type { CampaignUser } from '../../../hooks/useCampaignManage';
 import {
@@ -94,7 +94,7 @@ export default function PlayersTab({
                 if (ok) onRemoveNpc(npc.id!);
               }}
               removeTitle="Remover NPC"
-              removeIcon={<FiTrash2 size={16} />}
+              removeIcon={<FiUserMinus size={16} />}
             />
           ))}
           {npcs.length === 0 && (

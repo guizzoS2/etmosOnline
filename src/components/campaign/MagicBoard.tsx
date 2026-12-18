@@ -19,7 +19,7 @@ type MagicBoardProps = {
   onTapBoard?: (boardId: string) => void;
   /** Index of a card just placed, outlined for a moment. */
   highlightIndex?: number | null;
-  /** Phone, own seat: opens the particle picker from the empty seat. */
+  /** Own seat: opens the particles (picker on the phone, side panel on desktop) from the empty seat. */
   onPlaceHere?: () => void;
 };
 
@@ -216,8 +216,6 @@ export default function MagicBoard({
                   <FiPlus size={16} aria-hidden />
                   Colocar
                 </button>
-              ) : canDrop && !isMobile ? (
-                <p>· arraste de Partículas</p>
               ) : null}
             </>
           )}

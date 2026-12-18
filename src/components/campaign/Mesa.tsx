@@ -1,16 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  FiChevronRight,
-  FiHeart,
-  FiMoreVertical,
-  FiPlus,
-  FiUserMinus,
-  FiZap,
-} from 'react-icons/fi';
+import { FiChevronRight, FiFileText, FiMoreVertical, FiPlus, FiUserMinus } from 'react-icons/fi';
 import type { Character, MagicCard } from '../../types';
 import { useConfirm } from '../../hooks/useConfirm';
-import { resourceMaxima } from '../character-sheet/utils';
+import {
+  getEstresseCondition,
+  getFerimentosCondition,
+  resourceMaxima,
+} from '../character-sheet/utils';
 import MagicBoard from './MagicBoard';
 
 export const GM_SEAT = 'gm';
@@ -35,7 +32,7 @@ type MesaProps = {
   highlightFor: (boardId: string) => number | null;
   onAddCharacter: () => void;
   onRemoveCharacter: (characterId: string) => void;
-  /** Phone: opens the particle picker from an empty seat of yours. */
+  /** Opens the particles from an empty seat of yours. */
   onPlaceHere?: () => void;
   /** Sits beside the "Mesa" heading (the phone's "Colocar partícula"). */
   action?: ReactNode;
@@ -43,29 +40,91 @@ type MesaProps = {
 
 function Badge({ children }: { children: ReactNode }) {
   return (
-    <span className="inter shrink-0 rounded border border-lilac/40 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-lilac">
+    <span className="inter shrink-0 rounded border border-lilac/40 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-lilac">
       {children}
     </span>
   );
 }
 
-/** "3/7" with its icon; the label is read out, the icon is not. */
-function Gauge({ icon, label, value }: { icon: ReactNode; label: string; value: string | null }) {
+/** "Estresse 3/7", plus the condition once it is not Saudável ("· No limite", "· Inconsciente"). */
+function Stat({
+  label,
+  current,
+  max,
+  condition,
+}: {
+  label: string;
+  current: number;
+  max: number;
+  condition: { text: string; color: string };
+}) {
   return (
-    <span className="inline-flex items-center gap-1 tabular-nums" title={label}>
-      <span aria-hidden className="text-lilac/80">
-        {icon}
+    <span className="inline-flex items-baseline gap-1">
+      <span className="text-gray-400">{label}</span>
+      <span className="font-semibold tabular-nums text-soft-white">
+        {current}/{max}
       </span>
-      <span className="sr-only">{label}:</span>
-      {value ?? (
-        <>
-          <span aria-hidden>—</span>
-          <span className="sr-only">só o Mestre vê</span>
-        </>
-      )}
+      {condition.text !== 'Saudável' ? (
+        <span className={`font-semibold ${condition.color}`}>· {condition.text}</span>
+      ) : null}
     </span>
   );
 }
+
+/** The ⋮ options of a seat: a small menu that closes on Esc or a click outside. */
+function SeatMenu({
+  label,
+  children,
+}: {
+  label: string;
+  children: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative -mr-2 shrink-0">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label={label}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/5 hover:text-soft-white"
+      >
+        <FiMoreVertical size={18} aria-hidden />
+      </button>
+      {open ? (
+        <div className="absolute right-0 top-full z-20 mt-1 min-w-[13rem] rounded-lg border border-lilac/25 bg-[#1A1625] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+          {children(() => setOpen(false))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const menuItemClass =
+  'inter flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm font-semibold transition-colors';
 
 /**
  * The play table: one seat per person at it, each with the particles laid in front
@@ -86,7 +145,6 @@ export default function Mesa({
   action,
 }: MesaProps) {
   const { confirm, dialog } = useConfirm();
-  const [openOptions, setOpenOptions] = useState<string | null>(null);
 
   const isNpc = (c: Character) => npcIds.includes(c.id!);
   const isMine = (c: Character) => c.userId === currentUserId && !isNpc(c);
@@ -126,7 +184,6 @@ export default function Mesa({
     const canRemove = mine || isOwner;
     const showsHealth = isOwner || !npc;
     const max = resourceMaxima(character);
-    const optionsOpen = openOptions === id;
     const headingId = `seat-${id}-name`;
 
     return (
@@ -153,44 +210,51 @@ export default function Mesa({
             )}
             {npc ? <Badge>NPC</Badge> : mine ? <Badge>Você</Badge> : null}
           </h3>
-          <p className="inter flex shrink-0 items-center gap-3 text-sm text-gray-300">
-            <Gauge
-              icon={<FiZap size={14} />}
-              label="Estresse"
-              value={showsHealth ? `${character.fadiga.current}/${max.estresse}` : null}
-            />
-            <Gauge
-              icon={<FiHeart size={14} />}
-              label="Ferimentos"
-              value={showsHealth ? `${character.ferimentos.current}/${max.ferimentos}` : null}
-            />
-          </p>
           {canRemove ? (
-            <button
-              type="button"
-              onClick={() => setOpenOptions(optionsOpen ? null : id)}
-              aria-expanded={optionsOpen}
-              aria-label={`Opções de ${character.nome}`}
-              className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/5 hover:text-soft-white"
-            >
-              <FiMoreVertical size={18} aria-hidden />
-            </button>
+            <SeatMenu label={`Opções de ${character.nome}`}>
+              {(close) => (
+                <>
+                  {canViewSheet ? (
+                    <Link
+                      to={`/characters/${id}`}
+                      className={`${menuItemClass} text-soft-white hover:bg-white/5`}
+                    >
+                      <FiFileText size={16} aria-hidden />
+                      Abrir ficha
+                    </Link>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      void requestRemove(character);
+                    }}
+                    className={`${menuItemClass} text-red-300 hover:bg-red-500/10`}
+                  >
+                    <FiUserMinus size={16} aria-hidden />
+                    {mine ? 'Tirar da campanha' : 'Remover da campanha'}
+                  </button>
+                </>
+              )}
+            </SeatMenu>
           ) : null}
         </div>
-        {optionsOpen ? (
-          <div className="mb-2 mt-1 flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                setOpenOptions(null);
-                void requestRemove(character);
-              }}
-              className="inter inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-400/40 px-4 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/10"
-            >
-              <FiUserMinus size={16} aria-hidden />
-              {mine ? 'Tirar da campanha' : 'Remover da campanha'}
-            </button>
-          </div>
+        {/* Players don't see how an NPC is doing; the Mestre and everyone else's do. */}
+        {showsHealth ? (
+          <p className="inter -mt-1 mb-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">
+            <Stat
+              label="Estresse"
+              current={character.fadiga.current}
+              max={max.estresse}
+              condition={getEstresseCondition(character.fadiga.current, max.estresse)}
+            />
+            <Stat
+              label="Ferimentos"
+              current={character.ferimentos.current}
+              max={max.ferimentos}
+              condition={getFerimentosCondition(character.ferimentos.current, max.ferimentos)}
+            />
+          </p>
         ) : null}
         <MagicBoard
           boardId={id}

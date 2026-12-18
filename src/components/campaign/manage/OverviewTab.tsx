@@ -71,7 +71,7 @@ export default function OverviewTab({
       <section className={campaignPanelClass}>
         <h2 className={`${campaignTitleClass} mb-2`}>Convidar Jogadores</h2>
         <p className="inter mb-4 text-sm text-gray-400">
-          Compartilhe este link para que outros jogadores possam ver a campanha.
+          Quem abrir este link e estiver logado entra na campanha como jogador. Mande só para quem você quer na mesa.
         </p>
         <div className="flex gap-2">
           <label htmlFor={inputId} className="sr-only">

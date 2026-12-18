@@ -23,15 +23,18 @@ export function resourceMaxima(
   };
 }
 
+// At the limit is still fine by the rules, but one more step changes things: say so.
 export function getFerimentosCondition(current: number, max: number) {
-  if (current <= max) return { text: 'Saudável', color: 'text-green-400' };
+  if (current < max) return { text: 'Saudável', color: 'text-gray-300' };
+  if (current === max) return { text: 'No limite', color: 'text-yellow-300' };
   const over = current - max;
   if (over <= 4) return { text: 'Inconsciente', color: 'text-red-400' };
   return { text: 'Morto', color: 'text-red-600' };
 }
 
 export function getEstresseCondition(current: number, max: number) {
-  if (current <= max) return { text: 'Saudável', color: 'text-green-400' };
+  if (current < max) return { text: 'Saudável', color: 'text-gray-300' };
+  if (current === max) return { text: 'No limite', color: 'text-yellow-300' };
   const over = current - max;
   if (over <= 5) return { text: 'Cansado', color: 'text-yellow-400' };
   if (over <= 8) return { text: 'Exausto', color: 'text-orange-400' };

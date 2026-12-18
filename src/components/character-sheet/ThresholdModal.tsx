@@ -53,7 +53,16 @@ export default function ThresholdModal({
         </h3>
 
         <div className="mt-4 space-y-3">
-          <p className="inter text-sm text-gray-300">Valor base: {baseMax}</p>
+          <p className="inter text-sm text-gray-300">
+            Máximo pela regra:{' '}
+            <span className="font-semibold text-soft-white">{baseMax}</span>{' '}
+            <span className="text-gray-400">
+              ({type === 'ferimentos' ? '4 + Corpo÷2' : '4 + Alma'})
+            </span>
+          </p>
+          <p className="inter text-center text-xs font-semibold uppercase tracking-wider text-lilac">
+            Modificador
+          </p>
 
           <div className="flex items-center justify-center gap-4">
             <button
@@ -77,7 +86,9 @@ export default function ThresholdModal({
             </button>
           </div>
 
-          <p className="inter text-sm text-gray-400">Novo máximo: {newMax}</p>
+          <p className="inter text-sm text-gray-300">
+            Novo máximo: <span className="font-semibold text-soft-white">{newMax}</span>
+          </p>
           <p className="inter text-sm text-gray-400">
             Modificador atual: {currentModifier}
           </p>
